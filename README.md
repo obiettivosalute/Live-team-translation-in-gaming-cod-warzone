@@ -1,4 +1,6 @@
-# livetrad — traduzione in tempo reale della chat vocale di gioco
+# Traduzione live in gaming (COD Warzone)
+
+Il programma si chiama `livetrad`: è il nome del pacchetto Python e dei comandi (`python -m livetrad`).
 
 *Real-time, fully local translation of in-game voice chat (subtitles + spoken voice, both directions).
 Built for Call of Duty: Warzone on Windows. Documentation is in Italian; issues and pull requests in
