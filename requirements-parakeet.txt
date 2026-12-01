@@ -1,0 +1,3 @@
+# Opzione 2: riconoscimento leggero su CPU (--asr parakeet)
+onnx-asr>=0.12
+lingua-language-detector>=2

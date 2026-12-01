@@ -53,6 +53,22 @@ Con Warzone in esecuzione la GPU è contesa: nella prima sessione reale riconosc
 (allora entrambi su GPU) sono saliti a 260 e 270 ms di mediana. Per questo ora il traduttore gira su
 CPU. Quanto guadagna in partita va ancora misurato: il programma registra i tempi frase per frase.
 
+## Due riconoscitori
+
+| | Opzione 1: Whisper (predefinita) | Opzione 2: Parakeet (`--asr parakeet`) |
+|---|---|---|
+| Dove gira | GPU NVIDIA, circa 1,5 GB di memoria video | CPU, 4 thread; la GPU resta tutta al gioco |
+| Tempo per una frase di 3 s (PC fermo) | circa 200 ms con più lingue, 130 con una | circa 90-150 ms |
+| Lingue | 99 | 25 europee (it, en, es, fr, de, pt...) |
+| Lingua della frase | riconosciuta dall'audio | dedotta dal testo: meno sicura su frasi di 1-2 parole |
+| Termini di gioco | suggeriti al modello (`hotwords`) | nessun suggerimento: sui file di prova "gulag" e "UAV" in spagnolo escono storpiati |
+
+Per l'opzione 2: `pip install -r requirements-parakeet.txt`, poi `--asr parakeet` oppure
+`backend = "parakeet"` in `[asr]`. Al primo avvio scarica il modello (alcune centinaia di MB). I tempi sono misurati senza
+gioco: con Warzone in esecuzione Whisper rallenta perché la GPU è contesa, Parakeet dipende da quanti
+core lascia liberi il gioco. Quale dei due renda meglio in partita va misurato sul proprio PC:
+il riepilogo a fine sessione e `python -m livetrad analyze` danno i numeri per confrontarli.
+
 ## Installazione (Windows 10/11, GPU NVIDIA)
 
 1. Installa [Python 3.11 o più recente](https://www.python.org/downloads/windows/) spuntando "Add python.exe to PATH".
@@ -123,13 +139,13 @@ python -m pytest
 ```
 
 Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.py`, `phrasebook.py`,
-`translate.py`, `pipeline.py` (motore condiviso tra le due direzioni), `tts.py` e `speech.py` (voce),
+`asr_parakeet.py` (riconoscitore leggero), `translate.py`, `pipeline.py` (motore condiviso tra le due direzioni), `tts.py` e `speech.py` (voce),
 `overlay.py`, `registry.py` (registro e analisi), `cli.py`.
 
 ## Licenze
 
 Codice: Apache-2.0. I modelli non sono inclusi e vengono scaricati al primo avvio: Whisper,
-faster-whisper, Silero VAD (MIT); Opus-MT (Apache-2.0 per i modelli Helsinki-NLP, CC-BY-4.0 per le
+faster-whisper, Silero VAD (MIT); Parakeet TDT 0.6B v3 (CC-BY-4.0), `onnx-asr` (MIT), `lingua` (Apache-2.0); Opus-MT (Apache-2.0 per i modelli Helsinki-NLP, CC-BY-4.0 per le
 conversioni `Sams200`); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT). La voce usa eSpeak NG (GPL-3.0)
 come libreria esterna installata da pip, non distribuita con questo progetto. PySide6 è LGPL.
 VB-CABLE è un prodotto VB-Audio, da installare a parte.

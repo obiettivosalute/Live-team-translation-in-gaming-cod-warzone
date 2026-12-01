@@ -68,6 +68,7 @@ class Synthesizer:
             print("ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non e' installato: uso la CPU.")
         providers = (["CUDAExecutionProvider"] if want_gpu else []) + ["CPUExecutionProvider"]
         opts = rt.SessionOptions()
+        opts.add_session_config_entry("session.intra_op.allow_spinning", "0")  # a riposo non occupa i core
         if cfg.cpu_threads > 0:
             opts.intra_op_num_threads = cfg.cpu_threads
         session = rt.InferenceSession(model, sess_options=opts, providers=providers)

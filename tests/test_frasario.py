@@ -229,3 +229,28 @@ def test_registry_and_analysis(tmp_path):
     assert all("timings" not in l and "t" not in l and "uid" not in l for l in lines)
     assert lines[1]["count"] == 2 and lines[1]["source"] == "Res me"
     assert analyze(str(tmp_path / "vuoto"), _book())[1] == ""
+
+
+def test_parakeet_words_and_language_choice():
+    import pytest
+    from livetrad.asr_parakeet import ParakeetRecognizer, TextLanguage, words_from_tokens
+
+    words = words_from_tokens([" En", "emy", " U", "A", "V", " down", "."], [-0.2, 0.0, -1.0, -1.0, -1.0, 0.0, 0.0])
+    assert [w.text for w in words] == ["Enemy", "UAV", "down."]
+    assert words[0].prob > 0.85 and abs(words[1].prob - 0.3679) < 1e-3 and words[2].prob == 1.0
+    assert [w.text for w in words_from_tokens([" ok"], None)] == ["ok"]
+
+    r = ParakeetRecognizer.__new__(ParakeetRecognizer)
+    r.cfg, r.prefer, r._languages, r._lid = AsrConfig(target_bias=2.0), "it", ["es", "it"], None
+    assert r.choose_language({"es": 0.55, "it": 0.40}) == "it"
+    assert r.choose_language({"es": 0.90, "it": 0.05}) == "es"
+    assert r.choose_language({}) == "it"
+
+    pytest.importorskip("lingua")
+    lid = TextLanguage(["it", "es", "en", "xx"])
+    assert max(lid.probs("me mataron, estoy en el gulag").items(), key=lambda kv: kv[1])[0] == "es"
+    r.languages = ["es", "it", "en"]
+    assert r._language_of("Sono a terra, rianimatemi dietro la macchina") == "it"
+    assert r._language_of("they are pushing from the stadium") == "en"
+    r.languages = ["it"]
+    assert r._language_of("whatever") == "it" and r._lid is None

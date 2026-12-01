@@ -1,0 +1,110 @@
+"""Riconoscimento "leggero": NVIDIA Parakeet TDT 0.6B v3 (ONNX) su CPU, tramite la libreria `onnx-asr`.
+
+Seconda opzione rispetto a Whisper (`asr.backend = "parakeet"`). Non usa la scheda video: la GPU e la
+sua memoria restano tutte al gioco. In cambio:
+- copre 25 lingue europee (tra cui it, en, es, fr, de, pt), non le 99 di Whisper;
+- non dice in che lingua e' la frase: la lingua viene dedotta dal testo trascritto (`lingua`),
+  quindi su frasi di una o due parole e' meno sicura;
+- non accetta suggerimenti di termini (`hotwords`): il glossario lavora solo dopo, su alias e somiglianza.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from .asr import _HALLU_RE, AsrResult, wrong_script
+from .config import SAMPLE_RATE, AsrConfig
+from .events import Word
+
+
+def words_from_tokens(tokens: list[str], logprobs: list[float] | None) -> list[Word]:
+    """Riunisce i pezzi di parola (un token che inizia con spazio apre una parola) con la loro confidenza."""
+    words: list[tuple[str, list[float]]] = []
+    for i, tok in enumerate(tokens):
+        lp = float(logprobs[i]) if logprobs is not None and i < len(logprobs) else 0.0
+        if tok.startswith((" ", "▁")) or not words:
+            words.append((tok.strip(" ▁"), [lp]))
+        else:
+            words[-1] = (words[-1][0] + tok, words[-1][1] + [lp])
+    return [Word(text, math.exp(sum(lps) / len(lps))) for text, lps in words if text]
+
+
+class TextLanguage:
+    """Lingua di un testo, scelta solo tra quelle attese."""
+
+    def __init__(self, languages: list[str]) -> None:
+        from lingua import IsoCode639_1, Language, LanguageDetectorBuilder
+
+        self._codes = {}
+        for code in languages:
+            try:
+                self._codes[Language.from_iso_code_639_1(getattr(IsoCode639_1, code.upper()))] = code
+            except (AttributeError, ValueError):
+                pass
+        self._detector = LanguageDetectorBuilder.from_languages(*self._codes).build() if len(self._codes) > 1 else None
+
+    def probs(self, text: str) -> dict[str, float]:
+        if self._detector is None:
+            return {code: 1.0 for code in self._codes.values()}
+        return {self._codes[c.language]: c.value for c in self._detector.compute_language_confidence_values(text)}
+
+
+class ParakeetRecognizer:
+    """Stessa interfaccia di `asr.Recognizer`."""
+
+    def __init__(self, cfg: AsrConfig, hotwords: str = "", prefer: str = "") -> None:
+        import onnx_asr
+        import onnxruntime as rt
+
+        self.cfg = cfg
+        self.device, self.compute_type = "cpu", cfg.parakeet_quantization or "float32"
+        opts = rt.SessionOptions()
+        # Pochi thread e senza attesa attiva: altrimenti onnxruntime tiene occupati tutti i core anche
+        # a riposo e rallenta traduttore e gioco (misurato: traduzione da 35 a 450 ms).
+        opts.intra_op_num_threads = cfg.cpu_threads if cfg.cpu_threads > 0 else 4
+        opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        self.model = onnx_asr.load_model(cfg.parakeet_model, quantization=cfg.parakeet_quantization or None,
+                                         sess_options=opts, providers=["CPUExecutionProvider"]).with_timestamps()
+        self.prefer = prefer.lower()
+        self._languages: list[str] = []
+        self._lid: TextLanguage | None = None
+        self.languages = [l.lower() for l in cfg.languages]
+
+    @property
+    def languages(self) -> list[str]:
+        return self._languages
+
+    @languages.setter
+    def languages(self, value: list[str]) -> None:   # cambia per il senso inverso (solo la tua lingua)
+        self._languages = list(value)
+        self._lid = TextLanguage(self._languages) if len(self._languages) > 1 else None
+
+    def choose_language(self, probs: dict[str, float]) -> str:
+        if not probs:
+            return self.prefer if self.prefer in self.languages else (self.languages[0] if self.languages else "en")
+        choice = max(probs, key=probs.get)
+        p = probs.get(self.prefer, 0.0)
+        if choice != self.prefer and p > 0 and p * self.cfg.target_bias >= probs[choice]:
+            choice = self.prefer
+        return choice
+
+    def _language_of(self, text: str) -> str:
+        if len(self.languages) == 1:
+            return self.languages[0]
+        return self.choose_language(self._lid.probs(text) if self._lid and text else {})
+
+    def detect(self, audio: np.ndarray) -> str:
+        """Lingua a frase in corso: si trascrive l'inizio (costa poco) e si guarda il testo."""
+        return self._language_of(self.model.recognize(audio, sample_rate=SAMPLE_RATE).text.strip())
+
+    def transcribe(self, audio: np.ndarray, final: bool = True) -> AsrResult | None:
+        result = self.model.recognize(audio, sample_rate=SAMPLE_RATE)
+        text = (result.text or "").strip()
+        if not text or _HALLU_RE.match(text):
+            return None
+        language = self._language_of(text)
+        if wrong_script(text, language):
+            return None
+        words = words_from_tokens(result.tokens or [], result.logprobs) if self.cfg.word_confidence and final else []
+        return AsrResult(language, text, words or [Word(w) for w in text.split()], False)

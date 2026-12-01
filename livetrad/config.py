@@ -40,6 +40,9 @@ class VadConfig:
 
 @dataclass
 class AsrConfig:
+    backend: str = "whisper"    # whisper = opzione 1, su GPU | parakeet = opzione 2, leggero, su CPU (GPU libera)
+    parakeet_model: str = "nemo-parakeet-tdt-0.6b-v3"
+    parakeet_quantization: str = "int8"   # int8 = piu' veloce su CPU; vuoto = precisione piena
     model: str = "large-v3-turbo"
     device: str = "auto"        # auto | cuda | cpu
     compute_type: str = "auto"  # auto: int8_float16 su GPU, int8 su CPU

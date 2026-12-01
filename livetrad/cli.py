@@ -31,6 +31,8 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--languages", help="Lingue attese nel party, separate da virgola (es. en,es)")
     r.add_argument("--target", help="Lingua dei sottotitoli (es. it)")
     r.add_argument("--model", help="Modello Whisper (es. large-v3-turbo, small)")
+    r.add_argument("--asr", choices=["whisper", "parakeet"],
+                   help="Riconoscitore: whisper (GPU, predefinito) oppure parakeet (leggero, su CPU, GPU libera)")
     r.add_argument("--compute", help="cuda oppure cpu")
     r.add_argument("--silence-ms", type=int, help="Silenzio che chiude la frase")
     r.add_argument("--partials-ms", type=int, help="Intervallo delle ipotesi parziali (0 = spente)")
@@ -67,6 +69,8 @@ def _apply_args(cfg: Config, a: argparse.Namespace) -> Config:
         cfg.translate.target = a.target.lower()
     if a.model:
         cfg.asr.model = a.model
+    if a.asr:
+        cfg.asr.backend = a.asr
     if a.compute:
         cfg.asr.device = a.compute
         if a.compute == "cpu":
@@ -196,7 +200,8 @@ def cmd_run(a: argparse.Namespace) -> int:
     from .sinks import ConsoleSink, JsonlSink
     from .timing import TimingLog
 
-    print(f"Carico i modelli ({cfg.asr.model}; lingue {cfg.asr.languages} -> {cfg.translate.target})...", flush=True)
+    name = cfg.asr.parakeet_model if cfg.asr.backend == "parakeet" else cfg.asr.model
+    print(f"Carico i modelli ({name}; lingue {cfg.asr.languages} -> {cfg.translate.target})...", flush=True)
     t0 = time.perf_counter()
     engine = Engine(cfg)
     engine.warmup()
@@ -221,7 +226,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         from .registry import RegistrySink
 
         registry = RegistrySink(cfg.registry_dir, {
-            "target": cfg.translate.target, "languages": cfg.asr.languages, "model": cfg.asr.model,
+            "target": cfg.translate.target, "languages": cfg.asr.languages, "model": cfg.asr.parakeet_model if cfg.asr.backend == "parakeet" else cfg.asr.model,
             "backend": cfg.translate.backend, "end_silence_ms": cfg.vad.end_silence_ms,
             "speculative_ms": cfg.vad.speculative_ms})
         sinks.append(registry)

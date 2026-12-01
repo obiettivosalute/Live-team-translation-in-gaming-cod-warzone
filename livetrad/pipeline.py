@@ -36,7 +36,14 @@ class Engine:
         self.cfg = cfg
         self.glossary = Glossary.load(cfg.repair.glossary)
         self.repairer = Repairer(self.glossary, cfg.repair)
-        self.recognizer = Recognizer(cfg.asr, hotwords=self.glossary.hotwords(), prefer=cfg.translate.target)
+        if cfg.asr.backend == "parakeet":
+            from .asr_parakeet import ParakeetRecognizer
+
+            self.recognizer = ParakeetRecognizer(cfg.asr, prefer=cfg.translate.target)
+        elif cfg.asr.backend == "whisper":
+            self.recognizer = Recognizer(cfg.asr, hotwords=self.glossary.hotwords(), prefer=cfg.translate.target)
+        else:
+            raise ValueError(f"asr.backend sconosciuto: {cfg.asr.backend} (whisper oppure parakeet)")
         self.translator = Translator(cfg.translate)
         self.phrasebook = Phrasebook.load(cfg.translate.phrasebook, cfg.translate.phrase_fuzzy)
         self._lock = threading.Lock()  # un solo lavoro alla volta sulla GPU

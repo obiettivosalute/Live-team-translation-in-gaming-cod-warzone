@@ -16,6 +16,7 @@ speculative_ms = 180   # il riconoscimento parte dopo questo silenzio, senza asp
 lang_probe_ms = 700    # con --passthrough: parlato dopo cui si riconosce la lingua della frase in corso
 
 [asr]
+backend = "whisper"       # whisper = su GPU | parakeet = leggero, su CPU: la GPU resta al gioco (vedi README)
 model = "large-v3-turbo"  # su CPU usare "small" o "base"
 device = "auto"           # auto | cuda | cpu
 compute_type = "auto"
