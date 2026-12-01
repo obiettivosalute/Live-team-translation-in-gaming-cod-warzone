@@ -1,0 +1,96 @@
+"""Frasario di gioco: frasi ricorrenti con una resa fissa per ogni lingua.
+
+In partita si dicono sempre le stesse cose ("rianimami", "uno a sinistra", "compra il loadout").
+Una frase che sta nel frasario non passa dal traduttore automatico: la resa e' quella scritta a mano,
+quindi e' giusta anche con il gergo, e costa meno di un millisecondo.
+
+Il file e' un elenco di concetti. Ogni concetto ha, per lingua, le varianti con cui lo si dice;
+la prima variante di una lingua e' la resa usata quando quella e' la lingua d'arrivo:
+
+    [[frase]]
+    it = ["rianimami", "tirami su"]
+    en = ["res me", "revive me", "pick me up"]
+    es = ["revíveme", "levántame"]
+
+Lo stesso file serve quindi in tutti i sensi (en -> it, it -> en, es -> fr...).
+"""
+from __future__ import annotations
+
+import re
+import tomllib
+import unicodedata
+from pathlib import Path
+
+from rapidfuzz import fuzz, process
+
+_CLAUSE_RE = re.compile(r"[,.;:!?¡¿…]+")
+
+
+def normalize(text: str) -> str:
+    """Minuscole, senza accenti ne' punteggiatura: Whisper non e' costante su nessuna delle tre."""
+    text = unicodedata.normalize("NFKD", text.lower())
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^\w\s]|_", " ", text).split())
+
+
+class Phrasebook:
+    def __init__(self, entries: list[dict[str, list[str]]] | None = None, fuzzy: int = 90) -> None:
+        self.entries = entries or []
+        self.fuzzy = fuzzy
+        self.hits = 0
+        self.misses = 0
+        self._index: dict[str, dict[str, int]] = {}
+        for i, entry in enumerate(self.entries):
+            for lang, variants in entry.items():
+                for v in variants:
+                    self._index.setdefault(lang, {}).setdefault(normalize(v), i)
+        self._keys = {lang: list(idx) for lang, idx in self._index.items()}
+
+    @classmethod
+    def load(cls, path: str | None, fuzzy: int = 90) -> "Phrasebook":
+        if not path or not Path(path).is_file():
+            return cls(fuzzy=fuzzy)
+        data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+        entries = []
+        for raw in data.get("frase", []):
+            entry = {lang.lower(): ([v] if isinstance(v, str) else list(v)) for lang, v in raw.items()}
+            entries.append({lang: v for lang, v in entry.items() if v})
+        return cls(entries, fuzzy)
+
+    def __len__(self) -> int:
+        return len(self.entries)
+
+    def contains(self, text: str, src: str) -> bool:
+        return normalize(text) in self._index.get(src, {})
+
+    def _one(self, norm: str, src: str, tgt: str) -> str | None:
+        index = self._index.get(src)
+        if not index or not norm:
+            return None
+        i = index.get(norm)
+        if i is None and len(norm) >= 6 and self.fuzzy < 100:
+            # frasi corte ("push", "left") solo identiche: una lettera di differenza cambia il senso
+            hit = process.extractOne(norm, self._keys[src], scorer=fuzz.ratio, score_cutoff=self.fuzzy)
+            if hit:
+                i = index[hit[0]]
+        if i is None:
+            return None
+        variants = self.entries[i].get(tgt)
+        return variants[0] if variants else None
+
+    def lookup(self, text: str, src: str, tgt: str) -> str | None:
+        """Resa della frase in `tgt`, o None se non e' (tutta) nel frasario."""
+        out = self._one(normalize(text), src, tgt)
+        if out is None:
+            # piu' frasi note dette di fila: "res me, I'm down" -> ogni pezzo deve essere nel frasario
+            clauses = [c for c in (normalize(c) for c in _CLAUSE_RE.split(text)) if c]
+            clauses = [c for i, c in enumerate(clauses) if i == 0 or c != clauses[i - 1]]  # "push, push, push"
+            if clauses and (len(clauses) > 1 or clauses[0] != normalize(text)):
+                parts = [self._one(c, src, tgt) for c in clauses]
+                if all(parts):
+                    out = ", ".join(parts)
+        if out is None:
+            self.misses += 1
+            return None
+        self.hits += 1
+        return out[0].upper() + out[1:]

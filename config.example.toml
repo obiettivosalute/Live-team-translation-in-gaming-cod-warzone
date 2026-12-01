@@ -1,0 +1,78 @@
+# Copia questo file in config.toml e modifica. Ogni voce e' facoltativa: qui ci sono i valori predefiniti.
+
+registry_dir = "registro"   # un file per sessione, usato da `python -m livetrad analyze`. Vuoto = niente registro
+
+[audio]
+device = ""            # indice o parte del nome (vedi: python -m livetrad devices). Vuoto = cio' che esce dalle cuffie predefinite
+block_ms = 32
+
+[vad]
+threshold = 0.5
+end_silence_ms = 250   # piu' basso = sottotitolo prima, ma frasi spezzate alle pause
+min_speech_ms = 120
+max_utterance_s = 10.0
+partial_interval_ms = 0  # es. 700: testo provvisorio in grigio mentre uno parla (usa piu' GPU)
+speculative_ms = 180   # il riconoscimento parte dopo questo silenzio, senza aspettare end_silence_ms. 0 = spento
+lang_probe_ms = 700    # con --passthrough: parlato dopo cui si riconosce la lingua della frase in corso
+
+[asr]
+model = "large-v3-turbo"  # su CPU usare "small" o "base"
+device = "auto"           # auto | cuda | cpu
+compute_type = "auto"
+beam_size = 1
+languages = ["en", "es"]  # lingue dei compagni. Una sola lingua = niente rilevamento, piu' veloce
+word_confidence = true    # false = niente correzione/marcatura delle parole incerte
+target_bias = 2.0         # nel dubbio tra la tua lingua e un'altra vince la tua (la frase non viene tradotta)
+
+[translate]
+target = "it"
+device = "cpu"          # cpu | cuda. Su CPU e' veloce e non contende la GPU al gioco
+phrasebook = "frasari/warzone.toml"  # frasi di gioco con resa fissa: saltano il traduttore
+phrase_fuzzy = 90       # somiglianza minima (0-100) con una frase del frasario
+backend = "opus"        # "madlad" = modello unico piu' grande (circa 3 GB), piu' fedele ma piu' lento
+beam_size = 2
+# [translate.models]
+# "pt-en" = "cartella\\locale\\o\\repo-huggingface"
+
+[repair]
+glossary = "glossaries/warzone.toml"
+low_confidence = 0.5
+mark_below = 0.3
+fuzzy_threshold = 82
+drop_below = 0.45       # frasi di 1-3 parole con confidenza media piu' bassa vengono scartate
+drop_max_words = 3
+min_confidence = 0.0    # es. 0.6: mostra e pronuncia solo le frasi che il riconoscitore ha capito bene
+
+[overlay]
+enabled = true
+max_lines = 3
+hold_s = 6.0
+font_px = 26
+width_pct = 60
+bottom_pct = 22        # distanza dal bordo inferiore, in percentuale dello schermo
+screen = 0
+show_source = true
+show_latency = false
+
+[speech]
+enabled = false        # true (o --speak): la traduzione viene anche detta ad alta voce
+device = ""            # uscita su cui suona (vedi: python -m livetrad devices). Vuoto = uscita predefinita
+compute = "cpu"        # cpu | cuda | auto. cuda richiede onnxruntime-gpu (vedi VOCE.md)
+speed = 1.15           # piu' veloce = la voce occupa meno tempo
+volume = 1.0
+max_age_s = 3.0        # se la voce partirebbe con oltre 3 s di ritardo la frase non viene detta (resta nei sottotitoli). 0 = sempre
+min_confidence = 0.5   # frasi riconosciute con confidenza media piu' bassa non vengono dette (0 = spento)
+passthrough = false    # true (o --passthrough): senti anche la voce originale in diretta, abbassata mentre parla la traduzione
+passthrough_volume = 1.0
+passthrough_duck = 0.35
+passthrough_foreign = 0.15  # volume dell'originale quando la frase in corso e' in lingua straniera
+cache_phrases = 300    # frasi sintetizzate tenute in memoria
+backlog_speed = 1.4    # velocita' usata quando una voce sta gia' suonando
+speak_untranslated = false
+# Senso inverso: il tuo microfono, tradotto, su un microfono virtuale (richiede VB-CABLE)
+mic = ""               # tuo microfono: indice, parte del nome, o "predefinito". Vuoto = spento
+mic_language = "it"
+mic_target = "en"      # lingua in cui ti sentono i compagni (it, en, es, fr, pt: Kokoro non ha il tedesco)
+mic_output = "CABLE Input"
+# [speech.voices]
+# it = "if_sara"       # predefinite: it im_nicola, en am_michael, es em_alex, fr ff_siwis

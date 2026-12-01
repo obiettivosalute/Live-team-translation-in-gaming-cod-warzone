@@ -1,0 +1,163 @@
+"""Configurazione: valori predefiniti, file TOML, override da riga di comando."""
+from __future__ import annotations
+
+import dataclasses
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+SAMPLE_RATE = 16000
+
+# Modelli Opus-MT (Helsinki-NLP) gia' convertiti in formato CTranslate2 da terzi su Hugging Face.
+# Coppie assenti: si passa dall'inglese (pivot). Al posto del nome si puo' mettere una cartella locale.
+_VIA_EN = ["it", "es", "fr", "de", "ru", "pl", "nl", "tr", "uk", "ar", "sv", "ro"]
+DEFAULT_MT_MODELS = {f"{l}-en": f"Sams200/opus-mt-{l}-en" for l in _VIA_EN if l != "ro"}
+DEFAULT_MT_MODELS.update({f"en-{l}": f"Sams200/opus-mt-en-{l}" for l in _VIA_EN if l not in ("pl", "tr")})
+DEFAULT_MT_MODELS.update({
+    "es-it": "gaudi/opus-mt-es-it-ctranslate2",
+    "de-it": "gaudi/opus-mt-de-it-ctranslate2",
+})
+
+
+@dataclass
+class AudioConfig:
+    device: str = ""            # indice o parte del nome; vuoto = loopback dell'uscita predefinita
+    block_ms: int = 32          # dimensione del blocco di cattura
+
+
+@dataclass
+class VadConfig:
+    threshold: float = 0.5      # probabilita' di voce per aprire una frase
+    end_silence_ms: int = 250   # silenzio che chiude la frase: parametro principale della latenza
+    min_speech_ms: int = 120    # sotto questa durata e' rumore, non una frase
+    pre_roll_ms: int = 200      # audio tenuto prima dell'inizio rilevato
+    max_utterance_s: float = 10.0
+    partial_interval_ms: int = 0  # >0: ipotesi parziali durante la frase (costa GPU)
+    speculative_ms: int = 180   # >0: il riconoscimento parte gia' dopo questo silenzio, senza aspettare
+                                # end_silence_ms; se nessuno riprende a parlare il risultato e' gia' pronto
+    lang_probe_ms: int = 700    # parlato dopo cui si riconosce la lingua a frase in corso (serve a --passthrough)
+
+
+@dataclass
+class AsrConfig:
+    model: str = "large-v3-turbo"
+    device: str = "auto"        # auto | cuda | cpu
+    compute_type: str = "auto"  # auto: int8_float16 su GPU, int8 su CPU
+    beam_size: int = 1
+    languages: list[str] = field(default_factory=lambda: ["en", "es"])  # lingue attese nel party
+    word_confidence: bool = True  # confidenza per parola (serve alla correzione, costa tempo)
+    cpu_threads: int = 0
+    target_bias: float = 2.0    # la lingua d'arrivo vince se la sua probabilita' x questo fattore supera l'altra:
+                                # sbagliare verso "non tradurre" costa meno che tradurre l'italiano dall'"spagnolo"
+
+
+@dataclass
+class TranslateConfig:
+    target: str = "it"
+    device: str = "cpu"         # cpu | cuda | auto. Opus-MT e' piccolo: su CPU e' veloce e non contende la GPU al gioco
+    compute_type: str = "auto"
+    beam_size: int = 2
+    models: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MT_MODELS))
+    backend: str = "opus"       # opus = un modello piccolo per coppia; madlad = un modello grande per tutte le lingue
+    madlad_model: str = "SoybeanMilk/madlad400-3b-mt-ct2-int8_float16"
+    phrasebook: str = "frasari/warzone.toml"  # frasi di gioco con resa fissa: saltano il traduttore
+    phrase_fuzzy: int = 90      # somiglianza minima (0-100) per considerare una frase uguale a una del frasario
+    same_text: int = 85         # "traduzione" cosi' simile all'originale = la frase era gia' nella lingua d'arrivo
+
+
+@dataclass
+class RepairConfig:
+    glossary: str = "glossaries/warzone.toml"
+    low_confidence: float = 0.5   # sotto: si prova la correzione col glossario
+    mark_below: float = 0.3       # sotto, e senza correzione: parola marcata come incerta
+    fuzzy_threshold: int = 82     # somiglianza minima (0-100) per sostituire
+    drop_below: float = 0.45      # frasi brevi con confidenza media sotto questa soglia: scartate
+    drop_max_words: int = 3       # "brevi" = fino a questo numero di parole
+    min_confidence: float = 0.0   # >0: scarta qualunque frase con confidenza media piu' bassa (meno frasi, piu' affidabili)
+
+
+@dataclass
+class OverlayConfig:
+    enabled: bool = True
+    max_lines: int = 3
+    hold_s: float = 6.0
+    font_px: int = 26
+    width_pct: int = 60
+    bottom_pct: int = 22
+    screen: int = 0
+    show_source: bool = True
+    show_latency: bool = False
+
+
+DEFAULT_VOICES = {"it": "im_nicola", "en": "am_michael", "es": "em_alex", "fr": "ff_siwis", "pt": "pm_alex"}
+
+
+@dataclass
+class SpeechConfig:
+    """Traduzione parlata (Kokoro). Kokoro v1.0 non ha una voce tedesca."""
+    enabled: bool = False       # voce in cuffia per la chat dei compagni
+    device: str = ""            # uscita su cui suona: indice o parte del nome; vuoto = uscita predefinita
+    compute: str = "cpu"        # cpu | cuda | auto (cuda richiede onnxruntime-gpu)
+    cpu_threads: int = 0        # 0 = decide onnxruntime
+    speed: float = 1.15         # piu' veloce = la voce occupa meno tempo
+    volume: float = 1.0
+    max_age_s: float = 3.0      # se la voce partirebbe con piu' di questo ritardo, la frase non viene detta (0 = sempre)
+    min_confidence: float = 0.5  # frasi con confidenza media del riconoscimento piu' bassa: solo sottotitolo (0 = spento)
+    passthrough: bool = False   # fa sentire in cuffia anche la voce originale catturata, in diretta
+    passthrough_volume: float = 1.0
+    passthrough_duck: float = 0.35  # volume della voce originale mentre parla la voce tradotta
+    passthrough_foreign: float = 0.15  # volume della voce originale quando la frase in corso e' in lingua straniera
+    cache_phrases: int = 300    # frasi sintetizzate tenute in memoria: una frase ripetuta parte senza sintesi
+    backlog_speed: float = 1.4  # velocita' usata quando c'e' gia' una voce che sta suonando (coda)
+    first_chunk_chars: int = 18  # il primo pezzo sintetizzato e' corto: la voce parte prima
+    chunk_chars: int = 40
+    speak_untranslated: bool = False  # di' anche le frasi gia' nella lingua d'arrivo
+    voices: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_VOICES))
+    model_repo: str = "fastrtc/kokoro-onnx"   # copia su Hugging Face dei file pubblicati da kokoro-onnx
+    model_file: str = "kokoro-v1.0.onnx"
+    voices_file: str = "voices-v1.0.bin"
+    model_path: str = ""        # file locali al posto del download
+    voices_path: str = ""
+    csv: str = "timings_voce.csv"
+    # Senso inverso: il tuo microfono, tradotto, su un microfono virtuale
+    mic: str = ""               # tuo microfono vero: indice o parte del nome; vuoto = senso inverso spento
+    mic_language: str = "it"
+    mic_target: str = "en"      # lingua in cui ti sentono i compagni
+    mic_output: str = "CABLE Input"  # uscita che fa da microfono virtuale (VB-CABLE)
+    mic_csv: str = "timings_voce_mic.csv"
+
+
+@dataclass
+class Config:
+    audio: AudioConfig = field(default_factory=AudioConfig)
+    vad: VadConfig = field(default_factory=VadConfig)
+    asr: AsrConfig = field(default_factory=AsrConfig)
+    translate: TranslateConfig = field(default_factory=TranslateConfig)
+    repair: RepairConfig = field(default_factory=RepairConfig)
+    overlay: OverlayConfig = field(default_factory=OverlayConfig)
+    speech: SpeechConfig = field(default_factory=SpeechConfig)
+    timings_csv: str = "timings.csv"
+    session_log: str = ""       # un file JSONL che viene riscritto a ogni avvio (vecchio comportamento); vuoto = niente
+    registry_dir: str = "registro"  # un file per sessione, mai sovrascritto: serve a `livetrad analyze`; vuoto = niente
+
+
+def load_config(path: str | None) -> Config:
+    cfg = Config()
+    if not path:
+        return cfg
+    data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    for section, values in data.items():
+        if not hasattr(cfg, section):
+            raise ValueError(f"Sezione sconosciuta nel file di configurazione: [{section}]")
+        target = getattr(cfg, section)
+        if not dataclasses.is_dataclass(target):
+            setattr(cfg, section, values)
+            continue
+        for key, value in values.items():
+            if not hasattr(target, key):
+                raise ValueError(f"Chiave sconosciuta: [{section}] {key}")
+            if isinstance(getattr(target, key), dict):  # tabelle (modelli, voci): si aggiunge ai predefiniti
+                getattr(target, key).update(value)
+            else:
+                setattr(target, key, value)
+    return cfg

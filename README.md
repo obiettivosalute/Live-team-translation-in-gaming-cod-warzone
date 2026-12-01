@@ -1,0 +1,133 @@
+# livetrad — traduzione in tempo reale della chat vocale di gioco
+
+*Real-time, fully local translation of in-game voice chat (subtitles + spoken voice, both directions).
+Built for Call of Duty: Warzone on Windows. Documentation is in Italian; issues and pull requests in
+English are welcome.*
+
+Cattura la chat vocale da un dispositivo audio di Windows, taglia le frasi, riconosce la lingua,
+trascrive, traduce e mostra i sottotitoli sopra il gioco. A richiesta dice la traduzione in cuffia e
+traduce la tua voce verso i compagni. Tutto in locale, con modelli gratuiti.
+
+Non tocca il processo del gioco: nessuna DLL iniettata, nessun hook, nessuna lettura di memoria.
+Usa solo le API audio di Windows (WASAPI).
+
+```
+audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ traduttore ─► sottotitoli, voce, registro
+```
+
+## Cosa fa
+
+- **Sottotitoli tradotti** in un overlay trasparente sopra il gioco (finestra senza bordi).
+- **Voce tradotta in cuffia** (`--speak`) e **voce originale in diretta** (`--passthrough`): chi parla
+  già la tua lingua lo senti com'è, chi parla un'altra lingua viene abbassato e sostituito dalla
+  traduzione. Dettagli e limiti in [VOCE.md](VOCE.md).
+- **Senso inverso** (`--mic`): parli nella tua lingua, i compagni sentono una voce sintetica nella loro.
+- **Frasario di gioco** (`frasari/warzone.toml`): circa 120 frasi ricorrenti in italiano, inglese,
+  spagnolo, francese e tedesco con resa fissa. Una frase del frasario non passa dal traduttore: è
+  giusta anche col gergo e non costa tempo.
+- **Glossario** (`glossaries/warzone.toml`): termini suggeriti al riconoscitore, storpiature note
+  corrette, termini che non vanno tradotti.
+- **Registro delle sessioni** (`registro/`) e **analisi** (`python -m livetrad analyze`): dice quali
+  frasi si ripetono, quali vengono tradotte male o capite male, e prepara i candidati per il frasario.
+
+## Tempi
+
+Misurati su RTX 5070 Ti, modello `large-v3-turbo`, frasi di 3 secondi, senza gioco in esecuzione:
+
+| Stadio | Tempo |
+|---|---|
+| Attesa del silenzio che chiude la frase (`end_silence_ms`) | 250 ms (400 nelle prove in partita) |
+| Riconoscimento, più lingue attese | circa 200 ms |
+| Riconoscimento, una sola lingua attesa | circa 130 ms |
+| Traduzione Opus-MT su CPU | circa 30 ms |
+| Frase del frasario | meno di 1 ms |
+| Sintesi del primo pezzo di voce (Kokoro su CPU) | 300-600 ms; 0 se la frase è già stata detta |
+
+Il riconoscimento parte **durante** l'attesa del silenzio (`speculative_ms`): se nessuno riprende a
+parlare, il sottotitolo è pronto appena il VAD chiude la frase. Nella prova su file il sottotitolo
+esce circa 410 ms dopo la fine del parlato con `end_silence_ms = 400`; senza anticipo erano circa 640.
+
+Con Warzone in esecuzione la GPU è contesa: nella prima sessione reale riconoscimento e traduzione
+(allora entrambi su GPU) sono saliti a 260 e 270 ms di mediana. Per questo ora il traduttore gira su
+CPU. Quanto guadagna in partita va ancora misurato: il programma registra i tempi frase per frase.
+
+## Installazione (Windows 10/11, GPU NVIDIA)
+
+1. Installa [Python 3.11 o più recente](https://www.python.org/downloads/windows/) spuntando "Add python.exe to PATH".
+2. Aggiorna il driver NVIDIA.
+3. Doppio clic su `install.bat`. Alla fine deve comparire `GPU: ok`.
+4. Al primo avvio vengono scaricati i modelli da Hugging Face (circa 1,6 GB per Whisper, 80 MB per
+   coppia di lingue, 340 MB per la voce).
+
+Senza GPU: `--compute cpu --model small` (non regge il tempo reale su frasi lunghe).
+
+## Uso
+
+```
+python -m livetrad devices                      elenco dei dispositivi audio
+run.bat --file samples\en_gaming.wav --languages en --target it --no-overlay     prova senza dispositivi
+run.bat --languages en,es,it --target it --show-latency                          sottotitoli
+run.bat --device 1 --languages en,es,it --target it --speak --passthrough        voce + originale in diretta
+python -m livetrad analyze                      analisi del registro
+```
+
+`--languages` sono le lingue attese nel party. Metti anche la tua (`it`) se qualcuno la parla: quelle
+frasi non vengono tradotte né dette. Con una sola lingua il riconoscimento è più veloce.
+
+### Solo le voci, non gli spari
+
+In Warzone: Impostazioni > Audio > dispositivo di uscita della chat vocale = un'uscita che non usi
+(nelle prove: S/PDIF) oppure `CABLE Input` di [VB-CABLE](https://vb-audio.com/Cable/). Il programma
+cattura quell'uscita (`--device`), il gioco resta sulle cuffie. Warzone va in **finestra senza bordi**:
+in schermo intero esclusivo l'overlay non si vede.
+
+## Migliorare la traduzione giocando
+
+1. Gioca. Ogni sessione scrive `registro/AAAA-MM-GG_HHMMSS.jsonl` (solo testo, niente audio).
+2. `python -m livetrad analyze` scrive `registro/analisi.md` e `registro/candidati.toml`.
+3. Correggi a mano le rese in `candidati.toml` e copia quelle buone in `frasari/warzone.toml`;
+   aggiungi a `glossaries/warzone.toml` i termini storpiati.
+
+Non è addestramento di un modello: frasario e glossario crescono con ciò che in partita si dice
+davvero. Per condividere ciò che hai raccolto vedi [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Regolazioni principali (`config.toml`, copia di `config.example.toml`)
+
+- `vad.end_silence_ms` (250): silenzio che chiude la frase. Più basso anticipa, ma spezza le frasi.
+- `vad.speculative_ms` (180): silenzio dopo cui parte il riconoscimento anticipato. 0 lo spegne
+  (meno lavoro per la GPU, sottotitolo più tardi).
+- `asr.languages`: lingue attese. `asr.target_bias` (2): nel dubbio vince la tua lingua.
+- `translate.device` (`cpu`): `cuda` solo se la CPU è il collo di bottiglia.
+- `translate.backend`: `opus` (veloce) o `madlad` (più fedele, 3 GB, più lento).
+- `repair.min_confidence`: scarta le frasi capite male.
+
+## Limiti noti
+
+- Più persone che parlano insieme finiscono nella stessa frase: non c'è separazione dei parlanti.
+- Dialetti e gergo stretto vengono capiti male dal riconoscitore; il frasario aiuta solo sulle frasi
+  che contiene.
+- Il frasario è scritto a mano e non è stato rivisto da madrelingua di tutte le lingue.
+- I segnaposto che proteggono i termini rompono a volte l'articolo ("all'gulag").
+- I modelli di traduzione sono conversioni CTranslate2 di Opus-MT pubblicate da terzi su Hugging Face
+  (`Sams200/...`, `gaudi/...`): un repo può sparire. In `[translate.models]` si può indicare una
+  cartella locale.
+- Overlay, cattura e riproduzione sono stati provati su un solo PC.
+
+## Sviluppo
+
+```
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest
+```
+
+Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.py`, `phrasebook.py`,
+`translate.py`, `pipeline.py` (motore condiviso tra le due direzioni), `tts.py` e `speech.py` (voce),
+`overlay.py`, `registry.py` (registro e analisi), `cli.py`.
+
+## Licenze
+
+Codice: Apache-2.0. I modelli non sono inclusi e vengono scaricati al primo avvio: Whisper,
+faster-whisper, Silero VAD (MIT); Opus-MT (Apache-2.0 per i modelli Helsinki-NLP, CC-BY-4.0 per le
+conversioni `Sams200`); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT). La voce usa eSpeak NG (GPL-3.0)
+come libreria esterna installata da pip, non distribuita con questo progetto. PySide6 è LGPL.
+VB-CABLE è un prodotto VB-Audio, da installare a parte.

@@ -1,0 +1,408 @@
+"""Uscita vocale: legge ad alta voce le frasi tradotte.
+
+Due usi, stessa classe `SpeechSink`:
+- ascolto: la chat dei compagni, tradotta, suona nelle tue cuffie;
+- senso inverso: la tua voce, tradotta, suona su un microfono virtuale ("CABLE Input" di VB-CABLE)
+  che il gioco usa come microfono.
+
+Solo API audio di Windows (WASAPI tramite `soundcard`): nessun accesso al processo del gioco.
+
+Regola sulla latenza: una traduzione parlata che arriva tardi copre la frase successiva, quindi le
+frasi piu' vecchie di `max_age_s` al momento di essere sintetizzate vengono saltate (restano nei
+sottotitoli e nel CSV, segnate come saltate).
+"""
+from __future__ import annotations
+
+import copy
+import csv
+import queue
+import statistics
+import sys
+import threading
+import time
+from typing import Iterator, Protocol
+
+import numpy as np
+
+from .config import SpeechConfig
+from .events import Subtitle
+from .tts import Synthesizer, clean_text, split_text
+
+VOICE_STAGES = ["wait_ms", "tts_first_ms", "play_wait_ms", "voice_total_ms", "tts_all_ms", "speech_s"]
+
+
+class AudioOutput(Protocol):
+    name: str
+    def open(self, rate: int) -> None: ...
+    def play(self, audio: np.ndarray) -> None: ...
+    def close(self) -> None: ...
+
+
+def list_outputs() -> list[dict]:
+    import soundcard as sc
+
+    default = sc.default_speaker()
+    return [{"index": i, "name": s.name, "default": s.id == default.id} for i, s in enumerate(sc.all_speakers())]
+
+
+def pick_output(spec: str):
+    import soundcard as sc
+
+    if not spec:
+        return sc.default_speaker()
+    speakers = sc.all_speakers()
+    if spec.isdigit():
+        return speakers[int(spec)]
+    matches = [s for s in speakers if spec.lower() in s.name.lower()]
+    if not matches:
+        raise SystemExit(f"Nessuna uscita audio contiene '{spec}'. Usa: python -m livetrad devices")
+    return matches[0]
+
+
+class DeviceOutput:
+    """Riproduce su un dispositivo di uscita di Windows. Lo stream resta aperto: aprirlo a ogni frase
+    aggiunge ritardo e scatti."""
+
+    def __init__(self, spec: str = "") -> None:
+        self.device = pick_output(spec)
+        self.name = self.device.name
+        self._ctx = None
+        self._player = None
+
+    def open(self, rate: int) -> None:
+        if sys.platform == "win32":  # COM va inizializzato nel thread che riproduce
+            import ctypes
+            ctypes.windll.ole32.CoInitializeEx(None, 0)
+        self._ctx = self.device.player(samplerate=rate, blocksize=max(256, rate // 50))
+        self._player = self._ctx.__enter__()
+
+    def play(self, audio: np.ndarray) -> None:
+        self._player.play(audio)  # torna quando l'audio e' nel buffer; il mono va su tutti i canali
+
+    def close(self) -> None:
+        if self._ctx is not None:
+            self._ctx.__exit__(None, None, None)
+            self._ctx = None
+
+
+class WavOutput:
+    """Scrive su file WAV invece di riprodurre: serve alle prove senza scheda audio."""
+
+    def __init__(self, path: str, gap_s: float = 0.4) -> None:
+        self.path = path
+        self.name = f"file {path}"
+        self.gap_s = gap_s
+        self._f = None
+        self._rate = 0
+
+    def open(self, rate: int) -> None:
+        import soundfile as sf
+
+        self._rate = rate
+        self._f = sf.SoundFile(self.path, "w", samplerate=rate, channels=1, subtype="PCM_16")
+
+    def play(self, audio: np.ndarray) -> None:
+        self._f.write(audio)
+
+    def end_of_utterance(self) -> None:
+        self._f.write(np.zeros(int(self.gap_s * self._rate), dtype="float32"))
+
+    def close(self) -> None:
+        if self._f is not None:
+            self._f.close()
+            self._f = None
+
+
+class SpeechSink:
+    """Sink della pipeline: sintetizza e riproduce le frasi finali.
+
+    Due thread: uno sintetizza, uno riproduce. Cosi' il secondo pezzo di una frase viene sintetizzato
+    mentre il primo sta suonando.
+    """
+
+    def __init__(self, synth: Synthesizer, output: AudioOutput, cfg: SpeechConfig, lang: str,
+                 csv_path: str | None = None, label: str = "voce") -> None:
+        self.synth = synth
+        self.output = output
+        self.cfg = cfg
+        self.lang = lang
+        self.label = label
+        self.rows: list[dict] = []
+        self.skipped_old = 0
+        self.skipped_lang = 0
+        self.skipped_unsure = 0
+        self.error: BaseException | None = None
+        self.speaking = threading.Event()   # vero mentre esce audio (serve a GatedSource)
+        self.t_quiet = 0.0                  # istante in cui l'ultimo audio ha finito di suonare
+        self._todo: queue.Queue = queue.Queue()
+        self._audio: queue.Queue = queue.Queue(maxsize=8)
+        self._lock = threading.Lock()
+        self._file = open(csv_path, "w", newline="", encoding="utf-8") if csv_path else None
+        self._writer = None
+        if self._file:
+            self._writer = csv.DictWriter(self._file, fieldnames=["uid", "lang", *VOICE_STAGES, "skipped", "text"])
+            self._writer.writeheader()
+        self._threads = [threading.Thread(target=self._synth_loop, daemon=True),
+                         threading.Thread(target=self._play_loop, daemon=True)]
+        for t in self._threads:
+            t.start()
+
+    # --- lato pipeline -------------------------------------------------------------------------
+
+    def emit(self, sub: Subtitle) -> None:
+        if not sub.final:
+            return
+        if not sub.translated and not self.cfg.speak_untranslated:
+            return  # frase gia' nella lingua d'arrivo: la voce originale e' gia' comprensibile
+        text = clean_text(sub.text)
+        if not text:
+            return
+        if self.cfg.min_confidence > 0 and sub.words:
+            # un errore detto a voce pesa piu' di uno scritto: le frasi incerte restano solo sottotitolo
+            if sum(w.prob for w in sub.words) / len(sub.words) < self.cfg.min_confidence:
+                self.skipped_unsure += 1
+                return
+        now = time.perf_counter()
+        # istante di fine del parlato, ricostruito dai tempi misurati dalla pipeline
+        t_speech_end = now - sub.timings.get("total_ms", 0.0) / 1000
+        self._todo.put((sub.uid, sub.src_lang, text, t_speech_end, now))
+
+    def close(self, wait_s: float = 30.0) -> None:
+        self._todo.put(None)
+        for t in self._threads:
+            t.join(wait_s)
+        if self._file:
+            self._file.close()
+
+    # --- thread --------------------------------------------------------------------------------
+
+    def _synth_loop(self) -> None:
+        try:
+            while True:
+                item = self._todo.get()
+                if item is None:
+                    break
+                uid, src_lang, text, t_speech_end, t_emit = item
+                t0 = time.perf_counter()
+                row = {"uid": uid, "lang": src_lang, "text": text, "skipped": "",
+                       "wait_ms": (t0 - t_emit) * 1000}
+                if not self.synth.can_speak(self.lang):
+                    self.skipped_lang += 1
+                    continue
+                backlog = max(0.0, self.t_quiet - t0)   # quanto manca alla fine della voce che sta suonando
+                if self.cfg.max_age_s > 0 and t0 + backlog - t_speech_end > self.cfg.max_age_s:
+                    self.skipped_old += 1
+                    row["skipped"] = "vecchia"
+                    self._record(row)
+                    continue
+                # con una voce gia' in corso si parla piu' in fretta per smaltire la coda
+                speed = max(self.cfg.speed, self.cfg.backlog_speed) if backlog > 0.3 else self.cfg.speed
+                pieces = split_text(text, self.cfg.first_chunk_chars, self.cfg.chunk_chars)
+                total = 0
+                for i, piece in enumerate(pieces):
+                    audio = self.synth.synthesize(piece, self.lang, speed)
+                    total += len(audio)
+                    if i == 0:
+                        row["tts_first_ms"] = (time.perf_counter() - t0) * 1000
+                    if i == 0:
+                        row["_ready"] = time.perf_counter()
+                    self._audio.put((audio, t_speech_end if i == 0 else None, row, i == len(pieces) - 1))
+                row["tts_all_ms"] = (time.perf_counter() - t0) * 1000
+                row["speech_s"] = total / self.synth.sample_rate
+        except BaseException as exc:
+            self.error = exc
+        finally:
+            self._audio.put(None)
+
+    def _play_loop(self) -> None:
+        try:
+            self.output.open(self.synth.sample_rate)
+            block = self.synth.sample_rate // 10
+            while True:
+                item = self._audio.get()
+                if item is None:
+                    break
+                audio, t_speech_end, row, last = item
+                if t_speech_end is not None:
+                    # la voce precedente sta ancora suonando: si aspetta che finisca, non ci si sovrappone
+                    delay = max(0.0, self.t_quiet - time.perf_counter())
+                    late = time.perf_counter() + delay - t_speech_end
+                    if self.cfg.max_age_s > 0 and late > self.cfg.max_age_s:
+                        row["skipped"] = "vecchia"   # partirebbe troppo tardi: meglio tacere
+                        self.skipped_old += 1
+                if row["skipped"]:
+                    if last:
+                        self._record(row)
+                    continue
+                self.speaking.set()
+                if t_speech_end is not None:
+                    if delay > 0:
+                        time.sleep(delay)
+                    now = time.perf_counter()
+                    row["play_wait_ms"] = (now - row.pop("_ready")) * 1000
+                    row["voice_total_ms"] = (now - t_speech_end) * 1000
+                t_start = time.perf_counter()
+                for start in range(0, len(audio), block):
+                    self.output.play(audio[start:start + block])
+                # play() torna quando l'audio e' nel buffer, non quando ha finito di suonare
+                self.t_quiet = max(self.t_quiet, t_start) + len(audio) / self.synth.sample_rate
+                if last:
+                    if hasattr(self.output, "end_of_utterance"):
+                        self.output.end_of_utterance()
+                    self._record(row)
+                if self._audio.empty():
+                    self.speaking.clear()
+        except BaseException as exc:
+            self.error = exc
+        finally:
+            self.speaking.clear()
+            self.output.close()
+
+    def _record(self, row: dict) -> None:
+        with self._lock:
+            self.rows.append(row)
+            row.pop("_ready", None)
+            if self._writer:
+                self._writer.writerow({k: (round(v, 1) if isinstance(v, float) else v) for k, v in row.items()})
+                self._file.flush()
+
+    # --- riepilogo -----------------------------------------------------------------------------
+
+    def is_audible(self, margin_s: float = 0.25) -> bool:
+        return self.speaking.is_set() or time.perf_counter() < self.t_quiet + margin_s
+
+    def summary(self) -> str:
+        spoken = [r for r in self.rows if not r["skipped"]]
+        head = f"Voce ({self.label}, {self.synth.device}) -> {self.output.name}: {len(spoken)} frasi dette"
+        if self.skipped_old:
+            head += f", {self.skipped_old} saltate perche' in ritardo di oltre {self.cfg.max_age_s:g} s"
+        if self.skipped_unsure:
+            head += f", {self.skipped_unsure} non dette perche' riconosciute con confidenza sotto {self.cfg.min_confidence:g}"
+        if self.skipped_lang:
+            head += f", {self.skipped_lang} senza voce per la lingua '{self.lang}'"
+        if not spoken:
+            return head
+        lines = [head, f"{'stadio':<16}{'mediana':>10}{'p90':>10}{'max':>10}"]
+        for stage in VOICE_STAGES:
+            vals = sorted(r[stage] for r in spoken if stage in r)
+            if not vals:
+                continue
+            p90 = vals[min(len(vals) - 1, int(round(0.9 * (len(vals) - 1))))]
+            lines.append(f"{stage:<16}{statistics.median(vals):>10.1f}{p90:>10.1f}{vals[-1]:>10.1f}")
+        lines.append("voice_total_ms = dalla fine del parlato al primo audio consegnato al dispositivo.")
+        lines.append("tts_first_ms = sintesi del primo pezzo; wait_ms = attesa della sintesi dietro la frase precedente;")
+        lines.append("play_wait_ms = attesa che la voce precedente finisca di suonare.")
+        return "\n".join(lines)
+
+
+class GatedSource:
+    """Avvolge una sorgente e la azzera mentre la voce sintetica sta suonando.
+
+    Serve solo quando si cattura in loopback la stessa uscita su cui suona la voce: senza, il
+    programma risentirebbe e ritradurrebbe se stesso. Costo: cio' che i compagni dicono mentre
+    suona la traduzione va perso. Con la chat vocale su un dispositivo separato non serve.
+    """
+
+    def __init__(self, source, sink: SpeechSink) -> None:
+        self.source = source
+        self.sink = sink
+        self.name = f"{source.name}, muta mentre parla la voce sintetica"
+
+    def chunks(self) -> Iterator[tuple[np.ndarray, float]]:
+        for chunk, t in self.source.chunks():
+            yield (np.zeros_like(chunk) if self.sink.is_audible() else chunk), t
+
+    def stop(self) -> None:
+        self.source.stop()
+
+
+class PassthroughSource:
+    """Avvolge una sorgente e fa sentire in diretta, su un'uscita, cio' che viene catturato.
+
+    Serve quando la chat vocale e' instradata su un dispositivo che non ascolti (es. S/PDIF): senza,
+    i compagni che parlano gia' la tua lingua non li sentiresti affatto. Mentre parla la voce
+    tradotta l'originale viene abbassato (`duck`), non tolto.
+
+    Se l'uscita non smaltisce l'audio abbastanza in fretta i blocchi piu' vecchi vengono scartati:
+    meglio un piccolo buco che un ritardo che cresce.
+    """
+
+    def __init__(self, source, output: AudioOutput, rate: int, volume: float = 1.0, duck: float = 0.35,
+                 sink: SpeechSink | None = None, max_queue: int = 6, foreign: float = 0.15) -> None:
+        self.source = source
+        self.output = output
+        self.rate = rate
+        self.volume = volume
+        self.duck = duck
+        self.sink = sink
+        self.foreign = foreign
+        self._foreign_uid = 0   # frase in corso riconosciuta come straniera
+        self._ended_uid = 0
+        self.dropped = 0
+        self.error: BaseException | None = None
+        self.name = f"{source.name}, originale in diretta su {output.name}"
+        self._q: queue.Queue = queue.Queue(maxsize=max_queue)
+        self._thread = threading.Thread(target=self._play_loop, daemon=True)
+        self._thread.start()
+
+    def _play_loop(self) -> None:
+        try:
+            self.output.open(self.rate)
+            while True:
+                chunk = self._q.get()
+                if chunk is None:
+                    break
+                gain = self.volume * self.gain()
+                self.output.play(chunk * gain)
+        except BaseException as exc:
+            self.error = exc
+        finally:
+            self.output.close()
+
+    def gain(self) -> float:
+        g = 1.0
+        if self.sink is not None and self.sink.is_audible(0.0):
+            g = self.duck
+        if self._foreign_uid > self._ended_uid:
+            g = min(g, self.foreign)
+        return g
+
+    def set_language(self, uid: int, foreign: bool) -> None:
+        """Chiamata a frase in corso: se e' straniera l'originale si abbassa finche' la frase non finisce."""
+        if foreign and uid > self._ended_uid:
+            self._foreign_uid = uid
+
+    def utterance_ended(self, uid: int) -> None:
+        self._ended_uid = max(self._ended_uid, uid)
+
+    def chunks(self) -> Iterator[tuple[np.ndarray, float]]:
+        try:
+            for chunk, t in self.source.chunks():
+                if self.error is None:
+                    try:
+                        self._q.put_nowait(chunk)
+                    except queue.Full:
+                        try:
+                            self._q.get_nowait()
+                            self.dropped += 1
+                        except queue.Empty:
+                            pass
+                        self._q.put_nowait(chunk)
+                yield chunk, t
+        finally:
+            try:
+                self._q.put_nowait(None)
+            except queue.Full:
+                pass
+
+    def stop(self) -> None:
+        self.source.stop()
+
+
+def engine_for_languages(engine, languages: list[str]):
+    """Copia leggera di un Engine con altre lingue attese in ingresso (es. solo 'it' per il tuo
+    microfono). Modelli, traduttore e blocco GPU restano gli stessi oggetti: niente VRAM in piu'."""
+    clone = copy.copy(engine)
+    clone.recognizer = copy.copy(engine.recognizer)
+    clone.recognizer.languages = [l.lower() for l in languages]
+    return clone

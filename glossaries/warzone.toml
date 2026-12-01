@@ -1,0 +1,79 @@
+# Glossario di partenza per Call of Duty: Warzone.
+# E' una base scritta a mano, da correggere e ampliare giocando: non e' un elenco ufficiale.
+
+# Termini che restano uguali in ogni lingua (gergo vero e nomi propri).
+keep = [
+  "UAV", "loadout", "gulag", "ping", "killstreak", "semtex", "claymore", "SMG", "LMG", "RPG",
+  "counter UAV", "advanced UAV", "most wanted", "redeploy",
+  "Verdansk", "Rebirth Island", "Urzikstan", "Superstore", "Boneyard", "Storage Town", "Promenade",
+]
+
+# Parole attese: aiutano il riconoscitore e la correzione, ma vengono tradotte normalmente.
+# Insieme a "keep", i primi 60 termini sono passati a Whisper come suggerimento.
+hints = [
+  "res", "rez", "buy station", "self revive", "airstrike", "cluster strike", "precision airstrike",
+  "bounty", "contract", "scavenger", "recon", "plate", "plates", "armor box", "ammo box",
+  "munitions box", "gas mask", "balloon", "heartbeat sensor", "stun", "flash", "smoke", "sniper",
+  "shotgun", "one shot", "third party", "rotate", "flank", "push", "revive", "knocked",
+  "squad wipe", "team wipe", "Stadium", "Airport", "Downtown", "Hospital", "Prison", "TV Station",
+  "Train Station", "Dam", "Quarry", "Lumber", "Farmland", "Military Base",
+  "placas", "tumbado", "revíveme", "campeando", "la tienda", "francotirador", "arriba", "abajo",
+  "detrás", "a la izquierda", "a la derecha", "me mataron", "el gas", "la zona",
+]
+
+# Intercalari e insulti di contorno: tolti prima della traduzione, restano nel testo originale mostrato.
+fillers = ["marico", "marica", "mari", "loco", "chamo", "mano", "huevón", "weón", "wey", "güey", "boludo", "parce", "pana"]
+
+# Storpiature frequenti del riconoscitore -> forma corretta (senza distinzione maiuscole/minuscole).
+[aliases]
+"you a v" = "UAV"
+"u a v" = "UAV"
+"you ay vee" = "UAV"
+"load out" = "loadout"
+"lode out" = "loadout"
+"goo lag" = "gulag"
+"gulak" = "gulag"
+"by station" = "buy station"
+"bye station" = "buy station"
+"self-revive" = "self revive"
+"kill streak" = "killstreak"
+"air strike" = "airstrike"
+"re deploy" = "redeploy"
+"sem tex" = "semtex"
+"clay more" = "claymore"
+
+# Rese fisse per lingua di arrivo: sostituiscono la traduzione automatica di quel termine.
+[translations.it]
+"plates" = "piastre"
+"plate" = "piastra"
+"one shot" = "a un colpo"
+"third party" = "terza squadra"
+"squad wipe" = "squadra eliminata"
+"team wipe" = "squadra eliminata"
+"self revive" = "auto-rianimazione"
+"buy station" = "stazione acquisti"
+"knocked" = "atterrato"
+"cracked" = "senza corazza"
+"res me" = "rianimami"
+"rez me" = "rianimami"
+"revive me" = "rianimami"
+"I'm down" = "sono a terra"
+"buy back" = "ricompra"
+"placas" = "piastre"
+"placa" = "piastra"
+"revíveme" = "rianimami"
+"estoy tumbado" = "sono a terra"
+"pushea" = "attacca"
+"campeando" = "camperando"
+"campear" = "camperare"
+"campero" = "camper"
+"la tienda" = "la stazione acquisti"
+"una tienda" = "una stazione acquisti"
+
+[translations.en]
+"piastre" = "plates"
+"piastra" = "plate"
+
+[translations.es]
+"plates" = "placas"
+"plate" = "placa"

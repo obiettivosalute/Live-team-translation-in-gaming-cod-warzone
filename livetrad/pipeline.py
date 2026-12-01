@@ -1,0 +1,207 @@
+"""Pipeline: sorgente audio -> VAD -> riconoscimento -> correzione -> traduzione -> uscite.
+
+`Engine` contiene i modelli ed e' condivisibile tra piu' pipeline (in futuro: una per la chat in
+arrivo e una per il proprio microfono). Le uscite (`sinks`) sono oggetti con un metodo
+`emit(Subtitle)`: console e overlay oggi, sintesi vocale su microfono virtuale nel passo successivo.
+"""
+from __future__ import annotations
+
+import dataclasses
+import queue
+import threading
+import time
+from typing import Callable, Protocol
+
+from rapidfuzz import fuzz
+
+from .asr import Recognizer
+from .audio import AudioSource
+from .config import SAMPLE_RATE, Config
+from .events import Subtitle, Utterance
+from .glossary import Glossary, Repairer
+from .phrasebook import Phrasebook, normalize
+from .timing import TimingLog
+from .translate import Translator
+from .vad import Segmenter
+
+
+class Sink(Protocol):
+    def emit(self, sub: Subtitle) -> None: ...
+
+
+class Engine:
+    """Modelli caricati una volta: riconoscimento, traduzione, glossario."""
+
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+        self.glossary = Glossary.load(cfg.repair.glossary)
+        self.repairer = Repairer(self.glossary, cfg.repair)
+        self.recognizer = Recognizer(cfg.asr, hotwords=self.glossary.hotwords(), prefer=cfg.translate.target)
+        self.translator = Translator(cfg.translate)
+        self.phrasebook = Phrasebook.load(cfg.translate.phrasebook, cfg.translate.phrase_fuzzy)
+        self._lock = threading.Lock()  # un solo lavoro alla volta sulla GPU
+
+    def warmup(self) -> None:
+        import numpy as np
+
+        target = self.cfg.translate.target
+        self.translator.preload([l for l in self.cfg.asr.languages if l != target], target)
+        self.recognizer.transcribe(np.zeros(SAMPLE_RATE, dtype="float32"))
+        for src in self.cfg.asr.languages:
+            if src != target and self.translator.can_translate(src, target):
+                self.translator.translate("ok", src, target)
+
+    def detect_language(self, audio) -> str:
+        with self._lock:
+            return self.recognizer.detect(audio)
+
+    def process(self, utt: Utterance, target: str) -> Subtitle | None:
+        t0 = time.perf_counter()
+        with self._lock:
+            result = self.recognizer.transcribe(utt.audio, final=utt.final)
+            t1 = time.perf_counter()
+            if result is None:
+                return None
+            rc = self.cfg.repair
+            if utt.final and self.cfg.asr.word_confidence and len(result.words) <= rc.drop_max_words:
+                # frammenti e rumori: poche parole e il modello stesso non ci crede
+                if sum(w.prob for w in result.words) / len(result.words) < rc.drop_below:
+                    return None
+            if utt.final and self.cfg.asr.word_confidence and rc.min_confidence > 0:
+                if sum(w.prob for w in result.words) / len(result.words) < rc.min_confidence:
+                    return None
+            src_text, words = self.repairer.repair(result.words)
+            t2 = time.perf_counter()
+            text, translated, via = src_text, False, ""
+            language = result.language
+            known = None
+            if language != target:   # frase di gioco nota: resa fissa, niente traduttore
+                known = self.phrasebook.lookup(self.repairer.strip_fillers(src_text), language, target)
+            if known:
+                text, translated, via = known, True, "frasario"
+            elif language != target and self.translator.can_translate(language, target):
+                protected, restored = self.repairer.protect(src_text, target)
+                out = self.repairer.restore(self.translator.translate(protected, language, target), restored)
+                if out is None:  # il traduttore ha perso un segnaposto: si traduce senza protezione
+                    out = self.translator.translate(src_text, language, target)
+                text, translated, via = out, True, "mt"
+                a, b = normalize(src_text), normalize(out)
+                if utt.final and len(a) >= 8 and fuzz.ratio(a, b) >= self.cfg.translate.same_text:
+                    # il traduttore ha restituito quasi lo stesso testo: chi parlava usava gia' la lingua
+                    # d'arrivo e la lingua e' stata riconosciuta male. Non e' una traduzione: non va detta.
+                    text, translated, via, language = src_text, False, "uguale", target
+            t3 = time.perf_counter()
+        timings = {
+            "audio_s": len(utt.audio) / SAMPLE_RATE,
+            "vad_wait_ms": (utt.t_closed - utt.t_speech_end) * 1000,
+            "queue_ms": (t0 - utt.t_closed) * 1000,
+            "asr_ms": (t1 - t0) * 1000,
+            "repair_ms": (t2 - t1) * 1000,
+            "mt_ms": (t3 - t2) * 1000,
+            "total_ms": (t3 - utt.t_speech_end) * 1000,
+        }
+        return Subtitle(utt.uid, utt.final, language, src_text, text, translated, words, timings, via)
+
+
+class Pipeline:
+    def __init__(self, engine: Engine, source: AudioSource, sinks: list[Sink], timing: TimingLog | None = None,
+                 target: str | None = None, on_language: Callable[[int, str], None] | None = None,
+                 on_end: Callable[[int], None] | None = None) -> None:
+        self.engine = engine
+        self.source = source
+        self.sinks = sinks
+        self.timing = timing
+        self.target = target or engine.cfg.translate.target
+        self.on_language = on_language   # (uid, lingua) a frase in corso
+        self.on_end = on_end             # (uid) quando la frase si chiude
+        self.segmenter = Segmenter(engine.cfg.vad, probe=on_language is not None)
+        self._spec: tuple[int, int, Subtitle | None] | None = None   # uid, campioni, risultato anticipato
+        self.spec_used = 0
+        self.spec_wasted = 0
+        self._queue: queue.Queue[Utterance | None] = queue.Queue()
+        self._audio: queue.Queue = queue.Queue()
+        self._threads: list[threading.Thread] = []
+        self.done = threading.Event()
+        self.error: BaseException | None = None
+
+    def start(self) -> None:
+        for fn in (self._read, self._capture, self._work):
+            t = threading.Thread(target=fn, daemon=True)
+            t.start()
+            self._threads.append(t)
+
+    def stop(self) -> None:
+        self.source.stop()
+
+    def _read(self) -> None:
+        """Legge l'audio e basta: se questo thread rallenta, Windows scarta campioni."""
+        try:
+            for item in self.source.chunks():
+                self._audio.put(item)
+        except BaseException as exc:
+            self.error = exc
+        finally:
+            self._audio.put(None)
+
+    def _capture(self) -> None:
+        try:
+            while True:
+                item = self._audio.get()
+                if item is None:
+                    break
+                chunk, t = item
+                for utt in self.segmenter.feed(chunk, t):
+                    if utt.final and self.on_end:
+                        self.on_end(utt.uid)
+                    self._queue.put(utt)
+            for utt in self.segmenter.flush(time.perf_counter()):
+                if self.on_end:
+                    self.on_end(utt.uid)
+                self._queue.put(utt)
+        except BaseException as exc:  # errore del dispositivo audio: va mostrato, non ingoiato
+            self.error = exc
+        finally:
+            self._queue.put(None)
+
+    def _work(self) -> None:
+        try:
+            while True:
+                utt = self._queue.get()
+                if utt is None:
+                    break
+                if not utt.final and not self._queue.empty():
+                    continue  # un parziale superato da audio piu' recente non vale il tempo di GPU
+                if utt.probe:
+                    if self.on_language:
+                        self.on_language(utt.uid, self.engine.detect_language(utt.audio))
+                    continue
+                if utt.spec:
+                    # Tentativo anticipato: si lavora durante il silenzio che il VAD sta ancora aspettando.
+                    if self._spec is not None:
+                        self.spec_wasted += 1
+                    self._spec = (utt.uid, len(utt.audio),
+                                  self.engine.process(dataclasses.replace(utt, final=True, spec=False), self.target))
+                    continue
+                spec, self._spec = self._spec, None
+                if utt.final and spec is not None and spec[:2] == (utt.uid, len(utt.audio)):
+                    sub = spec[2]   # nessuno ha ripreso a parlare: il risultato e' gia' pronto
+                    self.spec_used += 1
+                    if sub is not None:
+                        now = time.perf_counter()
+                        sub.timings["vad_wait_ms"] = (utt.t_closed - utt.t_speech_end) * 1000
+                        sub.timings["queue_ms"] = (now - utt.t_closed) * 1000
+                        sub.timings["total_ms"] = (now - utt.t_speech_end) * 1000
+                else:
+                    if spec is not None:
+                        self.spec_wasted += 1
+                    sub = self.engine.process(utt, self.target)
+                if sub is None:
+                    continue
+                if sub.final and self.timing:
+                    self.timing.add(sub.uid, sub.src_lang, sub.text, sub.timings)
+                for sink in self.sinks:
+                    sink.emit(sub)
+        except BaseException as exc:
+            self.error = exc
+        finally:
+            self.done.set()

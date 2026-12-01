@@ -1,0 +1,117 @@
+# Traduzione parlata
+
+Aggiunge alla catena dei sottotitoli uno stadio di sintesi vocale (Kokoro, modello ONNX, in locale).
+Due sensi, attivabili separatamente:
+
+- **Ascolto** (`--speak`): la chat dei compagni, tradotta in italiano, viene detta nelle tue cuffie.
+- **Senso inverso** (`--mic`): parli in italiano, i compagni sentono una voce sintetica nella loro
+  lingua su un microfono virtuale. Richiede VB-CABLE.
+
+Non tocca il processo del gioco: solo dispositivi audio di Windows (WASAPI).
+
+## Stato: cosa è stato provato e cosa no
+
+| Parte | Stato |
+|---|---|
+| Sintesi Kokoro in it, en, es, fr | **Provata** in Linux su CPU. L'audio prodotto, ritrascritto con Whisper, torna al testo di partenza |
+| Catena completa su file, nei due sensi, con uscita su file WAV | **Provata** in Linux su CPU |
+| Salto delle frasi in ritardo, blocco anti-eco, volume per lingua, memoria delle frasi | **Provati** con test unitari |
+| Ascolto in partita con chat su S/PDIF e voce in cuffia | **Provato** in una sessione su un PC (RTX 5070 Ti) |
+| Riproduzione su `CABLE Input` (microfono virtuale) | **Non provata** |
+| Volume dell'originale per lingua (`--passthrough`) in partita | **Non provato** con voci vere |
+| Sintesi su GPU (`onnxruntime-gpu`) | **Non provata** |
+| Latenza della voce sul PC da gioco, con e senza Warzone | **Da misurare**: il programma la registra in `timings_voce.csv` |
+| Senso inverso dentro Warzone | **Non provato** |
+
+Tempi misurati in cloud su 4 CPU virtuali, senza GPU (non rappresentano un PC da gioco): la sintesi
+impiega circa 0,25-0,40 volte la durata dell'audio prodotto. "Grazie." 270-350 ms, una frase di
+2 secondi circa 500 ms, una frase di 5 secondi circa 1,3 s. Su una CPU da gioco o su GPU il tempo
+atteso è più basso, ma è una stima fino alla misura.
+
+## Cosa aggiunge alla latenza
+
+`voce = sottotitolo + attesa in coda + sintesi del primo pezzo`
+
+La frase tradotta viene spezzata alle virgole: il primo pezzo (corto) viene sintetizzato e parte
+subito, il resto si sintetizza mentre il primo suona. Quindi il ritardo aggiunto è la sintesi del
+primo pezzo, non di tutta la frase. Senza virgole la frase resta intera.
+
+Limite di principio, non di velocità: la voce tradotta **dura** quanto una frase. Se i compagni
+parlano di continuo, le traduzioni si accodano. Per questo una frase che al momento di essere
+partirebbe con oltre `max_age_s` (3 s) di ritardo viene saltata: resta nei sottotitoli. Quando una
+voce sta già suonando, la successiva viene sintetizzata più veloce (`backlog_speed`, 1.4).
+Il riepilogo finale dice quante ne ha saltate.
+
+## Prove in tre tappe (Windows)
+
+Prima di tutto: `pip install -r requirements.txt` nell'ambiente `.venv` (lo fa `prova-voce-1-file.bat`).
+Al primo avvio scarica il modello Kokoro (circa 310 MB) e le voci (circa 27 MB) da Hugging Face.
+
+### Tappa A: file di prova, nessun gioco
+`prova-voce-1-file.bat`. Devi sentire in cuffia due frasi in italiano. Verifica installazione e
+riproduzione. In fondo compare la tabella `Voce (ascolto, cpu)` con `tts_first_ms`.
+
+### Tappa B: in partita, ascolto
+`prova-voce-2-partita.bat`. Come la prova dei sottotitoli: Warzone manda la chat vocale su S/PDIF
+(dispositivo 1), il programma la cattura e la voce tradotta suona sull'uscita predefinita (cuffie).
+Così la voce originale dei compagni non si sente e la voce sintetica non rientra nella cattura.
+Conseguenza: un compagno che parla italiano non lo senti (la frase non viene tradotta né detta,
+compare solo nei sottotitoli). `speak_untranslated = true` la fa ridire dalla voce sintetica.
+
+### Tappa B2: italiano diretto, lingue straniere tradotte
+`prova-voce-2b-partita-con-originale.bat` (`--speak --passthrough`). La voce catturata viene anche
+riprodotta in cuffia in diretta, senza ritardo. Dopo circa 0,7 s di parlato il programma riconosce
+la lingua della frase in corso:
+
+- **italiano**: resta a volume pieno e non viene tradotto. Lo senti com'è.
+- **altra lingua**: l'originale scende al 15% (`passthrough_foreign`) fino a fine frase, poi parte
+  la voce tradotta.
+
+Limite di principio: la lingua si conosce solo dopo aver sentito parlare, quindi il primo secondo
+scarso di ogni frase straniera lo senti a volume pieno. L'alternativa (ritardare tutto l'audio di
+un secondo per decidere prima) ritarderebbe anche l'italiano, ed è stata scartata.
+Servono almeno due lingue in `--languages`, italiano compreso (es. `en,es,it`).
+
+Se la cattura e la voce usano la stessa uscita, il programma azzera la cattura mentre la voce parla
+(altrimenti ritradurrebbe se stesso) e avvisa: ciò che i compagni dicono in quel momento va perso.
+
+### Tappa C: senso inverso, senza driver
+`prova-voce-3-microfono.bat`. Parli in italiano nel microfono predefinito e senti **tu** in cuffia la
+traduzione inglese. Serve a giudicare ritardo e qualità prima di installare qualcosa.
+
+### Tappa D: senso inverso in partita (richiede VB-CABLE)
+1. Installa [VB-CABLE](https://vb-audio.com/Cable/) (driver audio di terzi, gratuito).
+2. In Warzone: Impostazioni > Audio > Chat vocale > dispositivo microfono = `CABLE Output`.
+3. `run.bat --device 1 --languages en,es,fr,de --target it --speak --mic predefinito --mic-target en`
+
+I compagni sentono solo la voce sintetica, non la tua. Tutto ciò che il microfono sente viene
+tradotto e inviato: non c'è ancora un tasto "premi per parlare".
+
+## Limiti noti
+
+- **Niente tedesco in uscita**: Kokoro v1.0 ha voci per it, en, es, fr, pt (più hi, ja, zh). Verso
+  compagni tedeschi la voce va in inglese. Il tedesco in ingresso (tedesco → italiano) funziona.
+- **Una sola lingua d'arrivo per il senso inverso** (`mic_target`): con compagni di lingue diverse
+  l'inglese è il compromesso.
+- **La traduzione sbagliata viene detta con sicurezza.** Italiano → spagnolo e italiano → francese
+  passano dall'inglese con Opus-MT: nella prova "rianimatemi dietro la macchina" è diventato
+  "me resucitan detrás del coche" (soggetto sbagliato). Il traduttore è in valutazione a parte.
+- **Sigle** lette lettera per lettera all'italiana ("UAV" → "u a vu").
+- **Glossario sul tuo microfono**: la correzione delle parole a bassa confidenza usa il glossario
+  inglese anche sull'italiano. Effetto sul parlato italiano reale non verificato.
+- **Voce unica**: tutti i compagni hanno la stessa voce sintetica; non si distingue chi parla.
+- **Licenza**: Kokoro-82M e `kokoro-onnx` sono Apache-2.0 e MIT. La conversione del testo in fonemi
+  usa eSpeak NG, che è GPL-3.0, caricata come libreria esterna installata da pip e non
+  distribuita con questo progetto.
+
+## Regolazioni (`[speech]` in `config.toml`)
+
+- `speed` (1.15): più alta, la voce occupa meno tempo.
+- `max_age_s` (3): se la voce partirebbe con più di questo ritardo, la frase non viene detta.
+- `backlog_speed` (1.4): velocità usata quando una voce sta già suonando.
+- `passthrough_foreign` (0.15): volume dell'originale durante una frase straniera. 0 = muto.
+- `cache_phrases` (300): frasi già sintetizzate tenute in memoria. Una frase ripetuta (tutte quelle
+  del frasario hanno una resa fissa) parte senza sintesi.
+- `compute`: `cpu` (predefinito, non toglie GPU al gioco) oppure `cuda`. Per `cuda`:
+  `pip uninstall onnxruntime` e `pip install onnxruntime-gpu`. Non provato.
+- `[speech.voices]`: `it = "if_sara"` per la voce femminile italiana.

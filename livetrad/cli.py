@@ -1,0 +1,374 @@
+"""Riga di comando: devices, run, doctor, analyze."""
+from __future__ import annotations
+
+import argparse
+import os
+import signal
+import sys
+import time
+
+from . import __version__
+from .config import Config, load_config
+from .runtime import add_nvidia_dll_dirs
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="livetrad", description="Sottotitoli tradotti in tempo reale per la chat vocale di gioco.")
+    p.add_argument("--version", action="version", version=__version__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("devices", help="Elenca i dispositivi audio catturabili")
+    sub.add_parser("doctor", help="Controlla GPU, librerie e modelli")
+    an = sub.add_parser("analyze", help="Analizza il registro delle sessioni: frasi ripetute, errori, tempi")
+    an.add_argument("--config", help="File TOML di configurazione")
+    an.add_argument("--dir", help="Cartella del registro (predefinita: registro)")
+    an.add_argument("--min-count", type=int, default=2, help="Ripetizioni minime per contare come frase ricorrente")
+    an.add_argument("--export", help="Scrive un file aggregato e senza orari, da condividere per migliorare il frasario")
+    r = sub.add_parser("run", help="Avvia cattura, traduzione e sottotitoli")
+    r.add_argument("--config", help="File TOML di configurazione")
+    r.add_argument("--device", help="Indice o parte del nome del dispositivo audio")
+    r.add_argument("--file", nargs="+", help="File audio da usare al posto di un dispositivo (prova)")
+    r.add_argument("--fast", action="store_true", help="Con --file: non aspetta il tempo reale")
+    r.add_argument("--languages", help="Lingue attese nel party, separate da virgola (es. en,es)")
+    r.add_argument("--target", help="Lingua dei sottotitoli (es. it)")
+    r.add_argument("--model", help="Modello Whisper (es. large-v3-turbo, small)")
+    r.add_argument("--compute", help="cuda oppure cpu")
+    r.add_argument("--silence-ms", type=int, help="Silenzio che chiude la frase")
+    r.add_argument("--partials-ms", type=int, help="Intervallo delle ipotesi parziali (0 = spente)")
+    r.add_argument("--glossary", help="File del glossario")
+    r.add_argument("--phrasebook", help="File del frasario (frasi di gioco con resa fissa)")
+    r.add_argument("--translate-compute", help="Dove gira il traduttore: cpu (predefinito) oppure cuda")
+    r.add_argument("--speculative-ms", type=int, help="Silenzio dopo cui parte il riconoscimento anticipato (0 = spento)")
+    r.add_argument("--no-registry", action="store_true", help="Non salvare le frasi nel registro")
+    r.add_argument("--no-overlay", action="store_true", help="Solo console")
+    r.add_argument("--show-latency", action="store_true", help="Mostra i millisecondi nell'overlay")
+    r.add_argument("--jsonl", help="Salva le frasi in un file JSONL")
+    r.add_argument("--speak", action="store_true", help="Di' la traduzione ad alta voce (voce sintetica)")
+    r.add_argument("--speak-device", help="Uscita su cui suona la voce (indice o parte del nome)")
+    r.add_argument("--speak-wav", help="Prova: scrive la voce in un file WAV invece di riprodurla")
+    r.add_argument("--speak-compute", help="Dove gira la sintesi: cpu, cuda, auto")
+    r.add_argument("--speak-speed", type=float, help="Velocita' della voce (1.0 = normale)")
+    r.add_argument("--passthrough", action="store_true",
+                   help="Fa sentire anche la voce originale in diretta sull'uscita della voce")
+    r.add_argument("--mic", help="Senso inverso: tuo microfono (indice o parte del nome)")
+    r.add_argument("--mic-file", nargs="+", help="Prova del senso inverso con file audio al posto del microfono")
+    r.add_argument("--mic-target", help="Senso inverso: lingua in cui ti sentono i compagni (es. en)")
+    r.add_argument("--mic-output", help="Senso inverso: uscita che fa da microfono virtuale (es. CABLE Input)")
+    r.add_argument("--mic-wav", help="Prova: scrive la tua voce tradotta in un file WAV")
+    r.add_argument("--mic-only", action="store_true", help="Solo senso inverso: non ascolta la chat")
+    return p
+
+
+def _apply_args(cfg: Config, a: argparse.Namespace) -> Config:
+    if a.device is not None:
+        cfg.audio.device = a.device
+    if a.languages:
+        cfg.asr.languages = [x.strip().lower() for x in a.languages.split(",") if x.strip()]
+    if a.target:
+        cfg.translate.target = a.target.lower()
+    if a.model:
+        cfg.asr.model = a.model
+    if a.compute:
+        cfg.asr.device = a.compute
+        if a.compute == "cpu":
+            cfg.translate.device = "cpu"
+    if a.translate_compute:
+        cfg.translate.device = a.translate_compute
+    if a.phrasebook:
+        cfg.translate.phrasebook = a.phrasebook
+    if a.speculative_ms is not None:
+        cfg.vad.speculative_ms = a.speculative_ms
+    if a.no_registry:
+        cfg.registry_dir = ""
+    if a.silence_ms is not None:
+        cfg.vad.end_silence_ms = a.silence_ms
+    if a.partials_ms is not None:
+        cfg.vad.partial_interval_ms = a.partials_ms
+    if a.glossary:
+        cfg.repair.glossary = a.glossary
+    if a.no_overlay:
+        cfg.overlay.enabled = False
+    if a.show_latency:
+        cfg.overlay.show_latency = True
+    sp = cfg.speech
+    if a.speak or a.speak_wav:
+        sp.enabled = True
+    if a.passthrough:
+        sp.passthrough = True
+    if a.speak_device is not None:
+        sp.device = a.speak_device
+    if a.speak_compute:
+        sp.compute = a.speak_compute
+    if a.speak_speed:
+        sp.speed = a.speak_speed
+    if a.mic is not None:
+        sp.mic = a.mic
+    if a.mic_target:
+        sp.mic_target = a.mic_target.lower()
+    if a.mic_output is not None:
+        sp.mic_output = a.mic_output
+    return cfg
+
+
+def cmd_devices() -> int:
+    from .audio import list_devices
+
+    print("Indice  Tipo       Nome")
+    for d in list_devices():
+        kind = "loopback" if d["loopback"] else "ingresso"
+        mark = "  <- uscita predefinita" if d["default_output"] else ""
+        print(f"{d['index']:>5}   {kind:<9}  {d['name']}{mark}")
+    print("\n'loopback' = cio' che esce da quel dispositivo; 'ingresso' = microfoni e 'CABLE Output'.")
+    from .speech import list_outputs
+
+    print("\nUscite per la voce sintetica (--speak-device, --mic-output):")
+    print("Indice  Nome")
+    for d in list_outputs():
+        print(f"{d['index']:>5}   {d['name']}{'  <- uscita predefinita' if d['default'] else ''}")
+    return 0
+
+
+def cmd_doctor() -> int:
+    import ctranslate2
+
+    print(f"livetrad {__version__} | Python {sys.version.split()[0]} | {sys.platform}")
+    print(f"DLL NVIDIA trovate: {add_nvidia_dll_dirs() or 'nessuna (normale fuori da Windows o senza pacchetti nvidia-*)'}")
+    try:
+        n = ctranslate2.get_cuda_device_count()
+    except Exception as exc:
+        n = 0
+        print(f"CUDA: errore {exc}")
+    print(f"GPU CUDA viste da CTranslate2: {n}")
+    if n:
+        print(f"Tipi di calcolo su GPU: {sorted(ctranslate2.get_supported_compute_types('cuda'))}")
+    print(f"Tipi di calcolo su CPU: {sorted(ctranslate2.get_supported_compute_types('cpu'))}")
+    try:
+        from .vad import SileroFrameVad
+        SileroFrameVad()
+        print("VAD Silero: ok")
+    except Exception as exc:
+        print(f"VAD Silero: NON disponibile ({exc})")
+    try:
+        from .audio import list_devices
+        print(f"Dispositivi audio: {len(list_devices())}")
+    except Exception as exc:
+        print(f"Dispositivi audio: errore ({exc})")
+    if n:
+        print("Prova di caricamento su GPU (modello tiny)...")
+        try:
+            import numpy as np
+            from faster_whisper import WhisperModel
+            m = WhisperModel("tiny", device="cuda", compute_type="int8_float16")
+            list(m.transcribe(np.zeros(16000, dtype="float32"), language="en")[0])
+            print("GPU: ok")
+        except Exception as exc:
+            print(f"GPU: ERRORE ({exc}). Vedi README, sezione GPU.")
+    return 0
+
+
+def cmd_analyze(a: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .phrasebook import Phrasebook
+    from .registry import analyze, export
+
+    cfg = load_config(a.config)
+    directory = a.dir or cfg.registry_dir or "registro"
+    if a.export:
+        n = export(directory, a.export, cfg.translate.target)
+        print(f"{n} frasi distinte scritte in {os.path.abspath(a.export)} (solo testo, senza orari).")
+        return 0
+    report, candidates = analyze(directory, Phrasebook.load(cfg.translate.phrasebook), cfg.translate.target, a.min_count)
+    sys.stdout.buffer.write(report.encode(sys.stdout.encoding or "utf-8", "replace"))
+    if Path(directory).is_dir():
+        Path(directory, "analisi.md").write_text(report, encoding="utf-8")
+        print(f"Rapporto salvato in {os.path.abspath(os.path.join(directory, 'analisi.md'))}")
+        if candidates:
+            Path(directory, "candidati.toml").write_text(candidates, encoding="utf-8")
+            print(f"Candidati per il frasario in {os.path.abspath(os.path.join(directory, 'candidati.toml'))}")
+    return 0
+
+
+def cmd_run(a: argparse.Namespace) -> int:
+    cfg = _apply_args(load_config(a.config), a)
+    add_nvidia_dll_dirs()
+    from .audio import DeviceSource, FileSource
+    from .pipeline import Engine, Pipeline
+    from .sinks import ConsoleSink, JsonlSink
+    from .timing import TimingLog
+
+    print(f"Carico i modelli ({cfg.asr.model}; lingue {cfg.asr.languages} -> {cfg.translate.target})...", flush=True)
+    t0 = time.perf_counter()
+    engine = Engine(cfg)
+    engine.warmup()
+    print(f"Modelli pronti in {time.perf_counter() - t0:.1f} s: riconoscimento su {engine.recognizer.device} "
+          f"({engine.recognizer.compute_type}), traduttore su {engine.translator.device}, "
+          f"frasario {len(engine.phrasebook)} frasi.", flush=True)
+    for src in cfg.asr.languages:
+        if not engine.translator.can_translate(src, cfg.translate.target):
+            print(f"ATTENZIONE: nessun modello per {src}->{cfg.translate.target}: quella lingua resta non tradotta.")
+
+    source = None
+    if not a.mic_only:
+        source = FileSource(a.file, realtime=not a.fast, block_ms=cfg.audio.block_ms) if a.file \
+            else DeviceSource(cfg.audio.device, cfg.audio.block_ms)
+        print(f"Sorgente audio: {source.name}", flush=True)
+    timing = TimingLog(cfg.timings_csv or None)
+    sinks = [ConsoleSink(show_partials=not cfg.overlay.enabled and cfg.vad.partial_interval_ms > 0)]
+    if a.jsonl or cfg.session_log:
+        sinks.append(JsonlSink(a.jsonl or cfg.session_log))
+    registry = None
+    if cfg.registry_dir:
+        from .registry import RegistrySink
+
+        registry = RegistrySink(cfg.registry_dir, {
+            "target": cfg.translate.target, "languages": cfg.asr.languages, "model": cfg.asr.model,
+            "backend": cfg.translate.backend, "end_silence_ms": cfg.vad.end_silence_ms,
+            "speculative_ms": cfg.vad.speculative_ms})
+        sinks.append(registry)
+        print(f"Registro della sessione: {registry.path}", flush=True)
+
+    sp = cfg.speech
+    mic_on = bool(sp.mic or a.mic_file)
+    listen_on = not a.mic_only
+    if a.mic_only and not mic_on:
+        raise SystemExit("--mic-only richiede --mic oppure --mic-file.")
+    speech_sinks = []
+    synth = None
+    if sp.enabled or mic_on:
+        from .speech import DeviceOutput, GatedSource, SpeechSink, WavOutput, engine_for_languages
+        from .tts import Synthesizer
+
+        t0 = time.perf_counter()
+        synth = Synthesizer(sp)
+        synth.warmup([cfg.translate.target, sp.mic_target] if mic_on else [cfg.translate.target])
+        print(f"Voce sintetica pronta in {time.perf_counter() - t0:.1f} s su {synth.device}.", flush=True)
+    if sp.enabled and listen_on:
+        if not synth.can_speak(cfg.translate.target):
+            raise SystemExit(f"Kokoro non ha una voce per '{cfg.translate.target}'. Voci: {sorted(sp.voices)}")
+        out = WavOutput(a.speak_wav) if a.speak_wav else DeviceOutput(sp.device)
+        voice = SpeechSink(synth, out, sp, cfg.translate.target, sp.csv or None, label="ascolto")
+        speech_sinks.append(voice)
+        sinks.append(voice)
+        print(f"Voce tradotta su: {out.name}", flush=True)
+        dev = getattr(source, "device", None)
+        if not a.speak_wav and dev is not None and getattr(dev, "isloopback", False) and dev.name == out.name:
+            # stessa uscita catturata e usata per la voce: senza questo il programma risente se stesso
+            source = GatedSource(source, voice)
+            print("ATTENZIONE: la voce suona sulla stessa uscita che viene catturata. La cattura viene"
+                  " azzerata mentre la voce parla: cio' che i compagni dicono in quel momento va perso."
+                  " Meglio la chat vocale su un dispositivo separato.", flush=True)
+
+    passthrough = None
+    if sp.passthrough and listen_on and not a.file:
+        from .config import SAMPLE_RATE
+        from .speech import DeviceOutput, PassthroughSource
+
+        dev = getattr(source, "device", None)
+        pt_out = DeviceOutput(sp.device)
+        if dev is not None and getattr(dev, "isloopback", False) and dev.name == pt_out.name:
+            print("ATTENZIONE: --passthrough ignorato: l'uscita catturata e' la stessa su cui suonerebbe"
+                  " (la voce originale la senti gia').", flush=True)
+        else:
+            voice_sink = speech_sinks[0] if speech_sinks else None
+            passthrough = source = PassthroughSource(source, pt_out, SAMPLE_RATE, sp.passthrough_volume,
+                                                     sp.passthrough_duck, voice_sink, foreign=sp.passthrough_foreign)
+            print(f"Voce originale in diretta su: {pt_out.name}", flush=True)
+    by_language = (passthrough is not None and bool(speech_sinks) and cfg.vad.lang_probe_ms > 0
+                   and len(cfg.asr.languages) > 1 and cfg.translate.target in cfg.asr.languages)
+    if by_language:
+        print(f"Voce originale: piena per '{cfg.translate.target}', abbassata a {sp.passthrough_foreign:g} quando"
+              f" la frase e' in un'altra lingua (riconosciuta dopo circa {cfg.vad.lang_probe_ms} ms di parlato).", flush=True)
+
+    app = None
+    if cfg.overlay.enabled and listen_on:
+        from PySide6 import QtCore, QtWidgets
+        from .overlay import OverlayWindow
+
+        app = QtWidgets.QApplication(sys.argv[:1])
+        window = OverlayWindow(cfg.overlay)
+        window.show()
+        sinks.append(window)
+
+    pipelines = []
+    if listen_on:
+        target = cfg.translate.target
+        pipelines.append(Pipeline(
+            engine, source, sinks, timing,
+            on_language=(lambda uid, lang: passthrough.set_language(uid, lang != target)) if by_language else None,
+            on_end=passthrough.utterance_ended if by_language else None))
+    if mic_on:
+        # Senso inverso: stessa GPU e stessi modelli, lingua d'ingresso fissa, uscita su microfono virtuale
+        if not engine.translator.can_translate(sp.mic_language, sp.mic_target):
+            raise SystemExit(f"Nessun modello di traduzione {sp.mic_language}->{sp.mic_target}.")
+        if not synth.can_speak(sp.mic_target):
+            raise SystemExit(f"Kokoro non ha una voce per '{sp.mic_target}' (il tedesco manca). Voci: {sorted(sp.voices)}")
+        engine.translator.preload([sp.mic_language], sp.mic_target)
+        mic_source = FileSource(a.mic_file, realtime=not a.fast, block_ms=cfg.audio.block_ms) if a.mic_file \
+            else DeviceSource(sp.mic, cfg.audio.block_ms)
+        mic_out = WavOutput(a.mic_wav) if a.mic_wav else DeviceOutput(sp.mic_output)
+        mic_voice = SpeechSink(synth, mic_out, sp, sp.mic_target, sp.mic_csv or None, label="microfono")
+        speech_sinks.append(mic_voice)
+        mic_timing = TimingLog(None)
+        mic_pipeline = Pipeline(engine_for_languages(engine, [sp.mic_language]), mic_source,
+                                [ConsoleSink(), mic_voice] + ([registry.for_direction("microfono")] if registry else []),
+                                mic_timing, target=sp.mic_target)
+        pipelines.append(mic_pipeline)
+        print(f"Senso inverso: {mic_source.name} ({sp.mic_language}) -> {sp.mic_target} -> {mic_out.name}", flush=True)
+    for p in pipelines:
+        p.start()
+    print("In ascolto. Ctrl+C per uscire.", flush=True)
+    try:
+        if app is not None:
+            signal.signal(signal.SIGINT, lambda *_: app.quit())
+            tick = QtCore.QTimer()
+            tick.timeout.connect(lambda: app.quit() if all(p.done.is_set() for p in pipelines) else None)
+            tick.start(200)  # lascia anche a Python il tempo di ricevere Ctrl+C
+            app.exec()
+        else:
+            while not all(p.done.is_set() for p in pipelines):
+                time.sleep(0.2)
+    except KeyboardInterrupt:
+        pass
+    for p in pipelines:
+        p.stop()
+    if a.file or a.mic_file:
+        for p in pipelines:
+            p.done.wait(60)
+    for voice in speech_sinks:
+        voice.close(30 if (a.file or a.mic_file) else 2)
+    if listen_on:
+        print("\n" + timing.summary())
+    for voice in speech_sinks:
+        print("\n" + voice.summary())
+    pb = engine.phrasebook
+    if pb.hits or pb.misses:
+        print(f"\nFrasario: {pb.hits} ricerche su {pb.hits + pb.misses} risolte senza traduttore (contano anche i tentativi anticipati).")
+    used, wasted = sum(p.spec_used for p in pipelines), sum(p.spec_wasted for p in pipelines)
+    if used or wasted:
+        print(f"Riconoscimento anticipato: {used} frasi pronte in anticipo, {wasted} tentativi buttati"
+              " (qualcuno ha ripreso a parlare).")
+    if synth is not None and synth.cache_hits:
+        print(f"Voce: {synth.cache_hits} pezzi presi dalla memoria invece di essere sintetizzati.")
+    if passthrough is not None:
+        print(f"Voce originale in diretta: {passthrough.dropped} blocchi scartati"
+              + (f", ERRORE {passthrough.error!r}" if passthrough.error else ""))
+    if a.file and a.fast:
+        print("Nota: con --fast contano solo asr_ms, repair_ms e mt_ms; attese e totale non sono realistici.")
+    if cfg.timings_csv:
+        print(f"Tempi per frase salvati in {os.path.abspath(cfg.timings_csv)}")
+    timing.close()
+    errors = [p.error for p in pipelines if p.error] + [v.error for v in speech_sinks if v.error]
+    for err in errors:
+        print(f"ERRORE: {err!r}")
+    return 1 if errors else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = _parser().parse_args(argv)
+    if a.cmd == "devices":
+        return cmd_devices()
+    if a.cmd == "doctor":
+        return cmd_doctor()
+    if a.cmd == "analyze":
+        return cmd_analyze(a)
+    return cmd_run(a)

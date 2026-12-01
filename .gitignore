@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+config.toml
+# dati delle sessioni: trascrizioni di chat vocale, non vanno pubblicate
+registro/
+timings*.csv
+*.jsonl
+*.wav
+!samples/*.wav

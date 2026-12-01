@@ -1,0 +1,4 @@
+# Prova del traduttore MADLAD-400 al posto di Opus-MT. E' grande: va sulla GPU.
+[translate]
+backend = "madlad"
+device = "cuda"

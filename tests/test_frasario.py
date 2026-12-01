@@ -1,0 +1,231 @@
+import json
+import time
+
+import numpy as np
+
+from livetrad.config import AsrConfig, VadConfig
+from livetrad.events import Subtitle, Utterance, Word
+from livetrad.phrasebook import Phrasebook, normalize
+from livetrad.registry import RegistrySink, analyze, export, load_records
+from livetrad.vad import FRAME, Segmenter
+from tests.test_core import ScriptedVad, _feed
+
+
+def _book():
+    return Phrasebook([
+        {"it": ["rianimami"], "en": ["res me", "revive me"], "es": ["revíveme"]},
+        {"it": ["sono a terra"], "en": ["I'm down"], "es": ["estoy tumbado"]},
+        {"it": ["attacchiamo"], "en": ["push", "let's push"]},
+        {"en": ["solo inglese"]},
+    ])
+
+
+def test_normalize():
+    assert normalize("¡Revíveme, por favor!") == "reviveme por favor"
+    assert normalize("I'm  DOWN.") == "i m down"
+
+
+def test_phrasebook_exact_fuzzy_and_direction():
+    pb = _book()
+    assert pb.lookup("Res me!", "en", "it") == "Rianimami"
+    assert pb.lookup("revive mee", "en", "it") == "Rianimami"          # quasi uguale
+    assert pb.lookup("Rianimami", "it", "en") == "Res me"              # senso inverso, prima variante
+    assert pb.lookup("revíveme", "es", "en") == "Res me"
+    assert pb.lookup("posh", "en", "it") is None                       # frasi corte solo identiche
+    assert pb.lookup("where is the loadout", "en", "it") is None
+    assert pb.lookup("solo inglese", "en", "it") is None               # manca la lingua d'arrivo
+    assert pb.hits == 4 and pb.misses == 3
+
+
+def test_phrasebook_joins_known_clauses():
+    pb = _book()
+    assert pb.lookup("I'm down, res me!", "en", "it") == "Sono a terra, rianimami"
+    assert pb.lookup("push, push, push", "en", "it") == "Attacchiamo"
+    assert pb.lookup("I'm down, he is on the roof", "en", "it") is None   # un pezzo sconosciuto: tutto al traduttore
+
+
+def test_shipped_phrasebook_is_consistent():
+    pb = Phrasebook.load("frasari/warzone.toml")
+    assert len(pb) >= 100
+    for entry in pb.entries:
+        assert {"it", "en", "es"} <= set(entry), entry
+    assert pb.lookup("revíveme", "es", "it") == "Rianimami"
+    assert pb.lookup("on the roof", "en", "it") == "Sul tetto"
+    assert pb.lookup("sono a terra", "it", "en") == "I'm down"
+    # una stessa frase non deve portare a due concetti diversi
+    for lang in ("it", "en", "es", "fr", "de"):
+        seen = {}
+        for i, entry in enumerate(pb.entries):
+            for v in entry.get(lang, []):
+                assert seen.setdefault(normalize(v), i) == i, (lang, v)
+
+
+def test_segmenter_speculative_matches_final():
+    seg = Segmenter(VadConfig(end_silence_ms=384, speculative_ms=160, min_speech_ms=96), frame_vad=ScriptedVad())
+    utts = _feed(seg, "s" * 20 + "." * 14)
+    assert [(u.spec, u.final) for u in utts] == [(True, False), (False, True)]
+    assert len(utts[0].audio) == len(utts[1].audio) and utts[0].uid == utts[1].uid
+    assert utts[0].t_closed < utts[1].t_closed
+
+    seg = Segmenter(VadConfig(end_silence_ms=384, speculative_ms=160, min_speech_ms=96), frame_vad=ScriptedVad())
+    utts = _feed(seg, "s" * 20 + "." * 6 + "s" * 10 + "." * 14)     # riprende a parlare: il primo tentativo non vale
+    assert [u.spec for u in utts] == [True, True, False]
+    assert len(utts[0].audio) < len(utts[1].audio) == len(utts[2].audio)
+
+    seg = Segmenter(VadConfig(speculative_ms=0), frame_vad=ScriptedVad())
+    assert [u.final for u in _feed(seg, "s" * 20 + "." * 14)] == [True]
+
+
+def test_segmenter_language_probe_once_per_utterance():
+    seg = Segmenter(VadConfig(speculative_ms=0, lang_probe_ms=320), frame_vad=ScriptedVad(), probe=True)
+    utts = _feed(seg, "s" * 30 + "." * 12 + "s" * 30 + "." * 12)
+    assert [u.probe for u in utts] == [True, False, True, False]
+    assert utts[0].uid == utts[1].uid != utts[2].uid
+    seg = Segmenter(VadConfig(speculative_ms=0), frame_vad=ScriptedVad())       # senza passthrough: niente sonda
+    assert not any(u.probe for u in _feed(seg, "s" * 30 + "." * 12))
+
+
+def test_recognizer_prefers_target_language_when_close():
+    from livetrad.asr import Recognizer
+
+    r = Recognizer.__new__(Recognizer)
+    r.cfg, r.languages, r.prefer = AsrConfig(target_bias=2.0), ["es", "it"], "it"
+    assert r.choose_language("es", {"es": 0.55, "it": 0.40}) == "it"     # testa a testa: vince l'italiano
+    assert r.choose_language("es", {"es": 0.90, "it": 0.05}) == "es"     # spagnolo netto
+    assert r.choose_language("pt", {"pt": 0.6, "es": 0.3, "it": 0.05}) == "es"   # fuori elenco: la piu' probabile
+    r.languages = ["en", "es"]
+    assert r.choose_language("es", {"es": 0.5, "it": 0.5}) == "es"       # l'italiano non e' tra le attese
+
+
+class FakeEngine:
+    def __init__(self):
+        self.calls = 0
+
+    def process(self, utt, target):
+        self.calls += 1
+        return Subtitle(utt.uid, True, "en", "x", "y", True, [], {"asr_ms": 5.0, "mt_ms": 1.0})
+
+    def detect_language(self, audio):
+        return "es"
+
+
+def test_pipeline_reuses_speculative_result_and_reports_language():
+    from livetrad.pipeline import Pipeline
+
+    class Got:
+        def __init__(self):
+            self.subs = []
+        def emit(self, sub):
+            self.subs.append(sub)
+
+    def run(utts):
+        eng, got, langs = FakeEngine(), Got(), []
+        p = Pipeline.__new__(Pipeline)
+        p.engine, p.sinks, p.timing, p.target = eng, [got], None, "it"
+        p.on_language = lambda uid, lang: langs.append((uid, lang))
+        p._spec, p.spec_used, p.spec_wasted, p.error = None, 0, 0, None
+        import queue, threading
+        p._queue, p.done = queue.Queue(), threading.Event()
+        worker = threading.Thread(target=p._work)
+        worker.start()
+        for u in utts:
+            p._queue.put(u)
+            time.sleep(0.05)          # il tentativo viene lavorato mentre il VAD aspetta ancora
+        p._queue.put(None)
+        worker.join(5)
+        return eng, got, langs, p
+
+    a = np.zeros(1000, dtype="float32")
+    eng, got, langs, p = run([Utterance(a, 1.0, 1.2, final=False, uid=1, spec=True), Utterance(a, 1.0, 1.4, uid=1)])
+    assert eng.calls == 1 and len(got.subs) == 1 and p.spec_used == 1
+    assert abs(got.subs[0].timings["vad_wait_ms"] - 400) < 1e-6
+
+    longer = np.zeros(2000, dtype="float32")
+    eng, got, langs, p = run([Utterance(a, 1.0, 1.2, final=False, uid=1, spec=True), Utterance(longer, 2.0, 2.4, uid=1)])
+    assert eng.calls == 2 and len(got.subs) == 1 and p.spec_wasted == 1
+
+    eng, got, langs, p = run([Utterance(a, 1.0, 1.2, final=False, uid=7, probe=True), Utterance(a, 1.0, 1.4, uid=7)])
+    assert langs == [(7, "es")] and eng.calls == 1
+
+
+def test_passthrough_lowers_foreign_utterance_until_it_ends():
+    from livetrad.speech import PassthroughSource
+    from tests.test_speech import FakeOutput
+
+    class Src:
+        name = "x"
+        def chunks(self):
+            return iter(())
+        def stop(self):
+            pass
+
+    pt = PassthroughSource(Src(), FakeOutput(), 16000, foreign=0.2)
+    assert pt.gain() == 1.0
+    pt.set_language(3, foreign=False)
+    assert pt.gain() == 1.0                     # italiano: passa pieno
+    pt.set_language(4, foreign=True)
+    assert pt.gain() == 0.2                     # straniero: abbassato
+    pt.utterance_ended(4)
+    assert pt.gain() == 1.0
+    pt.set_language(4, foreign=True)            # risposta arrivata a frase gia' finita: ignorata
+    assert pt.gain() == 1.0
+    list(pt.chunks())
+
+
+def test_tts_cache_returns_same_audio_without_resynthesis():
+    from livetrad.config import SpeechConfig
+    from livetrad.tts import Synthesizer
+    import collections
+
+    class K:
+        n = 0
+        def create(self, text, voice, speed, lang):
+            K.n += 1
+            return np.ones(10, dtype="float32"), 24000
+
+    s = Synthesizer.__new__(Synthesizer)
+    s.cfg, s.kokoro, s._known = SpeechConfig(cache_phrases=2), K(), {"im_nicola"}
+    s._cache, s.cache_hits = collections.OrderedDict(), 0
+    s.synthesize("Rianimami", "it"); s.synthesize("Rianimami", "it")
+    assert K.n == 1 and s.cache_hits == 1
+    s.synthesize("Rianimami", "it", speed=1.4)          # altra velocita': altro audio
+    s.synthesize("a", "it"); s.synthesize("b", "it")
+    assert K.n == 4 and len(s._cache) == 2
+
+
+def test_registry_and_analysis(tmp_path):
+    d = tmp_path / "registro"
+    reg = RegistrySink(str(d), {"target": "it", "languages": ["en", "it"]})
+    def sub(uid, src, text, via="mt", lang="en", prob=0.9, translated=True):
+        return Subtitle(uid, True, lang, src, text, translated, [Word(w, prob) for w in src.split()],
+                        {"total_ms": 500.0, "asr_ms": 200.0, "mt_ms": 30.0, "vad_wait_ms": 250.0, "queue_ms": 1.0}, via)
+    reg.emit(sub(1, "He's on the bridge", "È sul ponte"))
+    reg.emit(sub(2, "he's on the bridge!", "Lui è sul ponte"))
+    reg.emit(sub(3, "Res me", "Rianimami", via="frasario"))
+    reg.emit(sub(4, "Res me", "Rianimami", via="frasario"))
+    reg.emit(sub(5, "blorp zzzt krak", "blorp", prob=0.1))
+    reg.emit(Subtitle(6, False, "en", "parziale", "parziale", True))
+    reg.for_direction("microfono").emit(sub(7, "Sono a terra", "I'm down", via="frasario", lang="it"))
+    reg._f.close()
+    (d / "vecchio.jsonl").write_text(json.dumps({"uid": 1, "lang": "es", "source": "Dai spara adesso",
+        "text": "Dai spara adesso", "translated": True, "timings": {}, "words": []}) + "\n{rotto\n", encoding="utf-8")
+
+    rows, files = load_records(str(d))
+    assert files == 2 and len(rows) == 7 and rows[0]["target"] == "it" and rows[-1]["via"] == "mt"
+    assert {r["dir"] for r in rows} == {"ascolto", "microfono"}
+
+    report, cand = analyze(str(d), _book())
+    assert "Frasi: 7" in report and "frasario 3" in report
+    assert "| 2 | en→it | He's on the bridge |" in report and "| 2 | en→it | Res me | Rianimami (2) | sì |" in report
+    unstable = report.split("Stessa frase, traduzioni diverse")[1].split("##")[0]
+    assert "È sul ponte" in unstable and "Lui è sul ponte" in unstable and "Rianimami" not in unstable
+    assert "Dai spara adesso" in report.split("Lingua probabilmente sbagliata")[1]
+    assert "blorp zzzt krak" in report.split("Frasi capite male")[1]
+    assert 'en = ["he s on the bridge"]' in cand and "DA VERIFICARE" in cand and "res me" not in cand
+
+    out = tmp_path / "contributo.jsonl"
+    assert export(str(d), str(out)) == 6
+    lines = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+    assert all("timings" not in l and "t" not in l and "uid" not in l for l in lines)
+    assert lines[1]["count"] == 2 and lines[1]["source"] == "Res me"
+    assert analyze(str(tmp_path / "vuoto"), _book())[1] == ""
