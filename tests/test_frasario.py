@@ -286,9 +286,9 @@ def test_gui_builds_command_line_from_choices(tmp_path):
     assert args[args.index("--mic") + 1] == "predefinito" and args[args.index("--asr") + 1] == "parakeet"
     assert args[args.index("--mic-language") + 1] == "it" and args[args.index("--config") + 1] == "config.toml"
 
-    en = build_args(dict(DEFAULTS, mic_on=True))                    # predefinito: inglese
+    en = build_args(dict(DEFAULTS, mic_on=True))                    # predefinito: inglese, voce verso i compagni "auto"
     assert en[en.index("--target") + 1] == "en" and en[en.index("--languages") + 1] == "es,it,fr,de,en"
-    assert en[en.index("--mic-language") + 1] == "en" and "--speak" in en
+    assert en[en.index("--mic-language") + 1] == "en" and en[en.index("--mic-target") + 1] == "auto" and "--speak" in en
     assert "--speak" not in build_args(dict(DEFAULTS, target="de"))          # nessuna voce tedesca
     assert "--mic" not in build_args(dict(it, mic_on=True, mic_target="it"))   # stessa lingua: niente da tradurre
 
@@ -473,3 +473,39 @@ def test_engine_messages_are_translated_in_every_language():
     assert log.summary().startswith("Phrases: 1") and "median" in log.summary()
     i18n.set_language("ru")
     assert log.summary().startswith("Фраз: 1")
+
+
+def test_speech_sink_speaks_in_the_subtitle_language_and_pipeline_follows_target():
+    from livetrade_cod.config import SpeechConfig
+    from livetrade_cod.pipeline import Pipeline
+    from livetrade_cod.speech import SpeechSink
+    from tests.test_speech import FakeOutput, FakeSynth
+
+    synth = FakeSynth(langs=("en", "es"))
+    sink = SpeechSink(synth, FakeOutput(), SpeechConfig(), "en")
+    sink.emit(Subtitle(1, True, "it", "sono a terra", "I'm down", True, [], {"total_ms": 300.0}))
+    sink.emit(Subtitle(2, True, "it", "sono a terra", "Estoy tumbado", True, [], {"total_ms": 300.0}, tgt_lang="es"))
+    sink.close(5)
+    assert synth.calls == [("I'm down", "en"), ("Estoy tumbado", "es")]
+
+    class Eng:
+        def __init__(self):
+            self.targets = []
+        def process(self, utt, target):
+            self.targets.append(target)
+            return None
+
+    import queue, threading
+    heard = {"lang": "en"}
+    p = Pipeline.__new__(Pipeline)
+    p.engine, p.sinks, p.timing, p.target = Eng(), [], None, (lambda: heard["lang"])
+    p.on_language, p._spec, p.spec_used, p.spec_wasted, p.error = None, None, 0, 0, None
+    p._queue, p.done = queue.Queue(), threading.Event()
+    a = np.zeros(100, dtype="float32")
+    worker = threading.Thread(target=p._work)
+    worker.start()
+    p._queue.put(Utterance(a, 1.0, 1.2, uid=1)); time.sleep(0.05)
+    heard["lang"] = "es"
+    p._queue.put(Utterance(a, 2.0, 2.2, uid=2)); p._queue.put(None)
+    worker.join(5)
+    assert p.engine.targets == ["en", "es"]

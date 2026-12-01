@@ -166,7 +166,7 @@ class SpeechSink:
         now = time.perf_counter()
         # istante di fine del parlato, ricostruito dai tempi misurati dalla pipeline
         t_speech_end = now - sub.timings.get("total_ms", 0.0) / 1000
-        self._todo.put((sub.uid, sub.src_lang, text, t_speech_end, now))
+        self._todo.put((sub.uid, sub.src_lang, text, t_speech_end, now, sub.tgt_lang or self.lang))
 
     def close(self, wait_s: float = 30.0) -> None:
         self._todo.put(None)
@@ -183,11 +183,11 @@ class SpeechSink:
                 item = self._todo.get()
                 if item is None:
                     break
-                uid, src_lang, text, t_speech_end, t_emit = item
+                uid, src_lang, text, t_speech_end, t_emit, lang = item
                 t0 = time.perf_counter()
                 row = {"uid": uid, "lang": src_lang, "text": text, "skipped": "",
                        "wait_ms": (t0 - t_emit) * 1000}
-                if not self.synth.can_speak(self.lang):
+                if not self.synth.can_speak(lang):
                     self.skipped_lang += 1
                     continue
                 backlog = max(0.0, self.t_quiet - t0)   # quanto manca alla fine della voce che sta suonando
@@ -201,7 +201,7 @@ class SpeechSink:
                 pieces = split_text(text, self.cfg.first_chunk_chars, self.cfg.chunk_chars)
                 total = 0
                 for i, piece in enumerate(pieces):
-                    audio = self.synth.synthesize(piece, self.lang, speed)
+                    audio = self.synth.synthesize(piece, lang, speed)
                     total += len(audio)
                     if i == 0:
                         row["tts_first_ms"] = (time.perf_counter() - t0) * 1000

@@ -150,6 +150,8 @@
   "ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non è installato: uso la CPU.": "ATENÇÃO: voz na GPU solicitada, mas o onnxruntime-gpu não está instalado: usando a CPU.",
   "ingresso": "entrada",
   "{name}, muta mentre parla la voce sintetica": "{name}, muda enquanto a voz sintética fala",
-  "{name}, originale in diretta su {out}": "{name}, original ao vivo em {out}"
+  "{name}, originale in diretta su {out}": "{name}, original ao vivo em {out}",
+  "Auto (lingua dell'ultimo compagno)": "Auto (idioma do último companheiro)",
+  "Ti sentono in: {lang}": "Eles ouvem você em: {lang}"
  }
 }

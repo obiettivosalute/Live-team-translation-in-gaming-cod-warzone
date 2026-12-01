@@ -36,3 +36,4 @@ class Subtitle:
     words: list[Word] = field(default_factory=list)   # parole dell'originale con stato
     timings: dict[str, float] = field(default_factory=dict)  # millisecondi per stadio
     via: str = ""               # frasario | mt | uguale (era gia' nella lingua d'arrivo) | "" (non tradotta)
+    tgt_lang: str = ""          # lingua in cui e' `text`

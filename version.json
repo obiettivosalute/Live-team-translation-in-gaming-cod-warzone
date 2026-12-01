@@ -1,5 +1,5 @@
 {
-  "version": "0.5.1",
+  "version": "0.6.0",
   "data_version": "2026-12-01",
-  "notes": "The bottom panel now speaks your language too. / Anche il riquadro in basso è nella tua lingua."
+  "notes": "Your translated voice can follow the language of the last teammate who spoke (Auto). / La tua voce tradotta può seguire la lingua dell'ultimo compagno che ha parlato (Auto)."
 }

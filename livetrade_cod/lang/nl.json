@@ -150,6 +150,8 @@
   "ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non è installato: uso la CPU.": "LET OP: stem op GPU gevraagd maar onnxruntime-gpu is niet geïnstalleerd: ik gebruik de CPU.",
   "ingresso": "ingang",
   "{name}, muta mentre parla la voce sintetica": "{name}, gedempt terwijl de synthetische stem spreekt",
-  "{name}, originale in diretta su {out}": "{name}, origineel live op {out}"
+  "{name}, originale in diretta su {out}": "{name}, origineel live op {out}",
+  "Auto (lingua dell'ultimo compagno)": "Auto (taal van de laatste teamgenoot)",
+  "Ti sentono in: {lang}": "Ze horen je in: {lang}"
  }
 }

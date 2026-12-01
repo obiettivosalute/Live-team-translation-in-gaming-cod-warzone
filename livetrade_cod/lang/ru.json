@@ -150,6 +150,8 @@
   "ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non è installato: uso la CPU.": "ВНИМАНИЕ: запрошен голос на GPU, но onnxruntime-gpu не установлен: использую CPU.",
   "ingresso": "вход",
   "{name}, muta mentre parla la voce sintetica": "{name}, заглушён, пока говорит синтезированный голос",
-  "{name}, originale in diretta su {out}": "{name}, оригинал вживую на {out}"
+  "{name}, originale in diretta su {out}": "{name}, оригинал вживую на {out}",
+  "Auto (lingua dell'ultimo compagno)": "Авто (язык последнего союзника)",
+  "Ti sentono in: {lang}": "Тебя слышат на языке: {lang}"
  }
 }

@@ -75,7 +75,7 @@ speak_untranslated = false
 # Senso inverso: il tuo microfono, tradotto, su un microfono virtuale (richiede VB-CABLE)
 mic = ""               # tuo microfono: indice, parte del nome, o "predefinito". Vuoto = spento
 mic_language = "it"
-mic_target = "en"      # lingua in cui ti sentono i compagni (it, en, es, fr, pt: Kokoro non ha il tedesco)
+mic_target = "en"      # lingua in cui ti sentono i compagni (it, en, es, fr, pt), oppure "auto": quella dell'ultimo compagno che ha parlato
 mic_output = "CABLE Input"
 # [speech.voices]
 # it = "if_sara"       # predefinite: it im_nicola, en am_michael, es em_alex, fr ff_siwis

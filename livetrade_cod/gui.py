@@ -25,7 +25,7 @@ VOICE_LANGS = ["it", "en", "es", "fr", "pt"]   # lingue per cui Kokoro ha una vo
 DEFAULTS = {
     "first_run_done": False, "mode": "dedicata", "capture": "", "voice_out": "", "languages": ["es", "it", "fr", "de"],
     "target": "en", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
-    "passthrough": True, "mic_on": False, "mic": "", "mic_target": "es", "mic_output": "CABLE Input",
+    "passthrough": True, "mic_on": False, "mic": "", "mic_target": "auto", "mic_output": "CABLE Input",
     "silence_ms": 300, "share": False,
 }
 
@@ -437,8 +437,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.mic_box = box
         row = QtWidgets.QHBoxLayout(box)
         self.mic = _combo([("", t("Microfono predefinito"))] + [(n, n) for n in d["mics"]], s["mic"])
-        voices = [(c, lang_name(c)) for c in LANG_CODES if c in VOICE_LANGS and c != s["target"]]
-        self.mic_target = _combo(voices, s["mic_target"] if s["mic_target"] != s["target"] else voices[0][0])
+        voices = [("auto", t("Auto (lingua dell'ultimo compagno)"))] + \
+                 [(c, lang_name(c)) for c in LANG_CODES if c in VOICE_LANGS and c != s["target"]]
+        self.mic_target = _combo(voices, s["mic_target"] if s["mic_target"] != s["target"] else "auto")
         self.mic_output = _combo([(n, n) for n in d["outputs"]] or [("CABLE Input", "CABLE Input")], s["mic_output"])
         for label, w in ((t("Microfono:"), self.mic), (t("ti sentono in:"), self.mic_target),
                          (t("microfono virtuale:"), self.mic_output)):

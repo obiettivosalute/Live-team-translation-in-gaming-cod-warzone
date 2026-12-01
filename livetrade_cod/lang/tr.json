@@ -150,6 +150,8 @@
   "ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non è installato: uso la CPU.": "DİKKAT: GPU'da ses istendi ama onnxruntime-gpu kurulu değil: CPU kullanıyorum.",
   "ingresso": "giriş",
   "{name}, muta mentre parla la voce sintetica": "{name}, sentetik ses konuşurken sessiz",
-  "{name}, originale in diretta su {out}": "{name}, özgün ses canlı olarak {out} üzerinde"
+  "{name}, originale in diretta su {out}": "{name}, özgün ses canlı olarak {out} üzerinde",
+  "Auto (lingua dell'ultimo compagno)": "Otomatik (son takım arkadaşının dili)",
+  "Ti sentono in: {lang}": "Seni şu dilde duyuyorlar: {lang}"
  }
 }

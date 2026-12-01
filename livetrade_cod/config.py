@@ -126,7 +126,7 @@ class SpeechConfig:
     # Senso inverso: il tuo microfono, tradotto, su un microfono virtuale
     mic: str = ""               # tuo microfono vero: indice o parte del nome; vuoto = senso inverso spento
     mic_language: str = "it"
-    mic_target: str = "en"      # lingua in cui ti sentono i compagni
+    mic_target: str = "en"      # lingua in cui ti sentono i compagni; "auto" = quella dell'ultimo compagno che ha parlato
     mic_output: str = "CABLE Input"  # uscita che fa da microfono virtuale (VB-CABLE)
     mic_csv: str = "timings_voce_mic.csv"
 

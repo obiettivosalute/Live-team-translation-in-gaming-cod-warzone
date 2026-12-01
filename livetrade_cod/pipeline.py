@@ -107,17 +107,18 @@ class Engine:
             "mt_ms": (t3 - t2) * 1000,
             "total_ms": (t3 - utt.t_speech_end) * 1000,
         }
-        return Subtitle(utt.uid, utt.final, language, src_text, text, translated, words, timings, via)
+        return Subtitle(utt.uid, utt.final, language, src_text, text, translated, words, timings, via, target)
 
 
 class Pipeline:
     def __init__(self, engine: Engine, source: AudioSource, sinks: list[Sink], timing: TimingLog | None = None,
-                 target: str | None = None, on_language: Callable[[int, str], None] | None = None,
+                 target: str | Callable[[], str] | None = None, on_language: Callable[[int, str], None] | None = None,
                  on_end: Callable[[int], None] | None = None) -> None:
         self.engine = engine
         self.source = source
         self.sinks = sinks
         self.timing = timing
+        # fissa, oppure una funzione: per il senso inverso "auto" la lingua d'arrivo segue chi ha parlato per ultimo
         self.target = target or engine.cfg.translate.target
         self.on_language = on_language   # (uid, lingua) a frase in corso
         self.on_end = on_end             # (uid) quando la frase si chiude
@@ -182,15 +183,17 @@ class Pipeline:
                     if self.on_language:
                         self.on_language(utt.uid, self.engine.detect_language(utt.audio))
                     continue
+                target = self.target() if callable(self.target) else self.target
                 if utt.spec:
                     # Tentativo anticipato: si lavora durante il silenzio che il VAD sta ancora aspettando.
                     if self._spec is not None:
                         self.spec_wasted += 1
                     self._spec = (utt.uid, len(utt.audio),
-                                  self.engine.process(dataclasses.replace(utt, final=True, spec=False), self.target))
+                                  self.engine.process(dataclasses.replace(utt, final=True, spec=False), target))
                     continue
                 spec, self._spec = self._spec, None
-                if utt.final and spec is not None and spec[:2] == (utt.uid, len(utt.audio)):
+                if utt.final and spec is not None and spec[:2] == (utt.uid, len(utt.audio)) \
+                        and (spec[2] is None or spec[2].tgt_lang in ("", target)):
                     sub = spec[2]   # nessuno ha ripreso a parlare: il risultato e' gia' pronto
                     self.spec_used += 1
                     if sub is not None:
@@ -201,7 +204,7 @@ class Pipeline:
                 else:
                     if spec is not None:
                         self.spec_wasted += 1
-                    sub = self.engine.process(utt, self.target)
+                    sub = self.engine.process(utt, target)
                 if sub is None:
                     continue
                 if sub.final and self.timing:

@@ -329,24 +329,52 @@ def cmd_run(a: argparse.Namespace) -> int:
             on_end=passthrough.utterance_ended if by_language else None))
     if mic_on:
         # Senso inverso: stessa GPU e stessi modelli, lingua d'ingresso fissa, uscita su microfono virtuale
-        if not engine.translator.can_translate(sp.mic_language, sp.mic_target):
-            raise SystemExit(tr("Nessun modello di traduzione {src}->{target}.", src=sp.mic_language, target=sp.mic_target))
-        if not synth.can_speak(sp.mic_target):
-            raise SystemExit(tr("Kokoro non ha una voce per '{lang}'. Voci: {voices}", lang=sp.mic_target,
-                                voices=", ".join(sorted(sp.voices))))
-        engine.translator.preload([sp.mic_language], sp.mic_target)
+        def usable(lang: str) -> bool:
+            return lang != sp.mic_language and synth.can_speak(lang) and engine.translator.can_translate(sp.mic_language, lang)
+
+        mic_target = mic_lang = sp.mic_target
+        if sp.mic_target == "auto":
+            # La lingua in cui ti sentono segue l'ultimo compagno che ha parlato. Finche' nessuno parla, o se
+            # per la sua lingua non c'e' una voce (tedesco, polacco...), si usa l'inglese.
+            candidates = [l for l in cfg.asr.languages if usable(l)]
+            fallback = "en" if usable("en") else (candidates[0] if candidates else "")
+            if not fallback:
+                raise SystemExit(tr("Nessun modello di traduzione {src}->{target}.", src=sp.mic_language, target="auto"))
+            candidates = list(dict.fromkeys(candidates + [fallback]))
+            heard = {"lang": fallback}
+
+            class FollowLanguage:
+                def emit(self, sub) -> None:
+                    if sub.final and sub.src_lang in candidates and sub.src_lang != heard["lang"]:
+                        heard["lang"] = sub.src_lang
+                        print(tr("Ti sentono in: {lang}", lang=sub.src_lang.upper()), flush=True)
+
+            sinks.append(FollowLanguage())   # stessa lista data alla pipeline di ascolto
+            for lang in candidates:
+                engine.translator.preload([sp.mic_language], lang)
+            synth.warmup(candidates)
+            mic_lang, mic_target = fallback, (lambda: heard["lang"])
+        else:
+            if not engine.translator.can_translate(sp.mic_language, sp.mic_target):
+                raise SystemExit(tr("Nessun modello di traduzione {src}->{target}.", src=sp.mic_language, target=sp.mic_target))
+            if not synth.can_speak(sp.mic_target):
+                raise SystemExit(tr("Kokoro non ha una voce per '{lang}'. Voci: {voices}", lang=sp.mic_target,
+                                    voices=", ".join(sorted(sp.voices))))
+            engine.translator.preload([sp.mic_language], sp.mic_target)
         mic_source = FileSource(a.mic_file, realtime=not a.fast, block_ms=cfg.audio.block_ms) if a.mic_file \
             else DeviceSource(sp.mic, cfg.audio.block_ms)
         mic_out = WavOutput(a.mic_wav) if a.mic_wav else DeviceOutput(sp.mic_output)
-        mic_voice = SpeechSink(synth, mic_out, sp, sp.mic_target, sp.mic_csv or None, label="microfono")
+        mic_voice = SpeechSink(synth, mic_out, sp, mic_lang, sp.mic_csv or None, label="microfono")
         speech_sinks.append(mic_voice)
         mic_timing = TimingLog(None)
         mic_pipeline = Pipeline(engine_for_languages(engine, [sp.mic_language]), mic_source,
                                 [ConsoleSink(), mic_voice] + ([registry.for_direction("microfono")] if registry else []),
-                                mic_timing, target=sp.mic_target)
+                                mic_timing, target=mic_target)
         pipelines.append(mic_pipeline)
         print(tr("Senso inverso: {mic} ({src}) -> {target} -> {out}", mic=mic_source.name, src=sp.mic_language,
                  target=sp.mic_target, out=mic_out.name), flush=True)
+        if sp.mic_target == "auto":
+            print(tr("Ti sentono in: {lang}", lang=mic_lang.upper()), flush=True)
     for p in pipelines:
         p.start()
     stop_asked = threading.Event()

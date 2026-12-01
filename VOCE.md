@@ -91,8 +91,11 @@ tradotto e inviato: non c'è ancora un tasto "premi per parlare".
 
 - **Niente tedesco in uscita**: Kokoro v1.0 ha voci per it, en, es, fr, pt (più hi, ja, zh). Verso
   compagni tedeschi la voce va in inglese. Il tedesco in ingresso (tedesco → italiano) funziona.
-- **Una sola lingua d'arrivo per il senso inverso** (`mic_target`): con compagni di lingue diverse
-  l'inglese è il compromesso.
+- **Lingua in cui ti sentono**: fissa (`mic_target = "en"`) oppure automatica (`"auto"`, nell'interfaccia
+  «Auto»). In automatico segue l'ultimo compagno che ha parlato: se l'ultimo ha parlato spagnolo, la tua
+  voce esce in spagnolo. Finché nessuno parla, o se per quella lingua non c'è una voce (tedesco, polacco,
+  russo, olandese, turco), esce in inglese. Con compagni di lingue diverse che si alternano, la lingua
+  cambia a ogni cambio di interlocutore: chi non ha parlato per ultimo può non capirti.
 - **La traduzione sbagliata viene detta con sicurezza.** Italiano → spagnolo e italiano → francese
   passano dall'inglese con Opus-MT: nella prova "rianimatemi dietro la macchina" è diventato
   "me resucitan detrás del coche" (soggetto sbagliato). Il traduttore è in valutazione a parte.

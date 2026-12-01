@@ -234,6 +234,11 @@ EN.update({
         '{name}, original live on {out}',
 })
 
+EN.update({
+    "Auto (lingua dell'ultimo compagno)": "Auto (last teammate's language)",
+    'Ti sentono in: {lang}': 'They hear you in: {lang}',
+})
+
 missing: set[str] = set()      # scritte chieste e non trovate: serve ai test
 _table: dict[str, str] = EN
 _names: dict[str, str] = LANG_NAMES["en"]
