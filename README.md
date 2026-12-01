@@ -1,10 +1,32 @@
-# Traduzione live in gaming (COD Warzone)
+# Live team translation in gaming (COD Warzone)
 
+**🇬🇧 English** · [🇮🇹 Italiano](#-italiano)
+
+Real-time translation of in-game voice chat for multilingual squads. `livetrad` listens to your
+teammates, shows translated subtitles over the game, can speak the translation in your headset, and
+can translate your own voice for them. Everything runs locally on your PC with free models.
+
+- **Any language as yours**: everything is translated into it; teammates who already speak it are
+  left untouched and you hear them as they are.
+- **Built for game talk**: a hand-written phrasebook of about 120 Warzone callouts in English,
+  Spanish, Italian, French and German, plus a glossary of game terms.
+- **Low latency**: subtitles about 0.4 s after a teammate stops talking (RTX 5070 Ti, no game running).
+- **Two speech recognizers**: Whisper on the GPU, or a lightweight one on the CPU that leaves the GPU
+  to the game.
+- **Safe for the game**: no DLL injection, no hooks, no memory reading. Windows audio APIs only.
+- **Private by default**: nothing leaves your PC unless you tick an explicit opt-in box.
+
+Windows 10/11, NVIDIA GPU recommended. Install: download the ZIP, run `install.bat`, open **livetrad**
+from the desktop. The app interface and the rest of this documentation are in Italian for now;
+issues and pull requests in English are welcome, and translating the interface is a good first
+contribution. The Python package and commands are named `livetrad` (`python -m livetrad`).
+
+---
+
+## 🇮🇹 Italiano
+
+Traduzione in tempo reale della chat vocale di gioco per squadre che parlano lingue diverse.
 Il programma si chiama `livetrad`: è il nome del pacchetto Python e dei comandi (`python -m livetrad`).
-
-*Real-time, fully local translation of in-game voice chat (subtitles + spoken voice, both directions).
-Built for Call of Duty: Warzone on Windows. Documentation is in Italian; issues and pull requests in
-English are welcome.*
 
 Cattura la chat vocale da un dispositivo audio di Windows, taglia le frasi, riconosce la lingua,
 trascrive, traduce e mostra i sottotitoli sopra il gioco. A richiesta dice la traduzione in cuffia e
