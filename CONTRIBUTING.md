@@ -1,4 +1,4 @@
-# Contribuire a livetrad
+# Contribuire a livetrade-cod
 
 *English is fine for issues and pull requests.*
 
@@ -34,7 +34,7 @@ fine sessione, lo stesso testo aggregato descritto qui sotto.
 Se vuoi aiutare a migliorare il frasario:
 
 ```
-python -m livetrad analyze --export contributo.jsonl
+python -m livetrade_cod analyze --export contributo.jsonl
 ```
 
 Il file contiene solo testo aggregato: frase originale, traduzione, lingua, quante volte è comparsa,

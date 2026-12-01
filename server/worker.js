@@ -1,4 +1,4 @@
-// Servizio di raccolta per livetrad: un Cloudflare Worker con uno spazio KV.
+// Servizio di raccolta per livetrade-cod: un Cloudflare Worker con uno spazio KV.
 //
 // Riceve dal programma (solo da chi ha messo la spunta) il testo aggregato di una sessione e lo
 // conserva. Non salva indirizzi IP, orari precisi o altro che identifichi chi invia.
@@ -111,7 +111,7 @@ export default {
       }
     }
 
-    if (request.method === "GET" && url.pathname === "/") return json({ servizio: "livetrad raccolta", ok: true });
+    if (request.method === "GET" && url.pathname === "/") return json({ servizio: "livetrade-cod raccolta", ok: true });
     return json({ error: "non trovato" }, 404);
   },
 };

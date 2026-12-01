@@ -14,3 +14,5 @@ contributi/
 node_modules/
 .wrangler/
 server/wrangler.deploy.toml
+.versione-dati
+frasari/personale.toml

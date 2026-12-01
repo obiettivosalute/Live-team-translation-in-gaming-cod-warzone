@@ -2,10 +2,10 @@ import time
 
 import numpy as np
 
-from livetrad.config import SpeechConfig, load_config
-from livetrad.events import Subtitle
-from livetrad.speech import GatedSource, SpeechSink
-from livetrad.tts import clean_text, split_text
+from livetrade_cod.config import SpeechConfig, load_config
+from livetrade_cod.events import Subtitle
+from livetrade_cod.speech import GatedSource, SpeechSink
+from livetrade_cod.tts import clean_text, split_text
 
 
 class FakeSynth:
@@ -142,7 +142,7 @@ def test_sink_speeds_up_with_backlog():
 
 
 def test_sink_keeps_unsure_sentences_silent():
-    from livetrad.events import Word
+    from livetrade_cod.events import Word
 
     synth = FakeSynth()
     sink = SpeechSink(synth, FakeOutput(), SpeechConfig(min_confidence=0.6), "it")
@@ -157,7 +157,7 @@ def test_sink_keeps_unsure_sentences_silent():
 
 
 def test_passthrough_plays_live_and_ducks_under_voice():
-    from livetrad.speech import PassthroughSource
+    from livetrade_cod.speech import PassthroughSource
 
     class Src:
         name = "x"

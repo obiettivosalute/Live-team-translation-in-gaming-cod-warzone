@@ -145,7 +145,7 @@ class Config:
     # Servizio di raccolta del progetto (codice in server/). Riceve qualcosa SOLO da chi mette la spunta
     # nell'interfaccia. Vuoto = l'invio non e' nemmeno selezionabile.
     share_url: str = "https://livetrad-raccolta.livetrad.workers.dev"
-    registry_dir: str = "registro"  # un file per sessione, mai sovrascritto: serve a `livetrad analyze`; vuoto = niente
+    registry_dir: str = "registro"  # un file per sessione, mai sovrascritto: serve a `livetrade-cod analyze`; vuoto = niente
 
 
 def load_config(path: str | None) -> Config:

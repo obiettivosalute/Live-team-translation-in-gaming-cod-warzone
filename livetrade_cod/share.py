@@ -45,7 +45,7 @@ def send(session_file: str, url: str, timeout: float = 15.0) -> int:
     if not payload["phrases"]:
         return 0
     req = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                                 headers={"Content-Type": "application/json", "User-Agent": f"livetrad/{__version__}"})
+                                 headers={"Content-Type": "application/json", "User-Agent": f"livetrade_cod/{__version__}"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         if resp.status >= 300:
             raise OSError(f"risposta {resp.status}")
@@ -59,7 +59,7 @@ def fetch_contributions(url: str, token: str, out_dir: str, delete: bool = False
     if not url.lower().startswith("https://"):
         raise ValueError("L'indirizzo di raccolta deve essere https://")
     base = url.rstrip("/")
-    headers = {"Authorization": f"Bearer {token}", "User-Agent": f"livetrad/{__version__}"}
+    headers = {"Authorization": f"Bearer {token}", "User-Agent": f"livetrade_cod/{__version__}"}
 
     def call(path: str, method: str = "GET") -> bytes:
         req = urllib.request.Request(base + path, headers=headers, method=method)

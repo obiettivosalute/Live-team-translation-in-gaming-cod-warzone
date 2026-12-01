@@ -14,7 +14,7 @@ from .runtime import add_nvidia_dll_dirs
 
 
 def _parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="livetrad", description="Sottotitoli tradotti in tempo reale per la chat vocale di gioco.")
+    p = argparse.ArgumentParser(prog="livetrade-cod", description="Sottotitoli tradotti in tempo reale per la chat vocale di gioco.")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("devices", help="Elenca i dispositivi audio catturabili")
@@ -148,7 +148,7 @@ def cmd_devices() -> int:
 def cmd_doctor() -> int:
     import ctranslate2
 
-    print(f"livetrad {__version__} | Python {sys.version.split()[0]} | {sys.platform}")
+    print(f"livetrade-cod {__version__} | Python {sys.version.split()[0]} | {sys.platform}")
     print(f"DLL NVIDIA trovate: {add_nvidia_dll_dirs() or 'nessuna (normale fuori da Windows o senza pacchetti nvidia-*)'}")
     try:
         n = ctranslate2.get_cuda_device_count()
@@ -407,10 +407,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "contributions":
         from .share import fetch_contributions
 
-        token = os.environ.get("LIVETRAD_ADMIN_TOKEN", "")
+        token = os.environ.get("LIVETRADE_ADMIN_TOKEN", "")
         if not token:
-            raise SystemExit("Manca la parola segreta: imposta la variabile d'ambiente LIVETRAD_ADMIN_TOKEN.")
+            raise SystemExit("Manca la parola segreta: imposta la variabile d'ambiente LIVETRADE_ADMIN_TOKEN.")
         n = fetch_contributions(a.url, token, a.out, a.delete)
-        print(f"{n} contributi nuovi in {os.path.abspath(a.out)}. Per analizzarli: python -m livetrad analyze --dir {a.out}")
+        print(f"{n} contributi nuovi in {os.path.abspath(a.out)}. Per analizzarli: python -m livetrade_cod analyze --dir {a.out}")
         return 0
     return cmd_run(a)

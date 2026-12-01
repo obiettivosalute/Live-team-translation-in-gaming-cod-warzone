@@ -3,11 +3,11 @@ import time
 
 import numpy as np
 
-from livetrad.config import AsrConfig, VadConfig
-from livetrad.events import Subtitle, Utterance, Word
-from livetrad.phrasebook import Phrasebook, normalize
-from livetrad.registry import RegistrySink, analyze, export, load_records
-from livetrad.vad import FRAME, Segmenter
+from livetrade_cod.config import AsrConfig, VadConfig
+from livetrade_cod.events import Subtitle, Utterance, Word
+from livetrade_cod.phrasebook import Phrasebook, normalize
+from livetrade_cod.registry import RegistrySink, analyze, export, load_records
+from livetrade_cod.vad import FRAME, Segmenter
 from tests.test_core import ScriptedVad, _feed
 
 
@@ -86,7 +86,7 @@ def test_segmenter_language_probe_once_per_utterance():
 
 
 def test_recognizer_prefers_target_language_when_close():
-    from livetrad.asr import Recognizer
+    from livetrade_cod.asr import Recognizer
 
     r = Recognizer.__new__(Recognizer)
     r.cfg, r.languages, r.prefer = AsrConfig(target_bias=2.0), ["es", "it"], "it"
@@ -110,7 +110,7 @@ class FakeEngine:
 
 
 def test_pipeline_reuses_speculative_result_and_reports_language():
-    from livetrad.pipeline import Pipeline
+    from livetrade_cod.pipeline import Pipeline
 
     class Got:
         def __init__(self):
@@ -149,7 +149,7 @@ def test_pipeline_reuses_speculative_result_and_reports_language():
 
 
 def test_passthrough_lowers_foreign_utterance_until_it_ends():
-    from livetrad.speech import PassthroughSource
+    from livetrade_cod.speech import PassthroughSource
     from tests.test_speech import FakeOutput
 
     class Src:
@@ -173,8 +173,8 @@ def test_passthrough_lowers_foreign_utterance_until_it_ends():
 
 
 def test_tts_cache_returns_same_audio_without_resynthesis():
-    from livetrad.config import SpeechConfig
-    from livetrad.tts import Synthesizer
+    from livetrade_cod.config import SpeechConfig
+    from livetrade_cod.tts import Synthesizer
     import collections
 
     class K:
@@ -233,7 +233,7 @@ def test_registry_and_analysis(tmp_path):
 
 def test_parakeet_words_and_language_choice():
     import pytest
-    from livetrad.asr_parakeet import ParakeetRecognizer, TextLanguage, words_from_tokens
+    from livetrade_cod.asr_parakeet import ParakeetRecognizer, TextLanguage, words_from_tokens
 
     words = words_from_tokens([" En", "emy", " U", "A", "V", " down", "."], [-0.2, 0.0, -1.0, -1.0, -1.0, 0.0, 0.0])
     assert [w.text for w in words] == ["Enemy", "UAV", "down."]
@@ -257,7 +257,7 @@ def test_parakeet_words_and_language_choice():
 
 
 def test_rank_voice_lines_prefers_virtual_cable_and_skips_default():
-    from livetrad.audio import rank_voice_lines
+    from livetrade_cod.audio import rank_voice_lines
 
     names = ["Cuffie (USB)", "MAG271 (NVIDIA High Definition Audio)", "Audio digitale (S/PDIF) (HD Audio)",
              "CABLE Input (VB-Audio Virtual Cable)", "Altoparlanti (Realtek)"]
@@ -270,11 +270,11 @@ def test_rank_voice_lines_prefers_virtual_cable_and_skips_default():
 def test_gui_builds_command_line_from_choices(tmp_path):
     import pytest
     pytest.importorskip("PySide6")
-    from livetrad.gui import DEFAULTS, build_args, load_settings, save_settings
+    from livetrade_cod.gui import DEFAULTS, build_args, load_settings, save_settings
 
     s = dict(DEFAULTS, capture="S/PDIF", languages=["en", "it", "en"])
     args = build_args(s)
-    assert args[:4] == ["-m", "livetrad", "run", "--stop-on-stdin"]
+    assert args[:4] == ["-m", "livetrade_cod", "run", "--stop-on-stdin"]
     assert args[args.index("--languages") + 1] == "en,it" and args[args.index("--device") + 1] == "S/PDIF"
     assert "--speak" in args and "--passthrough" in args and "--mic" not in args and "--no-overlay" not in args
 
@@ -297,7 +297,7 @@ def test_gui_builds_command_line_from_choices(tmp_path):
 
 def test_share_payload_is_text_only_and_needs_https(tmp_path):
     import pytest
-    from livetrad.share import build_payload, send
+    from livetrade_cod.share import build_payload, send
 
     f = tmp_path / "s.jsonl"
     f.write_text("\n".join(json.dumps(x) for x in [
@@ -329,3 +329,53 @@ def test_analysis_reads_downloaded_contributions(tmp_path):
     report, cand = analyze(str(d), _book())
     assert "| 3 | en→it | He is on the bridge | È sul ponte (3) | no |" in report
     assert "zzk brr" in report.split("Frasi capite male")[1] and 'en = ["he is on the bridge"]' in cand
+
+
+def test_update_versions_data_and_archive(tmp_path):
+    import io, zipfile
+    from livetrade_cod import update
+
+    assert update.is_newer("0.5.0", "0.4.0") and update.is_newer("0.10.0", "0.9.9") and update.is_newer("1.0.0", "0.99.0")
+    assert not update.is_newer("0.4.0", "0.4.0") and not update.is_newer("0.3.9", "0.4.0")
+    assert update.check(lambda url: b"non json") is None
+    assert update.check(lambda url: b'{"version": "9.0.0", "data_version": "d2"}')["version"] == "9.0.0"
+
+    good = b'[[frase]]\nit = ["ciao"]\nen = ["hello"]\n'
+    calls = []
+    def get(url, timeout=0):
+        calls.append(url)
+        return good
+    (tmp_path / "frasari").mkdir()
+    (tmp_path / "frasari" / "warzone.toml").write_bytes(b"vecchio = 1\n")
+    assert update.update_data({"data_version": "d2"}, str(tmp_path), get) == update.DATA_FILES
+    assert (tmp_path / "glossaries" / "warzone.toml").read_bytes() == good
+    assert update.update_data({"data_version": "d2"}, str(tmp_path), get) == [] and len(calls) == 2   # gia' aggiornato
+    import pytest
+    with pytest.raises(Exception):                       # un file rotto non sostituisce quello buono
+        update.update_data({"data_version": "d3"}, str(tmp_path), lambda url: b"[[frase\n")
+    assert (tmp_path / "frasari" / "warzone.toml").read_bytes() == good
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, text in [("livetrade_cod/x.py", "nuovo"), ("config.toml", "del progetto"), ("registro/a.jsonl", "x"),
+                           ("impostazioni.json", "{}"), ("frasari/personale.toml", "x"), ("../fuori.txt", "x"), ("README.md", "r")]:
+            z.writestr("Repo-main/" + name, text)
+    (tmp_path / "config.toml").write_text("mio", encoding="utf-8")
+    assert update.extract(buf.getvalue(), str(tmp_path)) == 2
+    assert (tmp_path / "livetrade_cod" / "x.py").read_text() == "nuovo" and (tmp_path / "config.toml").read_text() == "mio"
+    assert not (tmp_path / "registro").exists() and not (tmp_path.parent / "fuori.txt").exists()
+
+    (tmp_path / ".git").mkdir()
+    class Done:
+        returncode, stdout, stderr = 0, "", ""
+    ran = []
+    assert "git pull" in update.update_program(str(tmp_path), run=lambda args, **kw: ran.append(args) or Done())
+    assert ran[0][:1] == ["git"] and "pull" in ran[0]
+
+
+def test_personal_phrasebook_wins(tmp_path):
+    (tmp_path / "warzone.toml").write_text('[[frase]]\nit = ["rianimami"]\nen = ["res me"]\n', encoding="utf-8")
+    (tmp_path / "personale.toml").write_text('[[frase]]\nit = ["tirami su, fra"]\nen = ["res me"]\n\n'
+                                             '[[frase]]\nit = ["al ponte"]\nen = ["bridge"]\n', encoding="utf-8")
+    pb = Phrasebook.load(str(tmp_path / "warzone.toml"))
+    assert len(pb) == 3 and pb.lookup("res me", "en", "it") == "Tirami su, fra" and pb.lookup("bridge", "en", "it") == "Al ponte"

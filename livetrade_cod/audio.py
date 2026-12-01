@@ -70,7 +70,7 @@ def _pick_device(spec: str):
         return mics[int(spec)]
     matches = [m for m in mics if spec.lower() in m.name.lower()]
     if not matches:
-        raise SystemExit(f"Nessun dispositivo audio contiene '{spec}'. Usa: python -m livetrad devices")
+        raise SystemExit(f"Nessun dispositivo audio contiene '{spec}'. Usa: python -m livetrade_cod devices")
     # a parita' di nome si preferisce il dispositivo di registrazione vero (es. "CABLE Output")
     matches.sort(key=lambda m: bool(getattr(m, "isloopback", False)))
     return matches[0]

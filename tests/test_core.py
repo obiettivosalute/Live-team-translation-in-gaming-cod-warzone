@@ -1,10 +1,10 @@
 import numpy as np
 
-from livetrad.config import Config, RepairConfig, TranslateConfig, VadConfig, load_config
-from livetrad.events import Word
-from livetrad.glossary import Glossary, Repairer
-from livetrad.translate import Translator
-from livetrad.vad import FRAME, Segmenter
+from livetrade_cod.config import Config, RepairConfig, TranslateConfig, VadConfig, load_config
+from livetrade_cod.events import Word
+from livetrade_cod.glossary import Glossary, Repairer
+from livetrade_cod.translate import Translator
+from livetrade_cod.vad import FRAME, Segmenter
 
 
 class ScriptedVad:

@@ -5,7 +5,7 @@
 # Maiuscole, accenti e punteggiatura non contano nel confronto.
 #
 # E' una base scritta a mano, non verificata da madrelingua di ogni lingua: correggila e ampliala.
-# `python -m livetrad analyze` propone le frasi che nelle tue partite si ripetono e qui mancano.
+# `python -m livetrade_cod analyze` propone le frasi che nelle tue partite si ripetono e qui mancano.
 
 # ---------------------------------------------------------------- rianimazione e stato
 

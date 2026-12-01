@@ -3,7 +3,7 @@
 Ogni sessione scrive un file `registro/AAAA-MM-GG_HHMMSS.jsonl` che non viene mai sovrascritto:
 una riga per frase, con originale, traduzione, confidenze e tempi. Solo testo, niente audio.
 
-`python -m livetrad analyze` legge tutti i file e produce:
+`python -m livetrade_cod analyze` legge tutti i file e produce:
 - `registro/analisi.md`: tempi, frasi ripetute, traduzioni instabili o sospette, parole capite male;
 - `registro/candidati.toml`: le frasi ripetute non ancora nel frasario, gia' nel formato del frasario,
   con la resa del traduttore automatico DA CORREGGERE A MANO prima di copiarle in `frasari/`.
@@ -194,7 +194,7 @@ def analyze(directory: str, phrasebook: Phrasebook, default_target: str = "it", 
     out += [f"- {w}: {len(p)} volte, confidenza media {statistics.mean(p):.2f}" for w, p in weak_top] or ["Nessuna."]
     out.append("")
 
-    head = ("# Candidati per il frasario, generati da `livetrad analyze`.\n"
+    head = ("# Candidati per il frasario, generati da `livetrade-cod analyze`.\n"
             "# La resa nella lingua d'arrivo viene dal traduttore automatico: correggila a mano,\n"
             "# poi copia i blocchi buoni in frasari/warzone.toml.\n\n")
     return "\n".join(out) + "\n", (head + "\n".join(candidates) + "\n") if candidates else ""

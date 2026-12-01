@@ -55,7 +55,7 @@ def pick_output(spec: str):
         return speakers[int(spec)]
     matches = [s for s in speakers if spec.lower() in s.name.lower()]
     if not matches:
-        raise SystemExit(f"Nessuna uscita audio contiene '{spec}'. Usa: python -m livetrad devices")
+        raise SystemExit(f"Nessuna uscita audio contiene '{spec}'. Usa: python -m livetrade_cod devices")
     return matches[0]
 
 

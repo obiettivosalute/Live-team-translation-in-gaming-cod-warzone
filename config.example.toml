@@ -1,10 +1,10 @@
 # Copia questo file in config.toml e modifica. Ogni voce e' facoltativa: qui ci sono i valori predefiniti.
 
 # share_url = ""              # vuoto = l'invio facoltativo delle frasi non e' nemmeno selezionabile (vedi README)
-registry_dir = "registro"   # un file per sessione, usato da `python -m livetrad analyze`. Vuoto = niente registro
+registry_dir = "registro"   # un file per sessione, usato da `python -m livetrade_cod analyze`. Vuoto = niente registro
 
 [audio]
-device = ""            # indice o parte del nome (vedi: python -m livetrad devices). Vuoto = cio' che esce dalle cuffie predefinite
+device = ""            # indice o parte del nome (vedi: python -m livetrade_cod devices). Vuoto = cio' che esce dalle cuffie predefinite
 block_ms = 32
 
 [vad]
@@ -59,7 +59,7 @@ show_latency = false
 
 [speech]
 enabled = false        # true (o --speak): la traduzione viene anche detta ad alta voce
-device = ""            # uscita su cui suona (vedi: python -m livetrad devices). Vuoto = uscita predefinita
+device = ""            # uscita su cui suona (vedi: python -m livetrade_cod devices). Vuoto = uscita predefinita
 compute = "cpu"        # cpu | cuda | auto. cuda richiede onnxruntime-gpu (vedi VOCE.md)
 speed = 1.15           # piu' veloce = la voce occupa meno tempo
 volume = 1.0

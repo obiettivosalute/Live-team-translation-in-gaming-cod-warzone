@@ -1,6 +1,6 @@
 """Interfaccia grafica: scelta delle opzioni, avvio e arresto, registro, privacy.
 
-La traduzione gira in un processo a parte (lo stesso comando `python -m livetrad run` che si usa da
+La traduzione gira in un processo a parte (lo stesso comando `python -m livetrade_cod run` che si usa da
 terminale): se si blocca, l'interfaccia resta viva, e cio' che funziona da terminale funziona qui.
 """
 from __future__ import annotations
@@ -50,9 +50,9 @@ def save_settings(data: dict, path: str = SETTINGS_FILE) -> None:
 
 
 def build_args(s: dict, config_file: str | None = None) -> list[str]:
-    """Argomenti di `python -m livetrad run` che corrispondono alle scelte fatte nell'interfaccia."""
+    """Argomenti di `python -m livetrade_cod run` che corrispondono alle scelte fatte nell'interfaccia."""
     langs = list(dict.fromkeys(s["languages"] or [s["target"]]))
-    args = ["-m", "livetrad", "run", "--stop-on-stdin", "--languages", ",".join(langs), "--target", s["target"],
+    args = ["-m", "livetrade_cod", "run", "--stop-on-stdin", "--languages", ",".join(langs), "--target", s["target"],
             "--asr", s["asr"], "--silence-ms", str(int(s["silence_ms"]))]
     if config_file:
         args += ["--config", config_file]
@@ -165,7 +165,7 @@ class Wizard(QtWidgets.QDialog):
     def __init__(self, settings: dict, devices: dict, share_url: str, parent=None) -> None:
         super().__init__(parent)
         self.settings = settings
-        self.setWindowTitle("livetrad — prima configurazione")
+        self.setWindowTitle("livetrade-cod — prima configurazione")
         self.setMinimumWidth(620)
         self.stack = QtWidgets.QStackedWidget()
 
@@ -244,6 +244,8 @@ class Wizard(QtWidgets.QDialog):
 
 class MainWindow(QtWidgets.QMainWindow):
     share_done = QtCore.Signal(str)
+    update_found = QtCore.Signal(str, str)
+    update_done = QtCore.Signal(bool, str)
 
     def __init__(self, settings: dict | None = None, devices: dict | None = None) -> None:
         super().__init__()
@@ -251,7 +253,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings = settings if settings is not None else load_settings()
         self.devices = devices if devices is not None else audio_devices()
         self.proc: QtCore.QProcess | None = None
-        self.setWindowTitle(f"livetrad {__version__} — traduzione live della chat di gioco")
+        self.setWindowTitle(f"livetrade-cod {__version__} — traduzione live della chat di gioco")
         self.resize(940, 760)
         self.setWindowIcon(theme.app_icon())
         header = QtWidgets.QFrame()
@@ -259,36 +261,57 @@ class MainWindow(QtWidgets.QMainWindow):
         row = QtWidgets.QHBoxLayout(header)
         row.setContentsMargins(18, 10, 18, 10)
         icon = QtWidgets.QLabel()
-        icon.setPixmap(theme.app_icon().pixmap(40, 40))
-        brand = QtWidgets.QLabel("LIVETRAD")
+        icon.setPixmap(theme.emblem(128).scaled(56, 56, QtCore.Qt.AspectRatioMode.KeepAspectRatio,
+                                                QtCore.Qt.TransformationMode.SmoothTransformation))
+        brand = QtWidgets.QLabel("LIVETRADE-COD")
         brand.setObjectName("brand")
-        tagline = QtWidgets.QLabel("TRADUZIONE LIVE DELLA CHAT VOCALE")
+        tagline = QtWidgets.QLabel("RADIO DA CAMPO · TRADUTTORE DI SQUADRA")
         tagline.setObjectName("tagline")
         self.status = QtWidgets.QLabel()
         self.status.setObjectName("status")
+        self.vu = theme.VuMeter()
+        self.lamp = theme.Lamp()
+        names = QtWidgets.QVBoxLayout()
+        names.setSpacing(0)
+        names.addWidget(brand)
+        names.addWidget(tagline)
         row.addWidget(icon)
-        row.addSpacing(8)
-        row.addWidget(brand)
         row.addSpacing(10)
-        row.addWidget(tagline, 0, QtCore.Qt.AlignmentFlag.AlignBottom)
+        row.addLayout(names)
         row.addStretch(1)
         row.addWidget(self.status)
+        row.addWidget(self.lamp)
+        row.addSpacing(10)
+        row.addWidget(self.vu)
         tabs = QtWidgets.QTabWidget()
         self.tabs = tabs
         tabs.addTab(self._tab_run(), "TRADUZIONE")
         tabs.addTab(self._tab_registry(), "REGISTRO")
         tabs.addTab(self._tab_privacy(), "CONDIVISIONE")
         tabs.currentChanged.connect(lambda i: self._load_sessions() if i == 1 else None)
-        central = QtWidgets.QWidget()
-        central.setObjectName("page")
+        central = theme.Chassis()
         col = QtWidgets.QVBoxLayout(central)
-        col.setContentsMargins(0, 0, 0, 0)
-        col.setSpacing(0)
+        col.setContentsMargins(10, 10, 10, 22)
+        col.setSpacing(8)
+        self.banner = QtWidgets.QFrame()
+        self.banner.setObjectName("banner")
+        brow = QtWidgets.QHBoxLayout(self.banner)
+        brow.setContentsMargins(12, 6, 6, 6)
+        self.banner_text = QtWidgets.QLabel()
+        self.banner_text.setWordWrap(True)
+        self.banner_button = QtWidgets.QPushButton("AGGIORNA")
+        self.banner_button.clicked.connect(self._update_program)
+        brow.addWidget(self.banner_text, 1)
+        brow.addWidget(self.banner_button)
+        self.banner.hide()
         col.addWidget(header)
+        col.addWidget(self.banner)
         col.addWidget(tabs, 1)
         self.setCentralWidget(central)
         self._set_status("FERMO", "idle")
         self.share_done.connect(self._log)
+        self.update_found.connect(self._show_update)
+        self.update_done.connect(self._update_finished)
 
     # ---- scheda Traduzione ----------------------------------------------------------------------
 
@@ -415,13 +438,15 @@ class MainWindow(QtWidgets.QMainWindow):
         return s
 
     def _set_status(self, text: str, state: str) -> None:
-        self.status.setText(("● " if state != "idle" else "○ ") + text)
+        self.status.setText(text)
+        self.lamp.set_state(state)
         self.status.setProperty("state", state)
         self.status.style().unpolish(self.status)
         self.status.style().polish(self.status)
 
     def _set_running(self, running: bool) -> None:
         self.start.setText("FERMA" if running else "AVVIA")
+        self.vu.set_active(running)
         self.start.setProperty("running", "true" if running else "false")
         self.start.style().unpolish(self.start)
         self.start.style().polish(self.start)
@@ -461,6 +486,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 continue
             if line.startswith("Registro della sessione: "):
                 self._session_file = line.split(": ", 1)[1].strip()
+            self.vu.kick(1.0 if line.startswith("[") else 0.35)   # la lancetta salta a ogni frase
             if line.startswith("In ascolto"):
                 self._set_status("IN ASCOLTO", "live")
             self._log(line)
@@ -483,11 +509,62 @@ class MainWindow(QtWidgets.QMainWindow):
 
             threading.Thread(target=work, daemon=True).start()
 
+    # ---- aggiornamenti ---------------------------------------------------------------------------
+
+    def check_updates(self) -> None:
+        """In un thread: avvisa se c'e' una versione nuova e scarica da solo frasario e glossario."""
+        def work() -> None:
+            from . import update
+
+            info = update.check()
+            if info is None:
+                return
+            try:
+                changed = update.update_data(info)
+                if changed:
+                    self.share_done.emit("Traduzioni aggiornate: " + ", ".join(changed) + ". Valgono dal prossimo avvio.")
+            except Exception as exc:
+                self.share_done.emit(f"Aggiornamento del frasario non riuscito ({exc}).")
+            if update.is_newer(str(info["version"])):
+                self.update_found.emit(str(info["version"]), str(info.get("notes", "")))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _show_update(self, version: str, notes: str) -> None:
+        self.banner_text.setText(f"È disponibile la versione {version} (hai la {__version__}). {notes}")
+        self.banner.show()
+
+    def _update_program(self) -> None:
+        if self.proc is not None:
+            QtWidgets.QMessageBox.information(self, "livetrade-cod", "Ferma la traduzione prima di aggiornare.")
+            return
+        self.banner_button.setEnabled(False)
+        self.banner_text.setText("Aggiornamento in corso… non chiudere il programma.")
+
+        def work() -> None:
+            from . import update
+            try:
+                self.update_done.emit(True, update.update_program())
+            except Exception as exc:
+                self.update_done.emit(False, str(exc))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _update_finished(self, ok: bool, message: str) -> None:
+        if not ok:
+            self.banner_button.setEnabled(True)
+            self.banner_text.setText(f"Aggiornamento non riuscito: {message}")
+            return
+        QtWidgets.QMessageBox.information(self, "livetrade-cod", f"Aggiornamento completato ({message}). Il programma si riavvia.")
+        save_settings(self.collect())
+        QtCore.QProcess.startDetached(sys.executable, ["-m", "livetrade_cod", "gui"], os.getcwd())
+        QtWidgets.QApplication.quit()
+
     def run_wizard(self) -> None:
         s = self.collect()
         if Wizard(s, self.devices, self.cfg.share_url, self).exec():
             save_settings(s)
-            QtWidgets.QMessageBox.information(self, "livetrad", "Configurazione salvata. Riapri il programma per vederla applicata.")
+            QtWidgets.QMessageBox.information(self, "livetrade-cod", "Configurazione salvata. Riapri il programma per vederla applicata.")
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         save_settings(self.collect())
@@ -600,7 +677,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if item is None:
             return
         path = Path(item.data(QtCore.Qt.ItemDataRole.UserRole))
-        ask = QtWidgets.QMessageBox.question(self, "livetrad", f"Eliminare definitivamente la sessione {path.stem}?")
+        ask = QtWidgets.QMessageBox.question(self, "livetrade-cod", f"Eliminare definitivamente la sessione {path.stem}?")
         if ask == QtWidgets.QMessageBox.StandardButton.Yes:
             path.unlink(missing_ok=True)
             self._load_sessions()
@@ -652,4 +729,5 @@ def main() -> int:
             save_settings(settings)
     window = MainWindow(settings, devices)
     window.show()
+    window.check_updates()
     return app.exec()

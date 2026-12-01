@@ -50,11 +50,16 @@ class Phrasebook:
     def load(cls, path: str | None, fuzzy: int = 90) -> "Phrasebook":
         if not path or not Path(path).is_file():
             return cls(fuzzy=fuzzy)
-        data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
         entries = []
-        for raw in data.get("frase", []):
-            entry = {lang.lower(): ([v] if isinstance(v, str) else list(v)) for lang, v in raw.items()}
-            entries.append({lang: v for lang, v in entry.items() if v})
+        # `personale.toml` accanto al frasario: frasi tue, mai toccate dagli aggiornamenti. Vengono prima,
+        # quindi a parita' di frase vince la tua resa.
+        for file in (Path(path).with_name("personale.toml"), Path(path)):
+            if not file.is_file():
+                continue
+            data = tomllib.loads(file.read_text(encoding="utf-8"))
+            for raw in data.get("frase", []):
+                entry = {lang.lower(): ([v] if isinstance(v, str) else list(v)) for lang, v in raw.items()}
+                entries.append({lang: v for lang, v in entry.items() if v})
         return cls(entries, fuzzy)
 
     def __len__(self) -> int:

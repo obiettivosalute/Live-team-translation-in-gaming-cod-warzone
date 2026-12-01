@@ -1,6 +1,6 @@
 # Servizio di raccolta
 
-Riceve il testo delle frasi da chi, nell'interfaccia di livetrad, ha messo la spunta «invia
+Riceve il testo delle frasi da chi, nell'interfaccia di livetrade-cod, ha messo la spunta «invia
 automaticamente a fine sessione». È un Cloudflare Worker con uno spazio KV: sta nel piano gratuito
 (100.000 richieste e 1.000 scritture al giorno, cioè circa 500 sessioni al giorno).
 
@@ -32,16 +32,16 @@ npx wrangler deploy
 ```
 
 `deploy` stampa l'indirizzo, del tipo `https://livetrad-raccolta.<tuo-nome>.workers.dev`.
-Quell'indirizzo va in `share_url` (in `livetrad/config.py` per tutti, o in `config.toml` per prova).
+Quell'indirizzo va in `share_url` (in `livetrade_cod/config.py` per tutti, o in `config.toml` per prova).
 
 Prova locale, senza account: `node test.mjs`.
 
 ## Leggere ciò che arriva
 
 ```
-set LIVETRAD_ADMIN_TOKEN=la-parola-segreta
-python -m livetrad contributions --url https://livetrad-raccolta.<tuo-nome>.workers.dev
-python -m livetrad analyze --dir contributi
+set LIVETRADE_ADMIN_TOKEN=la-parola-segreta
+python -m livetrade_cod contributions --url https://livetrad-raccolta.<tuo-nome>.workers.dev
+python -m livetrade_cod analyze --dir contributi
 ```
 
 Il primo comando scarica i contributi nuovi in `contributi/` (cartella esclusa da git); con `--delete`

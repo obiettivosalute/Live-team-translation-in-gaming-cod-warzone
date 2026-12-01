@@ -2,7 +2,7 @@
 
 **🇬🇧 English** · [🇮🇹 Italiano](#-italiano)
 
-Real-time translation of in-game voice chat for multilingual squads. `livetrad` listens to your
+Real-time translation of in-game voice chat for multilingual squads. `livetrade-cod` listens to your
 teammates, shows translated subtitles over the game, can speak the translation in your headset, and
 can translate your own voice for them. Everything runs locally on your PC with free models.
 
@@ -16,17 +16,17 @@ can translate your own voice for them. Everything runs locally on your PC with f
 - **Safe for the game**: no DLL injection, no hooks, no memory reading. Windows audio APIs only.
 - **Private by default**: nothing leaves your PC unless you tick an explicit opt-in box.
 
-Windows 10/11, NVIDIA GPU recommended. Install: download the ZIP, run `install.bat`, open **livetrad**
+Windows 10/11, NVIDIA GPU recommended. Install: download the ZIP, run `install.bat`, open **livetrade-cod**
 from the desktop. The app interface and the rest of this documentation are in Italian for now;
 issues and pull requests in English are welcome, and translating the interface is a good first
-contribution. The Python package and commands are named `livetrad` (`python -m livetrad`).
+contribution. The Python package and commands are named `livetrade-cod` (`python -m livetrade_cod`).
 
 ---
 
 ## 🇮🇹 Italiano
 
 Traduzione in tempo reale della chat vocale di gioco per squadre che parlano lingue diverse.
-Il programma si chiama `livetrad`: è il nome del pacchetto Python e dei comandi (`python -m livetrad`).
+Il programma si chiama `livetrade-cod`; il pacchetto Python e i comandi usano `livetrade_cod` (`python -m livetrade_cod`).
 
 Cattura la chat vocale da un dispositivo audio di Windows, taglia le frasi, riconosce la lingua,
 trascrive, traduce e mostra i sottotitoli sopra il gioco. A richiesta dice la traduzione in cuffia e
@@ -39,7 +39,7 @@ Usa solo le API audio di Windows (WASAPI).
 audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ traduttore ─► sottotitoli, voce, registro
 ```
 
-![Interfaccia di livetrad](docs/interfaccia.png)
+![Interfaccia di livetrade-cod](docs/interfaccia.png)
 
 ## Cosa fa
 
@@ -59,7 +59,7 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
   giusta anche col gergo e non costa tempo.
 - **Glossario** (`glossaries/warzone.toml`): termini suggeriti al riconoscitore, storpiature note
   corrette, termini che non vanno tradotti.
-- **Registro delle sessioni** (`registro/`) e **analisi** (`python -m livetrad analyze`): dice quali
+- **Registro delle sessioni** (`registro/`) e **analisi** (`python -m livetrade_cod analyze`): dice quali
   frasi si ripetono, quali vengono tradotte male o capite male, e prepara i candidati per il frasario.
 
 ## Tempi
@@ -97,7 +97,7 @@ Per l'opzione 2: `pip install -r requirements-parakeet.txt`, poi `--asr parakeet
 `backend = "parakeet"` in `[asr]`. Al primo avvio scarica il modello (alcune centinaia di MB). I tempi sono misurati senza
 gioco: con Warzone in esecuzione Whisper rallenta perché la GPU è contesa, Parakeet dipende da quanti
 core lascia liberi il gioco. Quale dei due renda meglio in partita va misurato sul proprio PC:
-il riepilogo a fine sessione e `python -m livetrad analyze` danno i numeri per confrontarli.
+il riepilogo a fine sessione e `python -m livetrade_cod analyze` danno i numeri per confrontarli.
 
 ## Installazione (Windows 10/11, GPU NVIDIA)
 
@@ -106,8 +106,8 @@ il riepilogo a fine sessione e `python -m livetrad analyze` danno i numeri per c
 2. Aggiorna il driver NVIDIA.
 3. Scarica il progetto (pulsante verde **Code › Download ZIP** su GitHub) ed estrailo.
 4. Doppio clic su `install.bat`. Se Python manca prova a installarlo con winget. Alla fine deve
-   comparire `GPU: ok` e sul desktop il collegamento **livetrad**.
-5. Apri **livetrad** dal desktop (o `livetrad.bat`): la configurazione guidata chiede le lingue,
+   comparire `GPU: ok` e sul desktop il collegamento **livetrade-cod**.
+5. Apri **livetrade-cod** dal desktop (o `livetrade-cod.bat`): la configurazione guidata chiede le lingue,
    propone la linea audio libera da dedicare alla chat vocale e dice cosa impostare in Warzone.
 6. Al primo avvio vengono scaricati i modelli da Hugging Face (circa 1,6 GB per Whisper, 80 MB per
    coppia di lingue, 340 MB per la voce).
@@ -119,11 +119,11 @@ Non c'è ancora un installatore unico (.exe): l'installazione passa da `install.
 ## Uso da terminale
 
 ```
-python -m livetrad devices                      elenco dei dispositivi audio
+python -m livetrade_cod devices                      elenco dei dispositivi audio
 run.bat --file samples\en_gaming.wav --languages en --target it --no-overlay     prova senza dispositivi
 run.bat --languages en,es,it --target it --show-latency                          sottotitoli
 run.bat --device 1 --languages en,es,it --target it --speak --passthrough        voce + originale in diretta
-python -m livetrad analyze                      analisi del registro
+python -m livetrade_cod analyze                      analisi del registro
 ```
 
 `--languages` sono le lingue attese nel party. Metti anche la tua (`it`) se qualcuno la parla: quelle
@@ -139,7 +139,7 @@ in schermo intero esclusivo l'overlay non si vede.
 ## Migliorare la traduzione giocando
 
 1. Gioca. Ogni sessione scrive `registro/AAAA-MM-GG_HHMMSS.jsonl` (solo testo, niente audio).
-2. `python -m livetrad analyze` scrive `registro/analisi.md` e `registro/candidati.toml`.
+2. `python -m livetrade_cod analyze` scrive `registro/analisi.md` e `registro/candidati.toml`.
 3. Correggi a mano le rese in `candidati.toml` e copia quelle buone in `frasari/warzone.toml`;
    aggiungi a `glossaries/warzone.toml` i termini storpiati.
 
@@ -169,6 +169,24 @@ niente a nessuno.
 *English: sharing is off unless you tick the opt-in box. If you do, only aggregated text (recognized
 phrase, translation, language, count, average confidence) is sent at the end of a session to the
 project's collection service. No audio, timestamps, device names or IP addresses are stored.*
+
+## Aggiornamenti
+
+All'apertura l'interfaccia controlla il repository del progetto.
+
+- **Traduzioni** (frasario e glossario): se sono cambiate vengono scaricate da sole. È così che le
+  correzioni nate dalle frasi raccolte arrivano a tutti senza reinstallare niente. Valgono dal
+  successivo avvio della traduzione.
+- **Programma**: se c'è una versione più recente compare un avviso con il pulsante **Aggiorna**. Il
+  programma non si aggiorna mai da solo. L'aggiornamento scarica i file dal repository, reinstalla le
+  dipendenze e riavvia l'interfaccia.
+- **Cosa non viene mai toccato**: registro, impostazioni, `config.toml` e `frasari/personale.toml`.
+
+Le tue frasi mettile in `frasari/personale.toml` (stesso formato del frasario): si sommano a quelle
+del progetto, a parità di frase vince la tua resa, e gli aggiornamenti non le sovrascrivono.
+
+Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py`, `pyproject.toml` e
+`version.json`; se cambiano frasario o glossario, cambiare anche `data_version` in `version.json`.
 
 ## Regolazioni principali (`config.toml`, copia di `config.example.toml`)
 
@@ -202,7 +220,7 @@ python -m pytest
 Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.py`, `phrasebook.py`,
 `asr_parakeet.py` (riconoscitore leggero), `translate.py`, `pipeline.py` (motore condiviso tra le due direzioni), `tts.py` e `speech.py` (voce),
 `overlay.py`, `registry.py` (registro e analisi), `share.py` (invio facoltativo), `gui.py` e
-`theme.py` (interfaccia), `cli.py`.
+`theme.py` (interfaccia), `update.py` (aggiornamenti), `cli.py`.
 
 ## Licenze
 
