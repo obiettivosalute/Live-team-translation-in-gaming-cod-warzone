@@ -5,6 +5,7 @@ import argparse
 import os
 import signal
 import sys
+import threading
 import time
 
 from . import __version__
@@ -18,6 +19,7 @@ def _parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("devices", help="Elenca i dispositivi audio catturabili")
     sub.add_parser("doctor", help="Controlla GPU, librerie e modelli")
+    sub.add_parser("gui", help="Apre l'interfaccia grafica")
     an = sub.add_parser("analyze", help="Analizza il registro delle sessioni: frasi ripetute, errori, tempi")
     an.add_argument("--config", help="File TOML di configurazione")
     an.add_argument("--dir", help="Cartella del registro (predefinita: registro)")
@@ -41,6 +43,9 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--translate-compute", help="Dove gira il traduttore: cpu (predefinito) oppure cuda")
     r.add_argument("--speculative-ms", type=int, help="Silenzio dopo cui parte il riconoscimento anticipato (0 = spento)")
     r.add_argument("--no-registry", action="store_true", help="Non salvare le frasi nel registro")
+    r.add_argument("--show-source", action="store_true", help="Nei sottotitoli mostra anche la frase originale")
+    r.add_argument("--stop-on-stdin", action="store_true",
+                   help="Si ferma quando riceve una riga (o la chiusura) sullo standard input: usato dall'interfaccia")
     r.add_argument("--no-overlay", action="store_true", help="Solo console")
     r.add_argument("--show-latency", action="store_true", help="Mostra i millisecondi nell'overlay")
     r.add_argument("--jsonl", help="Salva le frasi in un file JSONL")
@@ -53,6 +58,7 @@ def _parser() -> argparse.ArgumentParser:
                    help="Fa sentire anche la voce originale in diretta sull'uscita della voce")
     r.add_argument("--mic", help="Senso inverso: tuo microfono (indice o parte del nome)")
     r.add_argument("--mic-file", nargs="+", help="Prova del senso inverso con file audio al posto del microfono")
+    r.add_argument("--mic-language", help="Senso inverso: la lingua che parli tu (predefinita: it)")
     r.add_argument("--mic-target", help="Senso inverso: lingua in cui ti sentono i compagni (es. en)")
     r.add_argument("--mic-output", help="Senso inverso: uscita che fa da microfono virtuale (es. CABLE Input)")
     r.add_argument("--mic-wav", help="Prova: scrive la tua voce tradotta in un file WAV")
@@ -93,6 +99,8 @@ def _apply_args(cfg: Config, a: argparse.Namespace) -> Config:
         cfg.overlay.enabled = False
     if a.show_latency:
         cfg.overlay.show_latency = True
+    if a.show_source:
+        cfg.overlay.show_source = True
     sp = cfg.speech
     if a.speak or a.speak_wav:
         sp.enabled = True
@@ -106,6 +114,8 @@ def _apply_args(cfg: Config, a: argparse.Namespace) -> Config:
         sp.speed = a.speak_speed
     if a.mic is not None:
         sp.mic = a.mic
+    if a.mic_language:
+        sp.mic_language = a.mic_language.lower()
     if a.mic_target:
         sp.mic_target = a.mic_target.lower()
     if a.mic_output is not None:
@@ -321,16 +331,26 @@ def cmd_run(a: argparse.Namespace) -> int:
         print(f"Senso inverso: {mic_source.name} ({sp.mic_language}) -> {sp.mic_target} -> {mic_out.name}", flush=True)
     for p in pipelines:
         p.start()
+    stop_asked = threading.Event()
+    if a.stop_on_stdin:
+        def _wait_stdin() -> None:
+            try:
+                sys.stdin.readline()
+            finally:
+                stop_asked.set()
+
+        threading.Thread(target=_wait_stdin, daemon=True).start()
     print("In ascolto. Ctrl+C per uscire.", flush=True)
     try:
         if app is not None:
             signal.signal(signal.SIGINT, lambda *_: app.quit())
             tick = QtCore.QTimer()
-            tick.timeout.connect(lambda: app.quit() if all(p.done.is_set() for p in pipelines) else None)
+            tick.timeout.connect(
+                lambda: app.quit() if stop_asked.is_set() or all(p.done.is_set() for p in pipelines) else None)
             tick.start(200)  # lascia anche a Python il tempo di ricevere Ctrl+C
             app.exec()
         else:
-            while not all(p.done.is_set() for p in pipelines):
+            while not stop_asked.is_set() and not all(p.done.is_set() for p in pipelines):
                 time.sleep(0.2)
     except KeyboardInterrupt:
         pass
@@ -374,6 +394,10 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_devices()
     if a.cmd == "doctor":
         return cmd_doctor()
+    if a.cmd == "gui":
+        from .gui import main as gui_main
+
+        return gui_main()
     if a.cmd == "analyze":
         return cmd_analyze(a)
     return cmd_run(a)

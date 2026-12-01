@@ -82,13 +82,14 @@ class RepairConfig:
 @dataclass
 class OverlayConfig:
     enabled: bool = True
-    max_lines: int = 3
-    hold_s: float = 6.0
-    font_px: int = 26
-    width_pct: int = 60
-    bottom_pct: int = 22
+    max_lines: int = 2          # frasi visibili insieme
+    hold_s: float = 5.0
+    font_px: int = 22
+    width_pct: int = 45         # larghezza MASSIMA: il riquadro si stringe attorno al testo
+    bottom_pct: int = 14        # distanza dal bordo inferiore, in percentuale dello schermo
     screen: int = 0
-    show_source: bool = True
+    show_source: bool = False   # true: sopra la traduzione compare anche la frase originale, in piccolo
+    opacity: int = 140          # sfondo del riquadro, 0 (invisibile) - 255 (nero pieno)
     show_latency: bool = False
 
 
@@ -141,6 +142,7 @@ class Config:
     speech: SpeechConfig = field(default_factory=SpeechConfig)
     timings_csv: str = "timings.csv"
     session_log: str = ""       # un file JSONL che viene riscritto a ogni avvio (vecchio comportamento); vuoto = niente
+    share_url: str = ""         # indirizzo HTTPS a cui inviare le frasi a fine sessione, SOLO con consenso; vuoto = mai
     registry_dir: str = "registro"  # un file per sessione, mai sovrascritto: serve a `livetrad analyze`; vuoto = niente
 
 

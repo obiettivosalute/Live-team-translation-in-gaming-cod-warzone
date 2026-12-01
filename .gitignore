@@ -9,3 +9,4 @@ timings*.csv
 *.jsonl
 *.wav
 !samples/*.wav
+impostazioni.json

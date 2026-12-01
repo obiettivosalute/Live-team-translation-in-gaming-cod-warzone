@@ -27,6 +27,7 @@ def _source_html(sub: Subtitle) -> str:
 
 class OverlayWindow(QtWidgets.QWidget):
     subtitle = QtCore.Signal(object)
+    _PAD_H, _PAD_V = 12, 5
 
     def __init__(self, cfg: OverlayConfig) -> None:
         super().__init__()
@@ -42,10 +43,16 @@ class OverlayWindow(QtWidgets.QWidget):
         self.label.setTextFormat(QtCore.Qt.TextFormat.RichText)
         self.label.setWordWrap(True)
         self.label.setAlignment(QtCore.Qt.AlignmentFlag.AlignHCenter | QtCore.Qt.AlignmentFlag.AlignBottom)
+        font = QtGui.QFont("Segoe UI")
+        font.setPixelSize(cfg.font_px)
+        font.setWeight(QtGui.QFont.Weight.DemiBold)
+        self.label.setFont(font)
+        self._doc = QtGui.QTextDocument()   # serve solo a misurare quanto e' largo il testo
+        self._doc.setDefaultFont(font)
+        self._doc.setDocumentMargin(0)
         self.label.setStyleSheet(
-            f"QLabel {{ color: white; font-size: {cfg.font_px}px; font-weight: 600;"
-            " font-family: 'Segoe UI', 'DejaVu Sans', sans-serif;"
-            " background: rgba(0,0,0,150); border-radius: 10px; padding: 10px 16px; }")
+            f"QLabel {{ color: white; background: rgba(0,0,0,{max(0, min(255, cfg.opacity))});"
+            f" border-radius: 8px; padding: {self._PAD_V}px {self._PAD_H}px; }}")
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addStretch(1)
@@ -74,12 +81,11 @@ class OverlayWindow(QtWidgets.QWidget):
         screens = QtGui.QGuiApplication.screens()
         geo = screens[min(self.cfg.screen, len(screens) - 1)].geometry()
         w = geo.width() * self.cfg.width_pct // 100
-        h = geo.height() * 60 // 100
+        h = geo.height() * 35 // 100
         x = geo.x() + (geo.width() - w) // 2
         y = geo.y() + geo.height() - h - geo.height() * self.cfg.bottom_pct // 100
         self.setGeometry(x, y, w, h)
         self._width = w
-        self.label.setFixedWidth(w)
 
     def emit(self, sub: Subtitle) -> None:
         """Chiamabile da qualsiasi thread."""
@@ -91,13 +97,14 @@ class OverlayWindow(QtWidgets.QWidget):
         body = f'<span style="color:{"#ffffff" if sub.final else "#b8b8b8"}">{main}</span>'
         if not sub.final:
             body = f"<i>{body}</i>"
-        head = f'<span style="font-size:{small}px; color:#cfcfcf">[{sub.src_lang.upper()}]'
-        if sub.translated and self.cfg.show_source:
-            head += " " + _source_html(sub)
+        tag = f"[{sub.src_lang.upper()}]"
         if self.cfg.show_latency and sub.final:
-            head += f' · {sub.timings.get("total_ms", 0):.0f} ms'
-        head += "</span>"
-        line = f"{head}<br>{body}"
+            tag += f' {sub.timings.get("total_ms", 0):.0f} ms'
+        head = f'<span style="font-size:{small}px; color:#cfcfcf">{tag}'
+        if sub.translated and self.cfg.show_source:   # originale in piccolo su una riga sua
+            line = f'{head} {_source_html(sub)}</span><br>{body}'
+        else:                                         # una riga sola per frase
+            line = f"{head}</span> {body}"
         self._lines = [l for l in self._lines if l[0] != sub.uid]  # il finale sostituisce il parziale
         self._lines.append((sub.uid, time.monotonic() + self.cfg.hold_s, line, sub.final))
         self._lines = self._lines[-self.cfg.max_lines:]
@@ -114,7 +121,13 @@ class OverlayWindow(QtWidgets.QWidget):
         if not self._lines:
             self.label.hide()
             return
-        self.label.setText('<div style="line-height:120%">' + "<br>".join(l[2] for l in self._lines) + "</div>")
+        text = '<div style="line-height:115%">' + "<br>".join(l[2] for l in self._lines) + "</div>"
+        # Il riquadro si stringe attorno al testo: largo quanto la riga piu' lunga, fino al massimo.
+        self._doc.setHtml(text)
+        self._doc.setTextWidth(self._width - 2 * self._PAD_H)
+        width = min(self._width, int(self._doc.idealWidth()) + 2 * self._PAD_H + 4)
+        self.label.setText(text)
+        self.label.setFixedWidth(width)
         # con il ritorno a capo adjustSize() sbaglia l'altezza e taglia il testo: la si calcola per la larghezza
-        self.label.setFixedHeight(self.label.heightForWidth(self._width))
+        self.label.setFixedHeight(self.label.heightForWidth(width))
         self.label.show()

@@ -27,7 +27,9 @@ uno) va lasciata fuori, ci pensa il traduttore. `python -m pytest` lo controlla.
 
 ## Condividere ciò che il programma ha raccolto
 
-Il programma **non invia niente** a nessuno. Il registro resta sul tuo PC.
+Il registro resta sul tuo PC. Il programma invia qualcosa solo se chi lo distribuisce ha impostato un
+indirizzo di raccolta (`share_url`) **e** tu hai messo la spunta nell'interfaccia: in quel caso parte, a
+fine sessione, lo stesso testo aggregato descritto qui sotto.
 
 Se vuoi aiutare a migliorare il frasario:
 

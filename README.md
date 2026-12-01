@@ -17,7 +17,15 @@ Usa solo le API audio di Windows (WASAPI).
 audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ traduttore ─► sottotitoli, voce, registro
 ```
 
+![Interfaccia di livetrad](docs/interfaccia.png)
+
 ## Cosa fa
+
+- **Interfaccia grafica** con configurazione guidata al primo avvio: lingue, linea audio da usare,
+  opzioni, registro delle frasi tradotte. Niente terminale.
+- **Qualsiasi lingua come lingua tua**: tutto viene tradotto verso quella, chi la parla già passa
+  com'è. La voce sintetica esiste per italiano, inglese, spagnolo, francese e portoghese; per le
+  altre lingue restano i sottotitoli.
 
 - **Sottotitoli tradotti** in un overlay trasparente sopra il gioco (finestra senza bordi).
 - **Voce tradotta in cuffia** (`--speak`) e **voce originale in diretta** (`--passthrough`): chi parla
@@ -71,15 +79,22 @@ il riepilogo a fine sessione e `python -m livetrad analyze` danno i numeri per c
 
 ## Installazione (Windows 10/11, GPU NVIDIA)
 
-1. Installa [Python 3.11 o più recente](https://www.python.org/downloads/windows/) spuntando "Add python.exe to PATH".
+1. Installa [Python 3.11 o più recente](https://www.python.org/downloads/windows/) spuntando "Add python.exe to PATH"
+   (oppure lascia che ci provi `install.bat`).
 2. Aggiorna il driver NVIDIA.
-3. Doppio clic su `install.bat`. Alla fine deve comparire `GPU: ok`.
-4. Al primo avvio vengono scaricati i modelli da Hugging Face (circa 1,6 GB per Whisper, 80 MB per
+3. Scarica il progetto (pulsante verde **Code › Download ZIP** su GitHub) ed estrailo.
+4. Doppio clic su `install.bat`. Se Python manca prova a installarlo con winget. Alla fine deve
+   comparire `GPU: ok` e sul desktop il collegamento **livetrad**.
+5. Apri **livetrad** dal desktop (o `livetrad.bat`): la configurazione guidata chiede le lingue,
+   propone la linea audio libera da dedicare alla chat vocale e dice cosa impostare in Warzone.
+6. Al primo avvio vengono scaricati i modelli da Hugging Face (circa 1,6 GB per Whisper, 80 MB per
    coppia di lingue, 340 MB per la voce).
 
 Senza GPU: `--compute cpu --model small` (non regge il tempo reale su frasi lunghe).
 
-## Uso
+Non c'è ancora un installatore unico (.exe): l'installazione passa da `install.bat`.
+
+## Uso da terminale
 
 ```
 python -m livetrad devices                      elenco dei dispositivi audio
@@ -108,6 +123,11 @@ in schermo intero esclusivo l'overlay non si vede.
 
 Non è addestramento di un modello: frasario e glossario crescono con ciò che in partita si dice
 davvero. Per condividere ciò che hai raccolto vedi [CONTRIBUTING.md](CONTRIBUTING.md).
+
+L'interfaccia ha anche una spunta «invia automaticamente a fine sessione» (scheda Condivisione, e
+nella configurazione guidata). È spenta e non selezionabile finché in `config.toml` non c'è un
+indirizzo di raccolta (`share_url = "https://..."`): senza, il programma non invia niente a nessuno.
+Parte solo testo aggregato, mai audio; la stessa scheda mostra in anteprima cosa partirebbe.
 
 ## Regolazioni principali (`config.toml`, copia di `config.example.toml`)
 
@@ -140,7 +160,8 @@ python -m pytest
 
 Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.py`, `phrasebook.py`,
 `asr_parakeet.py` (riconoscitore leggero), `translate.py`, `pipeline.py` (motore condiviso tra le due direzioni), `tts.py` e `speech.py` (voce),
-`overlay.py`, `registry.py` (registro e analisi), `cli.py`.
+`overlay.py`, `registry.py` (registro e analisi), `share.py` (invio facoltativo), `gui.py` e
+`theme.py` (interfaccia), `cli.py`.
 
 ## Licenze
 

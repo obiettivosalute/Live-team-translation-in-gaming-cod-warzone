@@ -254,3 +254,62 @@ def test_parakeet_words_and_language_choice():
     assert r._language_of("they are pushing from the stadium") == "en"
     r.languages = ["it"]
     assert r._language_of("whatever") == "it" and r._lid is None
+
+
+def test_rank_voice_lines_prefers_virtual_cable_and_skips_default():
+    from livetrad.audio import rank_voice_lines
+
+    names = ["Cuffie (USB)", "MAG271 (NVIDIA High Definition Audio)", "Audio digitale (S/PDIF) (HD Audio)",
+             "CABLE Input (VB-Audio Virtual Cable)", "Altoparlanti (Realtek)"]
+    ranked = [n for n, _ in rank_voice_lines(names, "Cuffie (USB)")]
+    assert ranked == ["CABLE Input (VB-Audio Virtual Cable)", "Audio digitale (S/PDIF) (HD Audio)",
+                      "Altoparlanti (Realtek)", "MAG271 (NVIDIA High Definition Audio)"]
+    assert rank_voice_lines(["Cuffie (USB)"], "Cuffie (USB)") == []
+
+
+def test_gui_builds_command_line_from_choices(tmp_path):
+    import pytest
+    pytest.importorskip("PySide6")
+    from livetrad.gui import DEFAULTS, build_args, load_settings, save_settings
+
+    s = dict(DEFAULTS, capture="S/PDIF", languages=["en", "it", "en"])
+    args = build_args(s)
+    assert args[:4] == ["-m", "livetrad", "run", "--stop-on-stdin"]
+    assert args[args.index("--languages") + 1] == "en,it" and args[args.index("--device") + 1] == "S/PDIF"
+    assert "--speak" in args and "--passthrough" in args and "--mic" not in args and "--no-overlay" not in args
+
+    s = dict(DEFAULTS, mode="generale", capture="S/PDIF", overlay=False, speak=False, mic_on=True, asr="parakeet")
+    args = build_args(s, "config.toml")
+    assert "--device" not in args and "--passthrough" not in args and "--speak" not in args and "--no-overlay" in args
+    assert args[args.index("--mic") + 1] == "predefinito" and args[args.index("--asr") + 1] == "parakeet"
+    assert args[args.index("--mic-language") + 1] == "it"
+
+    en_args = build_args(dict(DEFAULTS, target="en", languages=["it", "es", "en"], mic_on=True, mic_target="es"))
+    assert en_args[en_args.index("--target") + 1] == "en" and en_args[en_args.index("--mic-language") + 1] == "en" and "--speak" in en_args
+    assert "--speak" not in build_args(dict(DEFAULTS, target="de"))          # nessuna voce tedesca
+    assert "--mic" not in build_args(dict(DEFAULTS, mic_on=True, mic_target="it"))   # stessa lingua: niente da tradurre
+    assert args[args.index("--config") + 1] == "config.toml"
+
+    p = tmp_path / "s.json"
+    save_settings(dict(DEFAULTS, share=True, target="en"), str(p))
+    assert load_settings(str(p))["target"] == "en" and load_settings(str(tmp_path / "manca.json")) == DEFAULTS
+
+
+def test_share_payload_is_text_only_and_needs_https(tmp_path):
+    import pytest
+    from livetrad.share import build_payload, send
+
+    f = tmp_path / "s.jsonl"
+    f.write_text("\n".join(json.dumps(x) for x in [
+        {"meta": {"target": "it", "languages": ["en", "it"], "started": "2026-12-01T10:00:00"}},
+        {"t": "10:00:01", "dir": "ascolto", "uid": 1, "lang": "en", "source": "Res me", "text": "Rianimami",
+         "translated": True, "via": "frasario", "timings": {"total_ms": 400}, "words": [["Res", 0.8, "ok"], ["me", 0.6, "ok"]]},
+        {"t": "10:00:09", "dir": "ascolto", "uid": 2, "lang": "en", "source": "Res me", "text": "Rianimami",
+         "translated": True, "via": "frasario", "timings": {}, "words": []},
+    ]), encoding="utf-8")
+    payload = build_payload(str(f))
+    assert payload["target"] == "it" and payload["phrases"] == [
+        {"dir": "ascolto", "lang": "en", "source": "Res me", "text": "Rianimami", "via": "frasario", "count": 2, "conf": 0.85}]
+    assert "10:00" not in json.dumps(payload) and "timings" not in json.dumps(payload)
+    with pytest.raises(ValueError):
+        send(str(f), "http://esempio.invalid/raccolta")

@@ -46,13 +46,14 @@ min_confidence = 0.0    # es. 0.6: mostra e pronuncia solo le frasi che il ricon
 
 [overlay]
 enabled = true
-max_lines = 3
-hold_s = 6.0
-font_px = 26
-width_pct = 60
-bottom_pct = 22        # distanza dal bordo inferiore, in percentuale dello schermo
+max_lines = 2
+hold_s = 5.0
+font_px = 22
+width_pct = 45         # larghezza massima: il riquadro si stringe attorno al testo
+bottom_pct = 14        # distanza dal bordo inferiore, in percentuale dello schermo
 screen = 0
-show_source = true
+show_source = false    # true: mostra anche la frase originale, in piccolo
+opacity = 140          # sfondo del riquadro, 0-255
 show_latency = false
 
 [speech]

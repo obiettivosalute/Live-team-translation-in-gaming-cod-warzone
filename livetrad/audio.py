@@ -34,6 +34,29 @@ def list_devices() -> list[dict]:
     return out
 
 
+def rank_voice_lines(names: list[str], default_name: str) -> list[tuple[str, str]]:
+    """Uscite adatte a ricevere SOLO la chat vocale del gioco, dalla migliore: (nome, motivo).
+
+    Serve un'uscita che non stai ascoltando: quella predefinita (le cuffie) e' esclusa. Windows non dice
+    se un'uscita e' "libera": si va per tipo. Un cavo virtuale e' fatto apposta; un'uscita digitale
+    senza niente collegato funziona altrettanto; le altre possono avere casse o schermi attaccati.
+    """
+    ranked: list[tuple[int, str, str]] = []
+    for name in names:
+        if name == default_name:
+            continue
+        low = name.lower()
+        if "cable input" in low or "vb-audio" in low or "voicemeeter" in low:
+            ranked.append((0, name, "cavo virtuale: fatto apposta"))
+        elif any(k in low for k in ("s/pdif", "spdif", "digital", "optical", "ottic")):
+            ranked.append((1, name, "uscita digitale: va bene se non c'è niente collegato"))
+        elif any(k in low for k in ("hdmi", "displayport", "nvidia", "monitor")):
+            ranked.append((3, name, "uscita di uno schermo: va bene solo se lo schermo non ha casse accese"))
+        else:
+            ranked.append((2, name, "altra uscita: va bene solo se non ci ascolti niente"))
+    return [(name, why) for _, name, why in sorted(ranked, key=lambda r: r[0])]
+
+
 def _pick_device(spec: str):
     import soundcard as sc
 
