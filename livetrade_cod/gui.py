@@ -540,11 +540,13 @@ class MainWindow(QtWidgets.QMainWindow):
         for line in bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace").splitlines():
             if "Fetching" in line or "HF_TOKEN" in line or "symlinks" in line or "warnings.warn" in line:
                 continue
-            if line.startswith("Registro della sessione: "):
-                self._session_file = line.split(": ", 1)[1].strip()
+            if line.startswith("@@"):   # righe di servizio del motore, uguali in ogni lingua: non si mostrano
+                if line.startswith("@@registry "):
+                    self._session_file = line.split(" ", 1)[1].strip()
+                elif line.startswith("@@listening"):
+                    self._set_status("IN ASCOLTO", "live")
+                continue
             self.vu.kick(1.0 if line.startswith("[") else 0.35)   # la lancetta salta a ogni frase
-            if line.startswith("In ascolto"):
-                self._set_status("IN ASCOLTO", "live")
             self._log(line)
 
     def _finished(self) -> None:

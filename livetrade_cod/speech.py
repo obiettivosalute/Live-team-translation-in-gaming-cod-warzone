@@ -26,6 +26,7 @@ import numpy as np
 
 from .config import SpeechConfig
 from .events import Subtitle
+from .i18n import t as tr
 from .tts import Synthesizer, clean_text, split_text
 
 VOICE_STAGES = ["wait_ms", "tts_first_ms", "play_wait_ms", "voice_total_ms", "tts_all_ms", "speech_s"]
@@ -55,7 +56,7 @@ def pick_output(spec: str):
         return speakers[int(spec)]
     matches = [s for s in speakers if spec.lower() in s.name.lower()]
     if not matches:
-        raise SystemExit(f"Nessuna uscita audio contiene '{spec}'. Usa: python -m livetrade_cod devices")
+        raise SystemExit(tr("Nessuna uscita audio contiene '{spec}'.", spec=spec))
     return matches[0]
 
 
@@ -273,25 +274,27 @@ class SpeechSink:
 
     def summary(self) -> str:
         spoken = [r for r in self.rows if not r["skipped"]]
-        head = f"Voce ({self.label}, {self.synth.device}) -> {self.output.name}: {len(spoken)} frasi dette"
+        head = tr("Voce ({label}, {dev}) -> {out}: {n} frasi dette", label=tr(self.label), dev=self.synth.device,
+                  out=self.output.name, n=len(spoken))
         if self.skipped_old:
-            head += f", {self.skipped_old} saltate perche' in ritardo di oltre {self.cfg.max_age_s:g} s"
+            head += tr(", {n} saltate perché in ritardo di oltre {s} s", n=self.skipped_old, s=f"{self.cfg.max_age_s:g}")
         if self.skipped_unsure:
-            head += f", {self.skipped_unsure} non dette perche' riconosciute con confidenza sotto {self.cfg.min_confidence:g}"
+            head += tr(", {n} non dette perché riconosciute con confidenza sotto {c}", n=self.skipped_unsure,
+                       c=f"{self.cfg.min_confidence:g}")
         if self.skipped_lang:
-            head += f", {self.skipped_lang} senza voce per la lingua '{self.lang}'"
+            head += tr(", {n} senza voce per la lingua '{lang}'", n=self.skipped_lang, lang=self.lang)
         if not spoken:
             return head
-        lines = [head, f"{'stadio':<16}{'mediana':>10}{'p90':>10}{'max':>10}"]
+        lines = [head, f"{tr('stadio'):<16}{tr('mediana'):>10}{'p90':>10}{'max':>10}"]
         for stage in VOICE_STAGES:
             vals = sorted(r[stage] for r in spoken if stage in r)
             if not vals:
                 continue
             p90 = vals[min(len(vals) - 1, int(round(0.9 * (len(vals) - 1))))]
             lines.append(f"{stage:<16}{statistics.median(vals):>10.1f}{p90:>10.1f}{vals[-1]:>10.1f}")
-        lines.append("voice_total_ms = dalla fine del parlato al primo audio consegnato al dispositivo.")
-        lines.append("tts_first_ms = sintesi del primo pezzo; wait_ms = attesa della sintesi dietro la frase precedente;")
-        lines.append("play_wait_ms = attesa che la voce precedente finisca di suonare.")
+        lines.append(tr("voice_total_ms = dalla fine del parlato al primo audio consegnato al dispositivo."))
+        lines.append(tr("tts_first_ms = sintesi del primo pezzo; wait_ms = attesa della sintesi dietro la frase precedente;"))
+        lines.append(tr("play_wait_ms = attesa che la voce precedente finisca di suonare."))
         return "\n".join(lines)
 
 
@@ -306,7 +309,7 @@ class GatedSource:
     def __init__(self, source, sink: SpeechSink) -> None:
         self.source = source
         self.sink = sink
-        self.name = f"{source.name}, muta mentre parla la voce sintetica"
+        self.name = tr("{name}, muta mentre parla la voce sintetica", name=source.name)
 
     def chunks(self) -> Iterator[tuple[np.ndarray, float]]:
         for chunk, t in self.source.chunks():
@@ -340,7 +343,7 @@ class PassthroughSource:
         self._ended_uid = 0
         self.dropped = 0
         self.error: BaseException | None = None
-        self.name = f"{source.name}, originale in diretta su {output.name}"
+        self.name = tr("{name}, originale in diretta su {out}", name=source.name, out=output.name)
         self._q: queue.Queue = queue.Queue(maxsize=max_queue)
         self._thread = threading.Thread(target=self._play_loop, daemon=True)
         self._thread.start()

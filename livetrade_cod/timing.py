@@ -5,6 +5,8 @@ import csv
 import statistics
 import threading
 
+from .i18n import t as tr
+
 STAGES = ["audio_s", "vad_wait_ms", "queue_ms", "asr_ms", "repair_ms", "mt_ms", "total_ms"]
 
 
@@ -28,15 +30,15 @@ class TimingLog:
 
     def summary(self) -> str:
         if not self.rows:
-            return "Nessuna frase riconosciuta."
-        lines = [f"Frasi: {len(self.rows)}", f"{'stadio':<14}{'mediana':>10}{'p90':>10}{'max':>10}"]
+            return tr("Nessuna frase riconosciuta.")
+        lines = [tr("Frasi: {n}", n=len(self.rows)), f"{tr('stadio'):<14}{tr('mediana'):>10}{'p90':>10}{'max':>10}"]
         for stage in STAGES:
             vals = sorted(r[stage] for r in self.rows if stage in r)
             if not vals:
                 continue
             p90 = vals[min(len(vals) - 1, int(round(0.9 * (len(vals) - 1))))]
             lines.append(f"{stage:<14}{statistics.median(vals):>10.1f}{p90:>10.1f}{vals[-1]:>10.1f}")
-        lines.append("total_ms = dalla fine del parlato al sottotitolo pronto (include vad_wait_ms).")
+        lines.append(tr("total_ms = dalla fine del parlato al sottotitolo pronto (include vad_wait_ms)."))
         return "\n".join(lines)
 
     def close(self) -> None:

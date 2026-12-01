@@ -9,7 +9,9 @@ import threading
 import time
 
 from . import __version__
+from . import i18n
 from .config import Config, load_config
+from .i18n import t as tr
 from .runtime import add_nvidia_dll_dirs
 
 
@@ -208,6 +210,10 @@ def cmd_analyze(a: argparse.Namespace) -> int:
 
 def cmd_run(a: argparse.Namespace) -> int:
     cfg = _apply_args(load_config(a.config), a)
+    i18n.set_language(cfg.translate.target)   # i messaggi escono nella lingua dell'utente
+    for stream in (sys.stdout, sys.stderr):   # un terminale che non sa scrivere una lettera non deve fermare tutto
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     add_nvidia_dll_dirs()
     from .audio import DeviceSource, FileSource
     from .pipeline import Engine, Pipeline
@@ -215,22 +221,24 @@ def cmd_run(a: argparse.Namespace) -> int:
     from .timing import TimingLog
 
     name = cfg.asr.parakeet_model if cfg.asr.backend == "parakeet" else cfg.asr.model
-    print(f"Carico i modelli ({name}; lingue {cfg.asr.languages} -> {cfg.translate.target})...", flush=True)
+    print(tr("Carico i modelli ({name}; lingue {langs} -> {target})...", name=name, langs=", ".join(cfg.asr.languages),
+             target=cfg.translate.target), flush=True)
     t0 = time.perf_counter()
     engine = Engine(cfg)
     engine.warmup()
-    print(f"Modelli pronti in {time.perf_counter() - t0:.1f} s: riconoscimento su {engine.recognizer.device} "
-          f"({engine.recognizer.compute_type}), traduttore su {engine.translator.device}, "
-          f"frasario {len(engine.phrasebook)} frasi.", flush=True)
+    print(tr("Modelli pronti in {s} s: riconoscimento su {dev} ({ct}), traduttore su {mt}, frasario {n} frasi.",
+             s=f"{time.perf_counter() - t0:.1f}", dev=engine.recognizer.device, ct=engine.recognizer.compute_type,
+             mt=engine.translator.device, n=len(engine.phrasebook)), flush=True)
     for src in cfg.asr.languages:
         if not engine.translator.can_translate(src, cfg.translate.target):
-            print(f"ATTENZIONE: nessun modello per {src}->{cfg.translate.target}: quella lingua resta non tradotta.")
+            print(tr("ATTENZIONE: nessun modello per {src}->{target}: quella lingua resta non tradotta.",
+                     src=src, target=cfg.translate.target))
 
     source = None
     if not a.mic_only:
         source = FileSource(a.file, realtime=not a.fast, block_ms=cfg.audio.block_ms) if a.file \
             else DeviceSource(cfg.audio.device, cfg.audio.block_ms)
-        print(f"Sorgente audio: {source.name}", flush=True)
+        print(tr("Sorgente audio: {name}", name=source.name), flush=True)
     timing = TimingLog(cfg.timings_csv or None)
     sinks = [ConsoleSink(show_partials=not cfg.overlay.enabled and cfg.vad.partial_interval_ms > 0)]
     if a.jsonl or cfg.session_log:
@@ -244,7 +252,9 @@ def cmd_run(a: argparse.Namespace) -> int:
             "backend": cfg.translate.backend, "end_silence_ms": cfg.vad.end_silence_ms,
             "speculative_ms": cfg.vad.speculative_ms})
         sinks.append(registry)
-        print(f"Registro della sessione: {registry.path}", flush=True)
+        print(tr("Registro della sessione: {path}", path=registry.path), flush=True)
+        if a.stop_on_stdin:   # riga di servizio per l'interfaccia, uguale in ogni lingua
+            print(f"@@registry {registry.path}", flush=True)
 
     sp = cfg.speech
     mic_on = bool(sp.mic or a.mic_file)
@@ -260,22 +270,23 @@ def cmd_run(a: argparse.Namespace) -> int:
         t0 = time.perf_counter()
         synth = Synthesizer(sp)
         synth.warmup([cfg.translate.target, sp.mic_target] if mic_on else [cfg.translate.target])
-        print(f"Voce sintetica pronta in {time.perf_counter() - t0:.1f} s su {synth.device}.", flush=True)
+        print(tr("Voce sintetica pronta in {s} s su {dev}.", s=f"{time.perf_counter() - t0:.1f}", dev=synth.device), flush=True)
     if sp.enabled and listen_on:
         if not synth.can_speak(cfg.translate.target):
-            raise SystemExit(f"Kokoro non ha una voce per '{cfg.translate.target}'. Voci: {sorted(sp.voices)}")
+            raise SystemExit(tr("Kokoro non ha una voce per '{lang}'. Voci: {voices}", lang=cfg.translate.target,
+                                voices=", ".join(sorted(sp.voices))))
         out = WavOutput(a.speak_wav) if a.speak_wav else DeviceOutput(sp.device)
         voice = SpeechSink(synth, out, sp, cfg.translate.target, sp.csv or None, label="ascolto")
         speech_sinks.append(voice)
         sinks.append(voice)
-        print(f"Voce tradotta su: {out.name}", flush=True)
+        print(tr("Voce tradotta su: {name}", name=out.name), flush=True)
         dev = getattr(source, "device", None)
         if not a.speak_wav and dev is not None and getattr(dev, "isloopback", False) and dev.name == out.name:
             # stessa uscita catturata e usata per la voce: senza questo il programma risente se stesso
             source = GatedSource(source, voice)
-            print("ATTENZIONE: la voce suona sulla stessa uscita che viene catturata. La cattura viene"
-                  " azzerata mentre la voce parla: cio' che i compagni dicono in quel momento va perso."
-                  " Meglio la chat vocale su un dispositivo separato.", flush=True)
+            print(tr("ATTENZIONE: la voce suona sulla stessa uscita che viene catturata. La cattura viene azzerata "
+                     "mentre la voce parla: ciò che i compagni dicono in quel momento va perso. Meglio la chat vocale "
+                     "su un dispositivo separato."), flush=True)
 
     passthrough = None
     if sp.passthrough and listen_on and not a.file:
@@ -285,18 +296,19 @@ def cmd_run(a: argparse.Namespace) -> int:
         dev = getattr(source, "device", None)
         pt_out = DeviceOutput(sp.device)
         if dev is not None and getattr(dev, "isloopback", False) and dev.name == pt_out.name:
-            print("ATTENZIONE: --passthrough ignorato: l'uscita catturata e' la stessa su cui suonerebbe"
-                  " (la voce originale la senti gia').", flush=True)
+            print(tr("ATTENZIONE: --passthrough ignorato: l'uscita catturata è la stessa su cui suonerebbe "
+                     "(la voce originale la senti già)."), flush=True)
         else:
             voice_sink = speech_sinks[0] if speech_sinks else None
             passthrough = source = PassthroughSource(source, pt_out, SAMPLE_RATE, sp.passthrough_volume,
                                                      sp.passthrough_duck, voice_sink, foreign=sp.passthrough_foreign)
-            print(f"Voce originale in diretta su: {pt_out.name}", flush=True)
+            print(tr("Voce originale in diretta su: {name}", name=pt_out.name), flush=True)
     by_language = (passthrough is not None and bool(speech_sinks) and cfg.vad.lang_probe_ms > 0
                    and len(cfg.asr.languages) > 1 and cfg.translate.target in cfg.asr.languages)
     if by_language:
-        print(f"Voce originale: piena per '{cfg.translate.target}', abbassata a {sp.passthrough_foreign:g} quando"
-              f" la frase e' in un'altra lingua (riconosciuta dopo circa {cfg.vad.lang_probe_ms} ms di parlato).", flush=True)
+        print(tr("Voce originale: piena per '{lang}', abbassata a {gain} quando la frase è in un'altra lingua "
+                 "(riconosciuta dopo circa {ms} ms di parlato).", lang=cfg.translate.target,
+                 gain=f"{sp.passthrough_foreign:g}", ms=cfg.vad.lang_probe_ms), flush=True)
 
     app = None
     if cfg.overlay.enabled and listen_on:
@@ -318,9 +330,10 @@ def cmd_run(a: argparse.Namespace) -> int:
     if mic_on:
         # Senso inverso: stessa GPU e stessi modelli, lingua d'ingresso fissa, uscita su microfono virtuale
         if not engine.translator.can_translate(sp.mic_language, sp.mic_target):
-            raise SystemExit(f"Nessun modello di traduzione {sp.mic_language}->{sp.mic_target}.")
+            raise SystemExit(tr("Nessun modello di traduzione {src}->{target}.", src=sp.mic_language, target=sp.mic_target))
         if not synth.can_speak(sp.mic_target):
-            raise SystemExit(f"Kokoro non ha una voce per '{sp.mic_target}' (il tedesco manca). Voci: {sorted(sp.voices)}")
+            raise SystemExit(tr("Kokoro non ha una voce per '{lang}'. Voci: {voices}", lang=sp.mic_target,
+                                voices=", ".join(sorted(sp.voices))))
         engine.translator.preload([sp.mic_language], sp.mic_target)
         mic_source = FileSource(a.mic_file, realtime=not a.fast, block_ms=cfg.audio.block_ms) if a.mic_file \
             else DeviceSource(sp.mic, cfg.audio.block_ms)
@@ -332,7 +345,8 @@ def cmd_run(a: argparse.Namespace) -> int:
                                 [ConsoleSink(), mic_voice] + ([registry.for_direction("microfono")] if registry else []),
                                 mic_timing, target=sp.mic_target)
         pipelines.append(mic_pipeline)
-        print(f"Senso inverso: {mic_source.name} ({sp.mic_language}) -> {sp.mic_target} -> {mic_out.name}", flush=True)
+        print(tr("Senso inverso: {mic} ({src}) -> {target} -> {out}", mic=mic_source.name, src=sp.mic_language,
+                 target=sp.mic_target, out=mic_out.name), flush=True)
     for p in pipelines:
         p.start()
     stop_asked = threading.Event()
@@ -344,7 +358,9 @@ def cmd_run(a: argparse.Namespace) -> int:
                 stop_asked.set()
 
         threading.Thread(target=_wait_stdin, daemon=True).start()
-    print("In ascolto. Ctrl+C per uscire.", flush=True)
+    print(tr("In ascolto. Ctrl+C per uscire."), flush=True)
+    if a.stop_on_stdin:
+        print("@@listening", flush=True)
     try:
         if app is not None:
             signal.signal(signal.SIGINT, lambda *_: app.quit())
@@ -371,24 +387,25 @@ def cmd_run(a: argparse.Namespace) -> int:
         print("\n" + voice.summary())
     pb = engine.phrasebook
     if pb.hits or pb.misses:
-        print(f"\nFrasario: {pb.hits} ricerche su {pb.hits + pb.misses} risolte senza traduttore (contano anche i tentativi anticipati).")
+        print("\n" + tr("Frasario: {hits} ricerche su {total} risolte senza traduttore (contano anche i tentativi anticipati).",
+                        hits=pb.hits, total=pb.hits + pb.misses))
     used, wasted = sum(p.spec_used for p in pipelines), sum(p.spec_wasted for p in pipelines)
     if used or wasted:
-        print(f"Riconoscimento anticipato: {used} frasi pronte in anticipo, {wasted} tentativi buttati"
-              " (qualcuno ha ripreso a parlare).")
+        print(tr("Riconoscimento anticipato: {used} frasi pronte in anticipo, {wasted} tentativi buttati "
+                 "(qualcuno ha ripreso a parlare).", used=used, wasted=wasted))
     if synth is not None and synth.cache_hits:
-        print(f"Voce: {synth.cache_hits} pezzi presi dalla memoria invece di essere sintetizzati.")
+        print(tr("Voce: {n} pezzi presi dalla memoria invece di essere sintetizzati.", n=synth.cache_hits))
     if passthrough is not None:
-        print(f"Voce originale in diretta: {passthrough.dropped} blocchi scartati"
-              + (f", ERRORE {passthrough.error!r}" if passthrough.error else ""))
+        print(tr("Voce originale in diretta: {n} blocchi scartati", n=passthrough.dropped)
+              + (" — " + tr("ERRORE: {error}", error=repr(passthrough.error)) if passthrough.error else ""))
     if a.file and a.fast:
-        print("Nota: con --fast contano solo asr_ms, repair_ms e mt_ms; attese e totale non sono realistici.")
+        print(tr("Nota: con --fast contano solo asr_ms, repair_ms e mt_ms; attese e totale non sono realistici."))
     if cfg.timings_csv:
-        print(f"Tempi per frase salvati in {os.path.abspath(cfg.timings_csv)}")
+        print(tr("Tempi per frase salvati in {path}", path=os.path.abspath(cfg.timings_csv)))
     timing.close()
     errors = [p.error for p in pipelines if p.error] + [v.error for v in speech_sinks if v.error]
     for err in errors:
-        print(f"ERRORE: {err!r}")
+        print(tr("ERRORE: {error}", error=repr(err)))
     return 1 if errors else 0
 
 

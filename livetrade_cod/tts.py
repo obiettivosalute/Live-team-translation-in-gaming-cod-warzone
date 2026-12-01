@@ -14,6 +14,7 @@ import re
 import numpy as np
 
 from .config import SpeechConfig
+from .i18n import t as tr
 
 # lingua (codice a due lettere) -> codice eSpeak usato per trasformare il testo in fonemi
 ESPEAK_LANG = {"it": "it", "en": "en-us", "es": "es", "fr": "fr-fr", "pt": "pt-br"}
@@ -65,7 +66,7 @@ class Synthesizer:
         available = rt.get_available_providers()
         want_gpu = cfg.compute in ("cuda", "auto") and "CUDAExecutionProvider" in available
         if cfg.compute == "cuda" and not want_gpu:
-            print("ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non e' installato: uso la CPU.")
+            print(tr("ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non è installato: uso la CPU."))
         providers = (["CUDAExecutionProvider"] if want_gpu else []) + ["CPUExecutionProvider"]
         opts = rt.SessionOptions()
         opts.add_session_config_entry("session.intra_op.allow_spinning", "0")  # a riposo non occupa i core

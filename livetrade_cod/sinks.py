@@ -5,6 +5,7 @@ import json
 import sys
 
 from .events import Subtitle
+from .i18n import t as tr
 
 
 def format_words(sub: Subtitle) -> str:
@@ -31,9 +32,10 @@ class ConsoleSink:
         line = f"[{tag}] {format_words(sub)}"
         if sub.translated:
             line += f"\n   => {sub.text}"
-        line += (f"\n      audio {t['audio_s']:.1f}s | attesa VAD {t['vad_wait_ms']:.0f} | coda {t['queue_ms']:.0f}"
-                 f" | ASR {t['asr_ms']:.0f} | glossario {t['repair_ms']:.1f} | MT {t['mt_ms']:.0f}"
-                 f" | totale {t['total_ms']:.0f} ms")
+        line += "\n" + tr("      audio {a}s | attesa VAD {v} | coda {q} | ASR {asr} | glossario {g} | MT {mt} | totale {tot} ms",
+                          a=f"{t['audio_s']:.1f}", v=f"{t['vad_wait_ms']:.0f}", q=f"{t['queue_ms']:.0f}",
+                          asr=f"{t['asr_ms']:.0f}", g=f"{t['repair_ms']:.1f}", mt=f"{t['mt_ms']:.0f}",
+                          tot=f"{t['total_ms']:.0f}")
         print(line, flush=True)
         sys.stdout.flush()
 

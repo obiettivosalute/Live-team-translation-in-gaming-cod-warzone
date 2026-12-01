@@ -12,6 +12,7 @@ from typing import Iterator, Protocol
 import numpy as np
 
 from .config import SAMPLE_RATE
+from .i18n import t as tr
 
 
 class AudioSource(Protocol):
@@ -70,7 +71,7 @@ def _pick_device(spec: str):
         return mics[int(spec)]
     matches = [m for m in mics if spec.lower() in m.name.lower()]
     if not matches:
-        raise SystemExit(f"Nessun dispositivo audio contiene '{spec}'. Usa: python -m livetrade_cod devices")
+        raise SystemExit(tr("Nessun dispositivo audio contiene '{spec}'.", spec=spec))
     # a parita' di nome si preferisce il dispositivo di registrazione vero (es. "CABLE Output")
     matches.sort(key=lambda m: bool(getattr(m, "isloopback", False)))
     return matches[0]
@@ -86,7 +87,7 @@ class DeviceSource:
 
     @property
     def name(self) -> str:
-        kind = "loopback" if getattr(self.device, "isloopback", False) else "ingresso"
+        kind = "loopback" if getattr(self.device, "isloopback", False) else tr("ingresso")
         return f"{self.device.name} ({kind})"
 
     def chunks(self) -> Iterator[tuple[np.ndarray, float]]:

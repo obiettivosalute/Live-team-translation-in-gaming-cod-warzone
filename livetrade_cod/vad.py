@@ -13,6 +13,7 @@ import numpy as np
 
 from .config import SAMPLE_RATE, VadConfig
 from .events import Utterance
+from .i18n import t as tr
 
 FRAME = 512          # 32 ms a 16 kHz, dimensione richiesta da Silero
 CONTEXT = 64
@@ -62,7 +63,7 @@ def make_frame_vad():
     try:
         return SileroFrameVad()
     except Exception as exc:  # modello non trovato o onnxruntime assente
-        print(f"[vad] Silero non disponibile ({exc}); uso il rilevatore a energia.")
+        print(tr("[vad] Silero non disponibile ({error}); uso il rilevatore a energia.", error=exc))
         return EnergyFrameVad()
 
 

@@ -433,3 +433,43 @@ def test_personal_phrasebook_wins(tmp_path):
                                              '[[frase]]\nit = ["al ponte"]\nen = ["bridge"]\n', encoding="utf-8")
     pb = Phrasebook.load(str(tmp_path / "warzone.toml"))
     assert len(pb) == 3 and pb.lookup("res me", "en", "it") == "Tirami su, fra" and pb.lookup("bridge", "en", "it") == "Al ponte"
+
+
+def _engine_strings():
+    """Le scritte che il motore passa a tr(): lette dal codice."""
+    import ast
+    from pathlib import Path
+    import livetrade_cod
+
+    found = {"ascolto", "microfono"}                      # etichette passate per variabile
+    for name in ("cli", "sinks", "timing", "speech", "audio", "vad", "tts"):
+        tree = ast.parse((Path(livetrade_cod.__file__).parent / f"{name}.py").read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr" and node.args \
+                    and isinstance(node.args[0], ast.Constant):
+                found.add(node.args[0].value)
+    return found
+
+
+def test_engine_messages_are_translated_in_every_language():
+    import re
+    from livetrade_cod import i18n
+    from livetrade_cod.timing import TimingLog
+
+    strings = _engine_strings()
+    assert len(strings) >= 40
+    holes = lambda text: sorted(re.findall(r"\{(\w+)\}", text))
+    for code in i18n.available():
+        i18n.set_language(code)
+        i18n.missing.clear()
+        for text in strings:
+            assert holes(i18n.t(text)) == holes(text), (code, text[:40])
+        assert not i18n.missing, (code, sorted(i18n.missing)[:3])
+    log = TimingLog(None)
+    log.add(1, "en", "x", {"total_ms": 400.0, "asr_ms": 100.0})
+    i18n.set_language("it")
+    assert log.summary().startswith("Frasi: 1") and "mediana" in log.summary()
+    i18n.set_language("en")
+    assert log.summary().startswith("Phrases: 1") and "median" in log.summary()
+    i18n.set_language("ru")
+    assert log.summary().startswith("Фраз: 1")

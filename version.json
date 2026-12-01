@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.5.1",
   "data_version": "2026-12-01",
-  "notes": "Interface in 10 languages: it follows your language. / Interfaccia in 10 lingue: segue la tua lingua."
+  "notes": "The bottom panel now speaks your language too. / Anche il riquadro in basso è nella tua lingua."
 }

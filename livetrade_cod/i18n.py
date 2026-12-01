@@ -142,6 +142,98 @@ EN = {
 }
 
 
+# messaggi del motore (il riquadro in basso dell'interfaccia e il terminale)
+EN.update({
+    'Carico i modelli ({name}; lingue {langs} -> {target})...':
+        'Loading models ({name}; languages {langs} -> {target})...',
+    'Modelli pronti in {s} s: riconoscimento su {dev} ({ct}), traduttore su {mt}, frasario {n} frasi.':
+        'Models ready in {s} s: recognition on {dev} ({ct}), translator on {mt}, phrasebook {n} phrases.',
+    'ATTENZIONE: nessun modello per {src}->{target}: quella lingua resta non tradotta.':
+        'WARNING: no model for {src}->{target}: that language stays untranslated.',
+    'Sorgente audio: {name}':
+        'Audio source: {name}',
+    'Registro della sessione: {path}':
+        'Session log: {path}',
+    'Voce sintetica pronta in {s} s su {dev}.':
+        'Synthetic voice ready in {s} s on {dev}.',
+    "Kokoro non ha una voce per '{lang}'. Voci: {voices}":
+        "Kokoro has no voice for '{lang}'. Voices: {voices}",
+    'Voce tradotta su: {name}':
+        'Translated voice on: {name}',
+    'ATTENZIONE: la voce suona sulla stessa uscita che viene catturata. La cattura viene azzerata mentre la voce parla: ciò che i compagni dicono in quel momento va perso. Meglio la chat vocale su un dispositivo separato.':
+        'WARNING: the voice plays on the same output that is being captured. Capture is muted while the voice speaks: whatever teammates say in that moment is lost. Better to put the voice chat on a separate device.',
+    "ATTENZIONE: --passthrough ignorato: l'uscita catturata è la stessa su cui suonerebbe (la voce originale la senti già).":
+        'WARNING: --passthrough ignored: the captured output is the same one it would play on (you already hear the original voice).',
+    'Voce originale in diretta su: {name}':
+        'Original voice live on: {name}',
+    "Voce originale: piena per '{lang}', abbassata a {gain} quando la frase è in un'altra lingua (riconosciuta dopo circa {ms} ms di parlato).":
+        "Original voice: full volume for '{lang}', lowered to {gain} when the phrase is in another language (detected after about {ms} ms of speech).",
+    'Nessun modello di traduzione {src}->{target}.':
+        'No translation model for {src}->{target}.',
+    'Senso inverso: {mic} ({src}) -> {target} -> {out}':
+        'Reverse direction: {mic} ({src}) -> {target} -> {out}',
+    'In ascolto. Ctrl+C per uscire.':
+        'Listening. Ctrl+C to quit.',
+    'Frasario: {hits} ricerche su {total} risolte senza traduttore (contano anche i tentativi anticipati).':
+        'Phrasebook: {hits} of {total} lookups resolved without the translator (early attempts count too).',
+    'Riconoscimento anticipato: {used} frasi pronte in anticipo, {wasted} tentativi buttati (qualcuno ha ripreso a parlare).':
+        'Early recognition: {used} phrases ready ahead of time, {wasted} attempts discarded (someone resumed talking).',
+    'Voce: {n} pezzi presi dalla memoria invece di essere sintetizzati.':
+        'Voice: {n} chunks taken from memory instead of being synthesized.',
+    'Voce originale in diretta: {n} blocchi scartati':
+        'Original voice live: {n} blocks dropped',
+    'Nota: con --fast contano solo asr_ms, repair_ms e mt_ms; attese e totale non sono realistici.':
+        'Note: with --fast only asr_ms, repair_ms and mt_ms are meaningful; waits and total are not realistic.',
+    'Tempi per frase salvati in {path}':
+        'Per-phrase timings saved in {path}',
+    'ERRORE: {error}':
+        'ERROR: {error}',
+    '      audio {a}s | attesa VAD {v} | coda {q} | ASR {asr} | glossario {g} | MT {mt} | totale {tot} ms':
+        '      audio {a}s | VAD wait {v} | queue {q} | ASR {asr} | glossary {g} | MT {mt} | total {tot} ms',
+    'Nessuna frase riconosciuta.':
+        'No phrases recognized.',
+    'Frasi: {n}':
+        'Phrases: {n}',
+    'stadio':
+        'stage',
+    'mediana':
+        'median',
+    'total_ms = dalla fine del parlato al sottotitolo pronto (include vad_wait_ms).':
+        'total_ms = from end of speech to subtitle ready (includes vad_wait_ms).',
+    'Voce ({label}, {dev}) -> {out}: {n} frasi dette':
+        'Voice ({label}, {dev}) -> {out}: {n} phrases spoken',
+    ', {n} saltate perché in ritardo di oltre {s} s':
+        ', {n} skipped because more than {s} s late',
+    ', {n} non dette perché riconosciute con confidenza sotto {c}':
+        ', {n} not spoken because recognized with confidence below {c}',
+    ", {n} senza voce per la lingua '{lang}'":
+        ", {n} with no voice for language '{lang}'",
+    'voice_total_ms = dalla fine del parlato al primo audio consegnato al dispositivo.':
+        'voice_total_ms = from end of speech to first audio delivered to the device.',
+    'tts_first_ms = sintesi del primo pezzo; wait_ms = attesa della sintesi dietro la frase precedente;':
+        'tts_first_ms = synthesis of the first chunk; wait_ms = synthesis waiting behind the previous phrase;',
+    'play_wait_ms = attesa che la voce precedente finisca di suonare.':
+        'play_wait_ms = waiting for the previous voice to finish playing.',
+    'ascolto':
+        'listening',
+    'microfono':
+        'microphone',
+    "Nessuna uscita audio contiene '{spec}'.":
+        "No audio output contains '{spec}'.",
+    "Nessun dispositivo audio contiene '{spec}'.":
+        "No audio device contains '{spec}'.",
+    '[vad] Silero non disponibile ({error}); uso il rilevatore a energia.':
+        '[vad] Silero not available ({error}); using the energy detector.',
+    'ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non è installato: uso la CPU.':
+        'WARNING: voice on GPU requested but onnxruntime-gpu is not installed: using the CPU.',
+    'ingresso':
+        'input',
+    '{name}, muta mentre parla la voce sintetica':
+        '{name}, muted while the synthetic voice speaks',
+    '{name}, originale in diretta su {out}':
+        '{name}, original live on {out}',
+})
+
 missing: set[str] = set()      # scritte chieste e non trovate: serve ai test
 _table: dict[str, str] = EN
 _names: dict[str, str] = LANG_NAMES["en"]
