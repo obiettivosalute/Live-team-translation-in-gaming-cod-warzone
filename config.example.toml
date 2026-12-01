@@ -1,5 +1,6 @@
 # Copia questo file in config.toml e modifica. Ogni voce e' facoltativa: qui ci sono i valori predefiniti.
 
+# share_url = ""              # vuoto = l'invio facoltativo delle frasi non e' nemmeno selezionabile (vedi README)
 registry_dir = "registro"   # un file per sessione, usato da `python -m livetrad analyze`. Vuoto = niente registro
 
 [audio]

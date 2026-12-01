@@ -142,7 +142,9 @@ class Config:
     speech: SpeechConfig = field(default_factory=SpeechConfig)
     timings_csv: str = "timings.csv"
     session_log: str = ""       # un file JSONL che viene riscritto a ogni avvio (vecchio comportamento); vuoto = niente
-    share_url: str = ""         # indirizzo HTTPS a cui inviare le frasi a fine sessione, SOLO con consenso; vuoto = mai
+    # Servizio di raccolta del progetto (codice in server/). Riceve qualcosa SOLO da chi mette la spunta
+    # nell'interfaccia. Vuoto = l'invio non e' nemmeno selezionabile.
+    share_url: str = "https://livetrad-raccolta.livetrad.workers.dev"
     registry_dir: str = "registro"  # un file per sessione, mai sovrascritto: serve a `livetrad analyze`; vuoto = niente
 
 

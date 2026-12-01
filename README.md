@@ -146,10 +146,29 @@ in schermo intero esclusivo l'overlay non si vede.
 Non è addestramento di un modello: frasario e glossario crescono con ciò che in partita si dice
 davvero. Per condividere ciò che hai raccolto vedi [CONTRIBUTING.md](CONTRIBUTING.md).
 
-L'interfaccia ha anche una spunta «invia automaticamente a fine sessione» (scheda Condivisione, e
-nella configurazione guidata). È spenta e non selezionabile finché in `config.toml` non c'è un
-indirizzo di raccolta (`share_url = "https://..."`): senza, il programma non invia niente a nessuno.
-Parte solo testo aggregato, mai audio; la stessa scheda mostra in anteprima cosa partirebbe.
+### Invio automatico (facoltativo) e dati raccolti
+
+L'interfaccia ha una spunta «invia automaticamente a fine sessione» (scheda Condivisione, e nella
+configurazione guidata). **È spenta finché non la metti tu.** Senza spunta il programma non invia
+niente a nessuno.
+
+- **Cosa parte**: frase riconosciuta, traduzione, lingua, direzione, percorso usato (frasario o
+  traduttore), quante volte è comparsa, confidenza media, versione del programma. La scheda
+  Condivisione mostra in anteprima il contenuto esatto.
+- **Cosa non parte**: audio, orari, nomi di dispositivi o utenti, dati del PC.
+- **Dove va**: al servizio di raccolta del progetto (`livetrad-raccolta.livetrad.workers.dev`, codice
+  in [`server/`](server/)), gestito da chi mantiene questo repository. Il servizio non salva
+  l'indirizzo IP né l'ora di arrivo, solo il giorno.
+- **A cosa serve**: trovare le frasi che si ripetono e quelle tradotte male, per ampliare frasario e
+  glossario. Le frasi utili finiscono, corrette a mano, nei file pubblici di questo repository.
+- **Attenzione**: sono trascrizioni di ciò che dicono anche i tuoi compagni di squadra.
+- **Cancellazione**: i contributi sono anonimi, quindi non è possibile risalire a quelli di una
+  singola persona. Se vuoi far rimuovere una frase precisa, apri una issue indicandola.
+- **Per non inviare mai**: lascia la spunta vuota, oppure metti `share_url = ""` in `config.toml`.
+
+*English: sharing is off unless you tick the opt-in box. If you do, only aggregated text (recognized
+phrase, translation, language, count, average confidence) is sent at the end of a session to the
+project's collection service. No audio, timestamps, device names or IP addresses are stored.*
 
 ## Regolazioni principali (`config.toml`, copia di `config.example.toml`)
 
