@@ -50,3 +50,34 @@ def send(session_file: str, url: str, timeout: float = 15.0) -> int:
         if resp.status >= 300:
             raise OSError(f"risposta {resp.status}")
     return len(payload["phrases"])
+
+
+def fetch_contributions(url: str, token: str, out_dir: str, delete: bool = False, timeout: float = 20.0) -> int:
+    """Scarica dal servizio di raccolta i contributi non ancora presenti in `out_dir`. Solo per chi lo gestisce."""
+    import urllib.parse
+
+    if not url.lower().startswith("https://"):
+        raise ValueError("L'indirizzo di raccolta deve essere https://")
+    base = url.rstrip("/")
+    headers = {"Authorization": f"Bearer {token}", "User-Agent": f"livetrad/{__version__}"}
+
+    def call(path: str, method: str = "GET") -> bytes:
+        req = urllib.request.Request(base + path, headers=headers, method=method)
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    new, cursor = 0, ""
+    while True:
+        page = json.loads(call("/lista" + (f"?cursor={urllib.parse.quote(cursor)}" if cursor else "")))
+        for key in page["keys"]:
+            target = out / (key.split("/", 1)[-1].replace("/", "_") + ".json")
+            if not target.exists():
+                target.write_bytes(call("/" + urllib.parse.quote(key)))
+                new += 1
+            if delete:
+                call("/" + urllib.parse.quote(key), "DELETE")
+        cursor = page.get("cursor") or ""
+        if not cursor:
+            return new

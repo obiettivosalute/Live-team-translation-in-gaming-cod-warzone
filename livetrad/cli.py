@@ -25,6 +25,10 @@ def _parser() -> argparse.ArgumentParser:
     an.add_argument("--dir", help="Cartella del registro (predefinita: registro)")
     an.add_argument("--min-count", type=int, default=2, help="Ripetizioni minime per contare come frase ricorrente")
     an.add_argument("--export", help="Scrive un file aggregato e senza orari, da condividere per migliorare il frasario")
+    co = sub.add_parser("contributions", help="Per chi gestisce la raccolta: scarica i contributi ricevuti")
+    co.add_argument("--url", required=True, help="Indirizzo del servizio di raccolta")
+    co.add_argument("--out", default="contributi", help="Cartella dove salvarli")
+    co.add_argument("--delete", action="store_true", help="Cancellali dal servizio dopo averli scaricati")
     r = sub.add_parser("run", help="Avvia cattura, traduzione e sottotitoli")
     r.add_argument("--config", help="File TOML di configurazione")
     r.add_argument("--device", help="Indice o parte del nome del dispositivo audio")
@@ -400,4 +404,13 @@ def main(argv: list[str] | None = None) -> int:
         return gui_main()
     if a.cmd == "analyze":
         return cmd_analyze(a)
+    if a.cmd == "contributions":
+        from .share import fetch_contributions
+
+        token = os.environ.get("LIVETRAD_ADMIN_TOKEN", "")
+        if not token:
+            raise SystemExit("Manca la parola segreta: imposta la variabile d'ambiente LIVETRAD_ADMIN_TOKEN.")
+        n = fetch_contributions(a.url, token, a.out, a.delete)
+        print(f"{n} contributi nuovi in {os.path.abspath(a.out)}. Per analizzarli: python -m livetrad analyze --dir {a.out}")
+        return 0
     return cmd_run(a)

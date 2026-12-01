@@ -66,6 +66,20 @@ def load_records(directory: str) -> tuple[list[dict], int]:
     """Tutte le frasi di tutte le sessioni (anche i vecchi `sessione.jsonl`). Restituisce frasi e numero di file."""
     rows: list[dict] = []
     files = sorted(Path(directory).glob("*.jsonl")) if Path(directory).is_dir() else []
+    contributions = sorted(Path(directory).glob("*.json")) if Path(directory).is_dir() else []
+    for path in contributions:   # contributi scaricati dal servizio di raccolta: testo aggregato
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        if not isinstance(data, dict) or data.get("formato") != "contributo-1":
+            continue
+        for p in data.get("phrases", []):
+            row = {"dir": p.get("dir") or "ascolto", "lang": p.get("lang", ""), "source": p.get("source", ""),
+                   "text": p.get("text", ""), "via": p.get("via", ""), "translated": p.get("via") in ("mt", "frasario"),
+                   "target": data.get("target", ""), "timings": {},
+                   "words": [["", p["conf"], "ok"]] if isinstance(p.get("conf"), (int, float)) else []}
+            rows += [row] * max(1, int(p.get("count", 1)))
     for path in files:
         target = ""
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -80,7 +94,7 @@ def load_records(directory: str) -> tuple[list[dict], int]:
                 obj.setdefault("via", "mt" if obj.get("translated") else "")
                 obj["target"] = obj.get("target") or target
                 rows.append(obj)
-    return rows, len(files)
+    return rows, len(files) + len(contributions)
 
 
 def _conf(row: dict) -> float:

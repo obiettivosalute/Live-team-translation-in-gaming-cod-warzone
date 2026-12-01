@@ -10,3 +10,6 @@ timings*.csv
 *.wav
 !samples/*.wav
 impostazioni.json
+contributi/
+node_modules/
+.wrangler/

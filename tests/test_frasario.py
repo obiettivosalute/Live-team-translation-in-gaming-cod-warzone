@@ -313,3 +313,19 @@ def test_share_payload_is_text_only_and_needs_https(tmp_path):
     assert "10:00" not in json.dumps(payload) and "timings" not in json.dumps(payload)
     with pytest.raises(ValueError):
         send(str(f), "http://esempio.invalid/raccolta")
+
+
+def test_analysis_reads_downloaded_contributions(tmp_path):
+    d = tmp_path / "contributi"
+    d.mkdir()
+    (d / "2026-12-01-a.json").write_text(json.dumps({"formato": "contributo-1", "target": "it", "day": "2026-12-01",
+        "phrases": [{"dir": "ascolto", "lang": "en", "source": "He is on the bridge", "text": "È sul ponte", "via": "mt",
+                     "count": 3, "conf": 0.9},
+                    {"dir": "ascolto", "lang": "en", "source": "zzk brr", "text": "zzk", "via": "mt", "count": 1, "conf": 0.2}]}),
+        encoding="utf-8")
+    (d / "altro.json").write_text('{"non": "un contributo"}', encoding="utf-8")
+    rows, files = load_records(str(d))
+    assert files == 2 and len(rows) == 4 and rows[0]["target"] == "it" and rows[0]["translated"]
+    report, cand = analyze(str(d), _book())
+    assert "| 3 | en→it | He is on the bridge | È sul ponte (3) | no |" in report
+    assert "zzk brr" in report.split("Frasi capite male")[1] and 'en = ["he is on the bridge"]' in cand
