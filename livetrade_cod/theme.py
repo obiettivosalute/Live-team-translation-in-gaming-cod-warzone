@@ -278,7 +278,7 @@ class VuMeter(QtWidgets.QWidget):
         font.setBold(True)
         p.setFont(font)
         p.setPen(QtGui.QColor(INK))
-        p.drawText(QtCore.QRectF(0, h - 19, w, 12), QtCore.Qt.AlignmentFlag.AlignHCenter, "SEGNALE")
+        p.drawText(QtCore.QRectF(0, h - 19, w, 12), QtCore.Qt.AlignmentFlag.AlignHCenter, "VU")
         p.setPen(QtGui.QPen(QtGui.QColor("#7a1d10"), 1.8, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
         p.drawLine(at(self._level, 30), at(self._level, radius - 2))
 

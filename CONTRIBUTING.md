@@ -11,6 +11,13 @@
 4. **Misure.** Tempi su altre schede video, con il gioco in esecuzione.
 5. **Prove su altri PC.** Overlay, cattura e riproduzione sono stati provati su un solo computer.
 
+## Tradurre o correggere l'interfaccia
+
+Le scritte dell'interfaccia stanno in `livetrade_cod/lang/<codice>.json` (inglese e italiano in
+`livetrade_cod/i18n.py`). Le lingue diverse da italiano e inglese sono state tradotte in automatico e
+non riviste da madrelingua: le correzioni sono benvenute. Vanno mantenuti i segnaposto tra graffe
+(`{line}`, `{n}`...); `python -m pytest` controlla che non manchi niente.
+
 ## Come proporre frasi
 
 Formato: un blocco per concetto, la prima variante di ogni lingua è la resa usata come traduzione.

@@ -272,27 +272,81 @@ def test_gui_builds_command_line_from_choices(tmp_path):
     pytest.importorskip("PySide6")
     from livetrade_cod.gui import DEFAULTS, build_args, load_settings, save_settings
 
-    s = dict(DEFAULTS, capture="S/PDIF", languages=["en", "it", "en"])
-    args = build_args(s)
+    it = dict(DEFAULTS, target="it")
+    args = build_args(dict(it, capture="S/PDIF", languages=["en", "it", "en", "es"]))
     assert args[:4] == ["-m", "livetrade_cod", "run", "--stop-on-stdin"]
-    assert args[args.index("--languages") + 1] == "en,it" and args[args.index("--device") + 1] == "S/PDIF"
+    assert args[args.index("--languages") + 1] == "en,es,it"       # la propria lingua c'e' sempre, una volta sola
+    assert args[args.index("--device") + 1] == "S/PDIF"
     assert "--speak" in args and "--passthrough" in args and "--mic" not in args and "--no-overlay" not in args
+    assert build_args(dict(it, languages=[]))[5] == "it"
 
-    s = dict(DEFAULTS, mode="generale", capture="S/PDIF", overlay=False, speak=False, mic_on=True, asr="parakeet")
+    s = dict(it, mode="generale", capture="S/PDIF", overlay=False, speak=False, mic_on=True, mic_target="en", asr="parakeet")
     args = build_args(s, "config.toml")
     assert "--device" not in args and "--passthrough" not in args and "--speak" not in args and "--no-overlay" in args
     assert args[args.index("--mic") + 1] == "predefinito" and args[args.index("--asr") + 1] == "parakeet"
-    assert args[args.index("--mic-language") + 1] == "it"
+    assert args[args.index("--mic-language") + 1] == "it" and args[args.index("--config") + 1] == "config.toml"
 
-    en_args = build_args(dict(DEFAULTS, target="en", languages=["it", "es", "en"], mic_on=True, mic_target="es"))
-    assert en_args[en_args.index("--target") + 1] == "en" and en_args[en_args.index("--mic-language") + 1] == "en" and "--speak" in en_args
+    en = build_args(dict(DEFAULTS, mic_on=True))                    # predefinito: inglese
+    assert en[en.index("--target") + 1] == "en" and en[en.index("--languages") + 1] == "es,it,fr,de,en"
+    assert en[en.index("--mic-language") + 1] == "en" and "--speak" in en
     assert "--speak" not in build_args(dict(DEFAULTS, target="de"))          # nessuna voce tedesca
-    assert "--mic" not in build_args(dict(DEFAULTS, mic_on=True, mic_target="it"))   # stessa lingua: niente da tradurre
-    assert args[args.index("--config") + 1] == "config.toml"
+    assert "--mic" not in build_args(dict(it, mic_on=True, mic_target="it"))   # stessa lingua: niente da tradurre
 
     p = tmp_path / "s.json"
-    save_settings(dict(DEFAULTS, share=True, target="en"), str(p))
-    assert load_settings(str(p))["target"] == "en" and load_settings(str(tmp_path / "manca.json")) == DEFAULTS
+    save_settings(dict(DEFAULTS, share=True, target="es"), str(p))
+    assert load_settings(str(p))["target"] == "es" and load_settings(str(tmp_path / "manca.json")) == DEFAULTS
+
+
+def _ui_strings():
+    """Tutte le scritte che l'interfaccia passa a t(): quelle letterali nel codice piu' quelle passate per variabile."""
+    import ast
+    from pathlib import Path
+    from livetrade_cod import gui
+
+    found = {gui.SHARE_TEXT, gui.LANG_NOTE, "FERMO", "IN ASCOLTO", "CARICO I MODELLI", "CHIUSURA IN CORSO",
+             "Analizza tutto", "Apri la cartella", "Elimina la sessione", "Ora", "Lingua", "Detto", "Tradotto", "Come",
+             "Sicurezza", "cavo virtuale: fatto apposta", "uscita digitale: va bene se non c'è niente collegato",
+             "uscita di uno schermo: va bene solo se lo schermo non ha casse accese",
+             "altra uscita: va bene solo se non ci ascolti niente"}
+    for node in ast.walk(ast.parse(Path(gui.__file__).read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "t" and node.args \
+                and isinstance(node.args[0], ast.Constant):
+            found.add(node.args[0].value)
+    return found
+
+
+def test_interface_is_fully_translated_in_every_language():
+    import re
+    import pytest
+    pytest.importorskip("PySide6")
+    from livetrade_cod import i18n
+    from livetrade_cod.audio import rank_voice_lines
+    from livetrade_cod.gui import LANG_CODES
+
+    strings = _ui_strings()
+    assert len(strings) > 80
+    assert {why for _, why in rank_voice_lines(["CABLE Input", "S/PDIF", "HDMI", "Casse", "Cuffie"], "Cuffie")} <= strings
+    holes = lambda text: sorted(re.findall(r"\{(\w+)\}", text))
+    try:
+        for code in i18n.available():
+            i18n.set_language(code)
+            assert i18n.language() == code
+            i18n.missing.clear()
+            for text in strings:
+                out = i18n.t(text)
+                assert holes(out) == holes(text), (code, text[:40])       # stessi segnaposto dell'originale
+                assert out.strip(), (code, text[:40])
+            assert not i18n.missing, (code, sorted(i18n.missing)[:3])
+            assert all(i18n.lang_name(c) != c.upper() for c in LANG_CODES), code
+        i18n.set_language("it")
+        assert i18n.t("AVVIA") == "AVVIA" and i18n.lang_name("en") == "Inglese"
+        i18n.set_language("en")
+        assert i18n.t("AVVIA") == "START" and i18n.lang_name("it") == "Italian"
+        assert i18n.t("Condivisione: {n} frasi inviate.", n=3) == "Sharing: 3 phrases sent."
+        i18n.set_language("xx")                                             # lingua senza traduzione: inglese
+        assert i18n.language() == "en"
+    finally:
+        i18n.set_language("it")
 
 
 def test_share_payload_is_text_only_and_needs_https(tmp_path):

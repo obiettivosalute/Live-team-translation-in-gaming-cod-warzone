@@ -1,0 +1,183 @@
+"""Lingua dell'interfaccia: segue «la tua lingua».
+
+Le scritte nel codice sono in italiano; qui c'e' la resa inglese, e in `lang/<codice>.json` quella delle
+altre lingue ({"names": {codice: nome della lingua}, "strings": {scritta italiana: resa}}). Cio' che in una
+lingua manca esce in inglese. Per aggiungere una lingua basta un nuovo file JSON: i test controllano che
+abbia tutte le scritte e gli stessi segnaposto.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+_lang = "en"
+
+LANG_NAMES = {
+    "it": {"it": "Italiano", "en": "Inglese", "es": "Spagnolo", "fr": "Francese", "de": "Tedesco", "pt": "Portoghese",
+           "pl": "Polacco", "ru": "Russo", "nl": "Olandese", "tr": "Turco"},
+    "en": {"it": "Italian", "en": "English", "es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese",
+           "pl": "Polish", "ru": "Russian", "nl": "Dutch", "tr": "Turkish"},
+}
+
+EN = {
+    # intestazione e stato
+    "RADIO DA CAMPO · TRADUTTORE DI SQUADRA": "FIELD RADIO · SQUAD TRANSLATOR",
+    "FERMO": "STANDBY", "IN ASCOLTO": "LISTENING", "CARICO I MODELLI": "LOADING MODELS",
+    "CHIUSURA IN CORSO": "SHUTTING DOWN",
+    "TRADUZIONE": "TRANSLATION", "REGISTRO": "LOG BOOK", "CONDIVISIONE": "SHARING",
+    "traduzione live della chat di gioco": "live translation of game voice chat",
+    # lingue
+    "LINGUE": "LANGUAGES", "La tua:": "Yours:", "Compagni:": "Teammates:",
+    "La tua lingua:": "Your language:", "Lingue dei compagni:": "Teammates' languages:",
+    "1. Che lingue si parlano": "1. Which languages are spoken",
+    "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue "
+    "dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, "
+    "francese e portoghese; per le altre restano i sottotitoli.":
+        "Everything is translated into your language; teammates who already speak it are not translated and you "
+        "hear them as they are. Fewer teammate languages = more reliable recognition. Spoken translation exists "
+        "for Italian, English, Spanish, French and Portuguese; other languages get subtitles only.",
+    # linea audio
+    "ASCOLTO DELLA CHAT VOCALE": "VOICE CHAT INPUT",
+    "2. Da dove ascoltare la chat vocale": "2. Where to listen to the voice chat",
+    "Linea dedicata alla chat vocale (consigliata)": "Dedicated voice chat line (recommended)",
+    "Linea generale: tutto ciò che esce dalle cuffie": "General line: everything that plays in your headset",
+    "nessuna uscita libera trovata": "no free output found",
+    "In Warzone: Impostazioni › Audio › Chat vocale › Dispositivo di uscita della chat vocale = «{line}». L'audio "
+    "del gioco resta sulle cuffie. Il programma ascolta solo quella linea: riceve le voci senza spari e passi, e "
+    "ti fa sentire in cuffia sia l'originale sia la traduzione.":
+        "In Warzone: Settings › Audio › Voice Chat › Voice Chat Output Device = “{line}”. Game audio stays on your "
+        "headset. The program listens to that line only: it gets the voices without gunfire and footsteps, and "
+        "plays both the original and the translation in your headset.",
+    "Non c'è un'uscita audio libera su questo PC. Per avere la linea dedicata installa VB-CABLE "
+    "(vb-audio.com/Cable, gratuito) e riapri il programma. Intanto si usa la linea generale: il riconoscimento "
+    "sente anche spari e musica, e mentre parla la voce tradotta l'ascolto si ferma.":
+        "There is no free audio output on this PC. For a dedicated line install VB-CABLE (vb-audio.com/Cable, "
+        "free) and reopen the program. Meanwhile the general line is used: recognition also hears gunfire and "
+        "music, and listening pauses while the translated voice is speaking.",
+    "In Warzone non cambi niente. Il programma ascolta tutto ciò che esce dalle cuffie: sente anche spari e "
+    "musica, quindi capisce peggio, e mentre parla la voce tradotta l'ascolto si ferma (altrimenti tradurrebbe "
+    "se stesso).":
+        "Nothing to change in Warzone. The program listens to everything that plays in your headset: it also "
+        "hears gunfire and music, so it understands less, and listening pauses while the translated voice is "
+        "speaking (otherwise it would translate itself).",
+    "Warzone va messo in «finestra senza bordi»: in schermo intero esclusivo i sottotitoli non si vedono.":
+        "Set Warzone to “borderless window”: subtitles are not visible in exclusive fullscreen.",
+    "cavo virtuale: fatto apposta": "virtual cable: made for this",
+    "uscita digitale: va bene se non c'è niente collegato": "digital output: fine if nothing is plugged in",
+    "uscita di uno schermo: va bene solo se lo schermo non ha casse accese":
+        "monitor output: only if the monitor's speakers are off",
+    "altra uscita: va bene solo se non ci ascolti niente": "other output: only if you don't listen on it",
+    "(non collegato)": "(not connected)",
+    # opzioni
+    "COSA VUOI": "WHAT YOU WANT",
+    "Sottotitoli sopra il gioco": "Subtitles over the game",
+    "con la frase originale": "with the original phrase", "con i millisecondi": "with milliseconds",
+    "Traduzione detta in cuffia": "Translation spoken in your headset",
+    "Traduzione detta in cuffia (nessuna voce per questa lingua: solo sottotitoli)":
+        "Translation spoken in your headset (no voice for this language: subtitles only)",
+    "Voce originale in diretta (chi parla la tua lingua lo senti com'è)":
+        "Original voice live (you hear teammates who speak your language as they are)",
+    "su:": "on:", "Uscita predefinita ({name})": "Default output ({name})", "cuffie": "headset",
+    "Riconoscitore:": "Recognizer:",
+    "Whisper — più preciso, usa la scheda video": "Whisper — more accurate, uses the graphics card",
+    "Parakeet — leggero, usa la CPU, scheda video libera per il gioco":
+        "Parakeet — lightweight, uses the CPU, graphics card left to the game",
+    "Fine frase dopo:": "End of phrase after:",
+    "Silenzio che chiude la frase. Più basso = traduzione prima, ma frasi spezzate alle pause.":
+        "Silence that ends a phrase. Lower = earlier translation, but phrases get split at pauses.",
+    "LA TUA VOCE TRADOTTA VERSO I COMPAGNI (RICHIEDE VB-CABLE)": "YOUR VOICE TRANSLATED FOR TEAMMATES (NEEDS VB-CABLE)",
+    "Microfono:": "Microphone:", "Microfono predefinito": "Default microphone",
+    "ti sentono in:": "they hear you in:", "microfono virtuale:": "virtual microphone:",
+    "AVVIA": "START", "FERMA": "STOP", "CONFIGURAZIONE GUIDATA": "SETUP WIZARD",
+    "Qui compaiono le frasi riconosciute, le traduzioni e i tempi.":
+        "Recognized phrases, translations and timings appear here.",
+    "Scheda audio non leggibile: {error}": "Cannot read the sound card: {error}",
+    "Carico i modelli… (al primo avvio li scarica: può volerci qualche minuto)":
+        "Loading models… (the first run downloads them: this can take a few minutes)",
+    "Configurazione salvata.": "Setup saved.",
+    # procedura guidata
+    "prima configurazione": "first setup", "Indietro": "Back", "Avanti": "Next", "Fine": "Finish",
+    "3. Aiutare a migliorare le traduzioni": "3. Help improve the translations",
+    # condivisione
+    "Il registro delle frasi resta sempre sul tuo PC. Con questa spunta, alla fine di ogni sessione viene inviato "
+    "a chi mantiene il progetto il solo testo: frase riconosciuta, traduzione, lingua, quante volte è comparsa e "
+    "quanto il riconoscitore ne era sicuro. Serve a far crescere il frasario e a correggere le traduzioni "
+    "sbagliate.\n\nNon vengono inviati audio, orari, nomi dei dispositivi o dati del PC. Attenzione: sono "
+    "trascrizioni di ciò che dicono anche i tuoi compagni, che non sanno di essere trascritti. Puoi vedere prima "
+    "cosa partirebbe e togliere la spunta quando vuoi.":
+        "The phrase log always stays on your PC. With this switch on, at the end of each session only text is "
+        "sent to the project maintainers: recognized phrase, translation, language, how many times it occurred "
+        "and how confident the recognizer was. It is used to grow the phrasebook and fix wrong translations.\n\n"
+        "No audio, timestamps, device names or PC data are sent. Note: these are transcripts of what your "
+        "teammates say too, and they don't know they are being transcribed. You can preview what would be sent "
+        "and switch this off at any time.",
+    "Invia automaticamente il testo delle frasi alla fine di ogni sessione":
+        "Automatically send the phrase text at the end of each session",
+    "In questa versione non c'è ancora un indirizzo di raccolta: non viene inviato niente.":
+        "This version has no collection address yet: nothing is sent.",
+    "Indirizzo di raccolta: {url}": "Collection address: {url}",
+    "Mostra cosa verrebbe inviato per l'ultima sessione": "Show what would be sent for the last session",
+    "Nessuna sessione nel registro.": "No sessions in the log book.",
+    "Condivisione: {n} frasi inviate.": "Sharing: {n} phrases sent.",
+    "Condivisione non riuscita ({error}). Le frasi restano nel registro.":
+        "Sharing failed ({error}). The phrases stay in the log book.",
+    # registro
+    "Sessioni": "Sessions", "Analizza tutto": "Analyze all", "Apri la cartella": "Open folder",
+    "Elimina la sessione": "Delete session",
+    "Ora": "Time", "Lingua": "Language", "Detto": "Said", "Tradotto": "Translated", "Come": "How",
+    "Sicurezza": "Confidence", "(tu)": "(you)",
+    "frasario": "phrasebook", "traduttore": "translator", "già nella tua lingua": "already in your language",
+    "non tradotta": "not translated",
+    "Analisi del registro": "Log book analysis",
+    "Eliminare definitivamente la sessione {name}?": "Permanently delete session {name}?",
+    # aggiornamenti
+    "AGGIORNA": "UPDATE",
+    "È disponibile la versione {new} (hai la {old}). {notes}": "Version {new} is available (you have {old}). {notes}",
+    "Ferma la traduzione prima di aggiornare.": "Stop the translation before updating.",
+    "Aggiornamento in corso… non chiudere il programma.": "Updating… do not close the program.",
+    "Aggiornamento non riuscito: {error}": "Update failed: {error}",
+    "Aggiornamento completato ({what}). Il programma si riavvia.": "Update complete ({what}). The program will restart.",
+    "Traduzioni aggiornate: {files}. Valgono dal prossimo avvio.": "Translations updated: {files}. They apply from the next start.",
+    "Aggiornamento del frasario non riuscito ({error}).": "Phrasebook update failed ({error}).",
+}
+
+
+missing: set[str] = set()      # scritte chieste e non trovate: serve ai test
+_table: dict[str, str] = EN
+_names: dict[str, str] = LANG_NAMES["en"]
+
+
+def available() -> list[str]:
+    """Lingue in cui l'interfaccia e' tradotta."""
+    return ["it", "en"] + sorted(f.stem for f in (Path(__file__).parent / "lang").glob("*.json"))
+
+
+def set_language(target: str) -> None:
+    """Interfaccia nella lingua dell'utente; se manca la traduzione, in inglese."""
+    global _lang, _table, _names
+    file = Path(__file__).parent / "lang" / f"{target}.json"
+    if target == "it":
+        _lang, _table, _names = "it", {}, LANG_NAMES["it"]
+    elif target != "en" and file.is_file():
+        data = json.loads(file.read_text(encoding="utf-8"))
+        _lang, _table, _names = target, {**EN, **data.get("strings", {})}, {**LANG_NAMES["en"], **data.get("names", {})}
+    else:
+        _lang, _table, _names = "en", EN, LANG_NAMES["en"]
+
+
+def language() -> str:
+    return _lang
+
+
+def t(text: str, **values) -> str:
+    out = text
+    if _lang != "it":
+        out = _table.get(text)
+        if out is None:
+            missing.add(text)
+            out = text
+    return out.format(**values) if values else out
+
+
+def lang_name(code: str) -> str:
+    return _names.get(code, code.upper())

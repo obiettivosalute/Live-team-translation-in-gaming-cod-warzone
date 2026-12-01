@@ -17,9 +17,11 @@ can translate your own voice for them. Everything runs locally on your PC with f
 - **Private by default**: nothing leaves your PC unless you tick an explicit opt-in box.
 
 Windows 10/11, NVIDIA GPU recommended. Install: download the ZIP, run `install.bat`, open **livetrade-cod**
-from the desktop. The app interface and the rest of this documentation are in Italian for now;
-issues and pull requests in English are welcome, and translating the interface is a good first
-contribution. The Python package and commands are named `livetrade-cod` (`python -m livetrade_cod`).
+from the desktop. The interface follows the language you pick as yours: English (default), Italian,
+Spanish, French, German, Portuguese, Polish, Russian, Dutch and Turkish. The translations other than
+English and Italian were machine-made and have not been reviewed by native speakers: corrections to
+`livetrade_cod/lang/*.json` are a good first contribution. The rest of this documentation is in
+Italian for now; issues and pull requests in English are welcome. The Python package and commands are named `livetrade-cod` (`python -m livetrade_cod`).
 
 ---
 
@@ -46,7 +48,8 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
 - **Interfaccia grafica** con configurazione guidata al primo avvio: lingue, linea audio da usare,
   opzioni, registro delle frasi tradotte. Niente terminale.
 - **Qualsiasi lingua come lingua tua**: tutto viene tradotto verso quella, chi la parla già passa
-  com'è. La voce sintetica esiste per italiano, inglese, spagnolo, francese e portoghese; per le
+  com'è. Anche l'interfaccia segue la tua lingua: è tradotta in italiano, inglese, spagnolo, francese,
+  tedesco, portoghese, polacco, russo, olandese e turco (predefinita: inglese). La voce sintetica esiste per italiano, inglese, spagnolo, francese e portoghese; per le
   altre lingue restano i sottotitoli.
 
 - **Sottotitoli tradotti** in un overlay trasparente sopra il gioco (finestra senza bordi).

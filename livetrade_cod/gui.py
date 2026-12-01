@@ -2,6 +2,8 @@
 
 La traduzione gira in un processo a parte (lo stesso comando `python -m livetrade_cod run` che si usa da
 terminale): se si blocca, l'interfaccia resta viva, e cio' che funziona da terminale funziona qui.
+
+Le scritte seguono «la tua lingua» (vedi i18n.py): cambiandola l'interfaccia viene ricostruita.
 """
 from __future__ import annotations
 
@@ -13,27 +15,31 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import __version__, theme
+from . import __version__, i18n, theme
 from .config import load_config
+from .i18n import lang_name, t
 
 SETTINGS_FILE = "impostazioni.json"
-LANGS = [("it", "Italiano"), ("en", "Inglese"), ("es", "Spagnolo"), ("fr", "Francese"), ("de", "Tedesco"),
-         ("pt", "Portoghese"), ("pl", "Polacco"), ("ru", "Russo"), ("nl", "Olandese"), ("tr", "Turco")]
+LANG_CODES = ["en", "it", "es", "fr", "de", "pt", "pl", "ru", "nl", "tr"]
 VOICE_LANGS = ["it", "en", "es", "fr", "pt"]   # lingue per cui Kokoro ha una voce
 DEFAULTS = {
-    "first_run_done": False, "mode": "dedicata", "capture": "", "voice_out": "", "languages": ["en", "es", "it"],
-    "target": "it", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
-    "passthrough": True, "mic_on": False, "mic": "", "mic_target": "en", "mic_output": "CABLE Input",
+    "first_run_done": False, "mode": "dedicata", "capture": "", "voice_out": "", "languages": ["es", "it", "fr", "de"],
+    "target": "en", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
+    "passthrough": True, "mic_on": False, "mic": "", "mic_target": "es", "mic_output": "CABLE Input",
     "silence_ms": 300, "share": False,
 }
 
 SHARE_TEXT = (
-    "Il registro delle frasi resta sempre sul tuo PC. Con questa spunta, alla fine di ogni sessione viene "
-    "inviato a chi mantiene il progetto il solo testo: frase riconosciuta, traduzione, lingua, quante volte è "
-    "comparsa e quanto il riconoscitore ne era sicuro. Serve a far crescere il frasario e a correggere le "
-    "traduzioni sbagliate.\n\nNon vengono inviati audio, orari, nomi dei dispositivi o dati del PC. Attenzione: "
-    "sono trascrizioni di ciò che dicono anche i tuoi compagni, che non sanno di essere trascritti. Puoi vedere "
-    "prima cosa partirebbe e togliere la spunta quando vuoi.")
+    "Il registro delle frasi resta sempre sul tuo PC. Con questa spunta, alla fine di ogni sessione viene inviato "
+    "a chi mantiene il progetto il solo testo: frase riconosciuta, traduzione, lingua, quante volte è comparsa e "
+    "quanto il riconoscitore ne era sicuro. Serve a far crescere il frasario e a correggere le traduzioni "
+    "sbagliate.\n\nNon vengono inviati audio, orari, nomi dei dispositivi o dati del PC. Attenzione: sono "
+    "trascrizioni di ciò che dicono anche i tuoi compagni, che non sanno di essere trascritti. Puoi vedere prima "
+    "cosa partirebbe e togliere la spunta quando vuoi.")
+LANG_NOTE = (
+    "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue "
+    "dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, "
+    "francese e portoghese; per le altre restano i sottotitoli.")
 
 
 def load_settings(path: str = SETTINGS_FILE) -> dict:
@@ -49,9 +55,15 @@ def save_settings(data: dict, path: str = SETTINGS_FILE) -> None:
     Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def teammate_languages(s: dict) -> list[str]:
+    """Lingue dei compagni scelte, senza la propria (che nell'elenco non compare nemmeno)."""
+    return [c for c in dict.fromkeys(s["languages"]) if c != s["target"]]
+
+
 def build_args(s: dict, config_file: str | None = None) -> list[str]:
     """Argomenti di `python -m livetrade_cod run` che corrispondono alle scelte fatte nell'interfaccia."""
-    langs = list(dict.fromkeys(s["languages"] or [s["target"]]))
+    # La propria lingua e' sempre tra quelle attese: chi la parla viene riconosciuto e lasciato passare.
+    langs = teammate_languages(s) + [s["target"]]
     args = ["-m", "livetrade_cod", "run", "--stop-on-stdin", "--languages", ",".join(langs), "--target", s["target"],
             "--asr", s["asr"], "--silence-ms", str(int(s["silence_ms"]))]
     if config_file:
@@ -96,7 +108,7 @@ def _combo(items: list[tuple[str, str]], current: str) -> QtWidgets.QComboBox:
     for value, label in items:
         box.addItem(label, value)
     if current and box.findData(current) < 0:
-        box.addItem(f"{current} (non collegato)", current)
+        box.addItem(f"{current} {t('(non collegato)')}", current)
     box.setCurrentIndex(max(0, box.findData(current)))
     return box
 
@@ -108,20 +120,46 @@ def _note(text: str) -> QtWidgets.QLabel:
     return label
 
 
+def _clear(layout: QtWidgets.QLayout) -> None:
+    while layout.count():
+        item = layout.takeAt(0)
+        if item.widget() is not None:
+            item.widget().deleteLater()
+        elif item.layout() is not None:
+            _clear(item.layout())
+
+
+class LanguagePicker(QtWidgets.QWidget):
+    """Lingue dei compagni: tutte tranne la propria."""
+
+    def __init__(self, settings: dict, columns: int, short: bool = False) -> None:
+        super().__init__()
+        grid = QtWidgets.QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        self.boxes: dict[str, QtWidgets.QCheckBox] = {}
+        for i, code in enumerate(c for c in LANG_CODES if c != settings["target"]):
+            box = QtWidgets.QCheckBox(code.upper() if short else lang_name(code))
+            box.setToolTip(lang_name(code))
+            box.setChecked(code in settings["languages"])
+            self.boxes[code] = box
+            grid.addWidget(box, i // columns, i % columns)
+
+    def selected(self) -> list[str]:
+        return [c for c, b in self.boxes.items() if b.isChecked()]
+
+
 class LineChooser(QtWidgets.QWidget):
     """Scelta della linea audio da cui ascoltare la chat: dedicata oppure generale. Usata due volte."""
-
-    changed = QtCore.Signal()
 
     def __init__(self, settings: dict, devices: dict) -> None:
         super().__init__()
         self.devices = devices
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        self.dedicated = QtWidgets.QRadioButton("Linea dedicata alla chat vocale (consigliata)")
-        self.general = QtWidgets.QRadioButton("Linea generale: tutto ciò che esce dalle cuffie")
-        lines = [(name, f"{name}  —  {why}") for name, why in devices["lines"]]
-        self.line = _combo(lines or [("", "nessuna uscita libera trovata")], settings["capture"])
+        self.dedicated = QtWidgets.QRadioButton(t("Linea dedicata alla chat vocale (consigliata)"))
+        self.general = QtWidgets.QRadioButton(t("Linea generale: tutto ciò che esce dalle cuffie"))
+        lines = [(name, f"{name}  —  {t(why)}") for name, why in devices["lines"]]
+        self.line = _combo(lines or [("", t("nessuna uscita libera trovata"))], settings["capture"])
         self.help = _note("")
         lay.addWidget(self.dedicated)
         lay.addWidget(self.line)
@@ -136,22 +174,20 @@ class LineChooser(QtWidgets.QWidget):
     def _update(self) -> None:
         self.line.setEnabled(self.dedicated.isChecked())
         if self.dedicated.isChecked():
-            self.help.setText(
-                f"In Warzone: Impostazioni › Audio › Chat vocale › Dispositivo di uscita della chat vocale = "
-                f"«{self.line.currentData()}». L'audio del gioco resta sulle cuffie. Il programma ascolta solo "
-                "quella linea: riceve le voci senza spari e passi, e ti fa sentire in cuffia sia l'originale "
-                "sia la traduzione.")
+            self.help.setText(t(
+                "In Warzone: Impostazioni › Audio › Chat vocale › Dispositivo di uscita della chat vocale = «{line}». "
+                "L'audio del gioco resta sulle cuffie. Il programma ascolta solo quella linea: riceve le voci senza "
+                "spari e passi, e ti fa sentire in cuffia sia l'originale sia la traduzione.", line=self.line.currentData()))
         elif not self.devices["lines"]:
-            self.help.setText(
+            self.help.setText(t(
                 "Non c'è un'uscita audio libera su questo PC. Per avere la linea dedicata installa VB-CABLE "
                 "(vb-audio.com/Cable, gratuito) e riapri il programma. Intanto si usa la linea generale: il "
-                "riconoscimento sente anche spari e musica, e mentre parla la voce tradotta l'ascolto si ferma.")
+                "riconoscimento sente anche spari e musica, e mentre parla la voce tradotta l'ascolto si ferma."))
         else:
-            self.help.setText(
+            self.help.setText(t(
                 "In Warzone non cambi niente. Il programma ascolta tutto ciò che esce dalle cuffie: sente anche "
                 "spari e musica, quindi capisce peggio, e mentre parla la voce tradotta l'ascolto si ferma "
-                "(altrimenti tradurrebbe se stesso).")
-        self.changed.emit()
+                "(altrimenti tradurrebbe se stesso)."))
 
     def apply(self, settings: dict) -> None:
         settings["mode"] = "dedicata" if self.dedicated.isChecked() else "generale"
@@ -160,78 +196,85 @@ class LineChooser(QtWidgets.QWidget):
 
 
 class Wizard(QtWidgets.QDialog):
-    """Primo avvio: tre scelte, nell'ordine in cui servono."""
+    """Primo avvio: tre scelte, nell'ordine in cui servono. La prima e' la lingua, e decide quella delle scritte."""
 
     def __init__(self, settings: dict, devices: dict, share_url: str, parent=None) -> None:
         super().__init__(parent)
-        self.settings = settings
-        self.setWindowTitle("livetrade-cod — prima configurazione")
-        self.setMinimumWidth(620)
+        self.settings, self.devices, self.share_url = settings, devices, share_url
+        self.setMinimumWidth(640)
+        self.body = QtWidgets.QVBoxLayout(self)
+        self._build(0)
+
+    def _build(self, page: int) -> None:
+        s = self.settings
+        i18n.set_language(s["target"])
+        _clear(self.body)
+        self.setWindowTitle(f"livetrade-cod — {t('prima configurazione')}")
         self.stack = QtWidgets.QStackedWidget()
 
         p1 = QtWidgets.QWidget()
         l1 = QtWidgets.QVBoxLayout(p1)
-        l1.addWidget(QtWidgets.QLabel("<h3>1. Che lingue si parlano</h3>"))
-        self.target = _combo(LANGS, settings["target"])
+        l1.addWidget(QtWidgets.QLabel(f"<h3>{t('1. Che lingue si parlano')}</h3>"))
+        self.target = _combo([(c, lang_name(c)) for c in LANG_CODES], s["target"])
         form = QtWidgets.QFormLayout()
-        form.addRow("La tua lingua:", self.target)
+        form.addRow(t("La tua lingua:"), self.target)
         l1.addLayout(form)
-        l1.addWidget(QtWidgets.QLabel("Lingue dei compagni (metti anche la tua se qualcuno la parla):"))
-        grid = QtWidgets.QGridLayout()
-        self.lang_boxes = {}
-        for i, (code, name) in enumerate(LANGS):
-            box = QtWidgets.QCheckBox(name)
-            box.setChecked(code in settings["languages"])
-            self.lang_boxes[code] = box
-            grid.addWidget(box, i // 5, i % 5)
-        l1.addLayout(grid)
-        l1.addWidget(_note("Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti "
-                           "com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste "
-                           "per italiano, inglese, spagnolo, francese e portoghese; per le altre restano i sottotitoli."))
+        l1.addWidget(QtWidgets.QLabel(t("Lingue dei compagni:")))
+        self.langs = LanguagePicker(s, columns=3)
+        l1.addWidget(self.langs)
+        l1.addWidget(_note(t(LANG_NOTE)))
         l1.addStretch(1)
+        self.target.currentIndexChanged.connect(self._target_changed)
 
         p2 = QtWidgets.QWidget()
         l2 = QtWidgets.QVBoxLayout(p2)
-        l2.addWidget(QtWidgets.QLabel("<h3>2. Da dove ascoltare la chat vocale</h3>"))
-        self.chooser = LineChooser(settings, devices)
+        l2.addWidget(QtWidgets.QLabel(f"<h3>{t('2. Da dove ascoltare la chat vocale')}</h3>"))
+        self.chooser = LineChooser(s, self.devices)
         l2.addWidget(self.chooser)
-        l2.addWidget(_note("Warzone va messo in «finestra senza bordi»: in schermo intero esclusivo i sottotitoli "
-                           "non si vedono."))
+        l2.addWidget(_note(t("Warzone va messo in «finestra senza bordi»: in schermo intero esclusivo i sottotitoli "
+                             "non si vedono.")))
         l2.addStretch(1)
 
         p3 = QtWidgets.QWidget()
         l3 = QtWidgets.QVBoxLayout(p3)
-        l3.addWidget(QtWidgets.QLabel("<h3>3. Aiutare a migliorare le traduzioni</h3>"))
-        l3.addWidget(_note(SHARE_TEXT))
-        self.share = QtWidgets.QCheckBox("Invia automaticamente il testo delle frasi alla fine di ogni sessione")
-        self.share.setChecked(bool(settings["share"]) and bool(share_url))
-        self.share.setEnabled(bool(share_url))
+        l3.addWidget(QtWidgets.QLabel(f"<h3>{t('3. Aiutare a migliorare le traduzioni')}</h3>"))
+        l3.addWidget(_note(t(SHARE_TEXT)))
+        self.share = QtWidgets.QCheckBox(t("Invia automaticamente il testo delle frasi alla fine di ogni sessione"))
+        self.share.setChecked(bool(s["share"]) and bool(self.share_url))
+        self.share.setEnabled(bool(self.share_url))
         l3.addWidget(self.share)
-        if not share_url:
-            l3.addWidget(_note("In questa versione non c'è ancora un indirizzo di raccolta: non viene inviato niente."))
+        if not self.share_url:
+            l3.addWidget(_note(t("In questa versione non c'è ancora un indirizzo di raccolta: non viene inviato niente.")))
         l3.addStretch(1)
 
-        for page in (p1, p2, p3):
-            self.stack.addWidget(page)
-        self.back = QtWidgets.QPushButton("Indietro")
-        self.next = QtWidgets.QPushButton("Avanti")
+        for p in (p1, p2, p3):
+            self.stack.addWidget(p)
+        self.back = QtWidgets.QPushButton(t("Indietro"))
+        self.next = QtWidgets.QPushButton()
         self.back.clicked.connect(lambda: self._go(-1))
         self.next.clicked.connect(lambda: self._go(1))
         buttons = QtWidgets.QHBoxLayout()
         buttons.addStretch(1)
         buttons.addWidget(self.back)
         buttons.addWidget(self.next)
-        lay = QtWidgets.QVBoxLayout(self)
-        lay.addWidget(self.stack)
-        lay.addLayout(buttons)
+        self.body.addWidget(self.stack)
+        self.body.addLayout(buttons)
+        self.stack.setCurrentIndex(page)
         self._go(0)
+
+    def _target_changed(self) -> None:
+        """Cambiata la propria lingua: cambiano le scritte e l'elenco delle lingue dei compagni."""
+        s = self.settings
+        s["languages"] = self.langs.selected() + ([s["target"]] if s["target"] in s["languages"] else [])
+        s["target"] = self.target.currentData()
+        QtCore.QTimer.singleShot(0, lambda: self._build(0))   # non si distrugge un menu mentre sta ancora lavorando
 
     def _go(self, step: int) -> None:
         i = self.stack.currentIndex() + step
         if i >= self.stack.count():
             s = self.settings
             s["target"] = self.target.currentData()
-            s["languages"] = [c for c, b in self.lang_boxes.items() if b.isChecked()] or [s["target"]]
+            s["languages"] = self.langs.selected()
             self.chooser.apply(s)
             s["share"] = self.share.isChecked()
             s["first_run_done"] = True
@@ -239,7 +282,7 @@ class Wizard(QtWidgets.QDialog):
             return
         self.stack.setCurrentIndex(i)
         self.back.setEnabled(i > 0)
-        self.next.setText("Fine" if i == self.stack.count() - 1 else "Avanti")
+        self.next.setText(t("Fine") if i == self.stack.count() - 1 else t("Avanti"))
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -253,9 +296,19 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings = settings if settings is not None else load_settings()
         self.devices = devices if devices is not None else audio_devices()
         self.proc: QtCore.QProcess | None = None
-        self.setWindowTitle(f"livetrade-cod {__version__} — traduzione live della chat di gioco")
-        self.resize(940, 760)
+        self._session_file = ""
+        self._update: tuple[str, str] | None = None
         self.setWindowIcon(theme.app_icon())
+        self.resize(940, 800)
+        self.share_done.connect(self._log)
+        self.update_found.connect(self._show_update)
+        self.update_done.connect(self._update_finished)
+        self._build()
+
+    def _build(self, tab: int = 0) -> None:
+        """Costruisce tutta l'interfaccia nella lingua corrente. Richiamata quando cambia «la tua lingua»."""
+        i18n.set_language(self.settings["target"])
+        self.setWindowTitle(f"livetrade-cod {__version__} — {t('traduzione live della chat di gioco')}")
         header = QtWidgets.QFrame()
         header.setObjectName("header")
         row = QtWidgets.QHBoxLayout(header)
@@ -265,7 +318,7 @@ class MainWindow(QtWidgets.QMainWindow):
                                                 QtCore.Qt.TransformationMode.SmoothTransformation))
         brand = QtWidgets.QLabel("LIVETRADE-COD")
         brand.setObjectName("brand")
-        tagline = QtWidgets.QLabel("RADIO DA CAMPO · TRADUTTORE DI SQUADRA")
+        tagline = QtWidgets.QLabel(t("RADIO DA CAMPO · TRADUTTORE DI SQUADRA"))
         tagline.setObjectName("tagline")
         self.status = QtWidgets.QLabel()
         self.status.setObjectName("status")
@@ -283,35 +336,36 @@ class MainWindow(QtWidgets.QMainWindow):
         row.addWidget(self.lamp)
         row.addSpacing(10)
         row.addWidget(self.vu)
-        tabs = QtWidgets.QTabWidget()
-        self.tabs = tabs
-        tabs.addTab(self._tab_run(), "TRADUZIONE")
-        tabs.addTab(self._tab_registry(), "REGISTRO")
-        tabs.addTab(self._tab_privacy(), "CONDIVISIONE")
-        tabs.currentChanged.connect(lambda i: self._load_sessions() if i == 1 else None)
-        central = theme.Chassis()
-        col = QtWidgets.QVBoxLayout(central)
-        col.setContentsMargins(10, 10, 10, 22)
-        col.setSpacing(8)
+
         self.banner = QtWidgets.QFrame()
         self.banner.setObjectName("banner")
         brow = QtWidgets.QHBoxLayout(self.banner)
         brow.setContentsMargins(12, 6, 6, 6)
         self.banner_text = QtWidgets.QLabel()
         self.banner_text.setWordWrap(True)
-        self.banner_button = QtWidgets.QPushButton("AGGIORNA")
+        self.banner_button = QtWidgets.QPushButton(t("AGGIORNA"))
         self.banner_button.clicked.connect(self._update_program)
         brow.addWidget(self.banner_text, 1)
         brow.addWidget(self.banner_button)
         self.banner.hide()
+
+        self.tabs = QtWidgets.QTabWidget()
+        self.tabs.addTab(self._tab_run(), t("TRADUZIONE"))
+        self.tabs.addTab(self._tab_registry(), t("REGISTRO"))
+        self.tabs.addTab(self._tab_privacy(), t("CONDIVISIONE"))
+        self.tabs.currentChanged.connect(lambda i: self._load_sessions() if i == 1 else None)
+        central = theme.Chassis()
+        col = QtWidgets.QVBoxLayout(central)
+        col.setContentsMargins(10, 10, 10, 22)
+        col.setSpacing(8)
         col.addWidget(header)
         col.addWidget(self.banner)
-        col.addWidget(tabs, 1)
+        col.addWidget(self.tabs, 1)
         self.setCentralWidget(central)
+        self.tabs.setCurrentIndex(tab)
         self._set_status("FERMO", "idle")
-        self.share_done.connect(self._log)
-        self.update_found.connect(self._show_update)
-        self.update_done.connect(self._update_finished)
+        if self._update:
+            self._show_update(*self._update)
 
     # ---- scheda Traduzione ----------------------------------------------------------------------
 
@@ -322,92 +376,83 @@ class MainWindow(QtWidgets.QMainWindow):
         lay = QtWidgets.QVBoxLayout(page)
         lay.setContentsMargins(16, 6, 16, 14)
 
-        box = QtWidgets.QGroupBox("LINGUE")
+        box = QtWidgets.QGroupBox(t("LINGUE"))
         row = QtWidgets.QHBoxLayout(box)
-        self.target = _combo(LANGS, s["target"])
-        row.addWidget(QtWidgets.QLabel("La tua:"))
+        self.target = _combo([(c, lang_name(c)) for c in LANG_CODES], s["target"])
+        self.langs = LanguagePicker(s, columns=9, short=True)
+        row.addWidget(QtWidgets.QLabel(t("La tua:")))
         row.addWidget(self.target)
         row.addSpacing(12)
-        row.addWidget(QtWidgets.QLabel("Compagni:"))
-        self.lang_boxes = {}
-        for code, name in LANGS[:7]:
-            b = QtWidgets.QCheckBox(code.upper())
-            b.setToolTip(name)
-            b.setChecked(code in s["languages"])
-            self.lang_boxes[code] = b
-            row.addWidget(b)
+        row.addWidget(QtWidgets.QLabel(t("Compagni:")))
+        row.addWidget(self.langs)
         row.addStretch(1)
         lay.addWidget(box)
 
-        box = QtWidgets.QGroupBox("ASCOLTO DELLA CHAT VOCALE")
+        box = QtWidgets.QGroupBox(t("ASCOLTO DELLA CHAT VOCALE"))
         v = QtWidgets.QVBoxLayout(box)
         self.chooser = LineChooser(s, d)
         v.addWidget(self.chooser)
         lay.addWidget(box)
 
-        box = QtWidgets.QGroupBox("COSA VUOI")
+        box = QtWidgets.QGroupBox(t("COSA VUOI"))
         grid = QtWidgets.QGridLayout(box)
-        self.overlay = QtWidgets.QCheckBox("Sottotitoli sopra il gioco")
-        self.show_source = QtWidgets.QCheckBox("con la frase originale")
-        self.latency = QtWidgets.QCheckBox("con i millisecondi")
-        self.speak = QtWidgets.QCheckBox("Traduzione detta in cuffia")
-        self.passthrough = QtWidgets.QCheckBox("Voce originale in diretta (chi parla la tua lingua lo senti com'è)")
-        outs = [("", f"Uscita predefinita ({d['default'] or 'cuffie'})")] + [(n, n) for n in d["outputs"]]
+        self.overlay = QtWidgets.QCheckBox(t("Sottotitoli sopra il gioco"))
+        self.show_source = QtWidgets.QCheckBox(t("con la frase originale"))
+        self.latency = QtWidgets.QCheckBox(t("con i millisecondi"))
+        ok = s["target"] in VOICE_LANGS    # la voce sintetica esiste solo per alcune lingue
+        self.speak = QtWidgets.QCheckBox(t("Traduzione detta in cuffia") if ok else
+                                         t("Traduzione detta in cuffia (nessuna voce per questa lingua: solo sottotitoli)"))
+        self.speak.setEnabled(ok)
+        self.passthrough = QtWidgets.QCheckBox(t("Voce originale in diretta (chi parla la tua lingua lo senti com'è)"))
+        outs = [("", t("Uscita predefinita ({name})", name=d["default"] or t("cuffie")))] + [(n, n) for n in d["outputs"]]
         self.voice_out = _combo(outs, s["voice_out"])
-        self.asr = _combo([("whisper", "Whisper — più preciso, usa la scheda video"),
-                           ("parakeet", "Parakeet — leggero, usa la CPU, scheda video libera per il gioco")], s["asr"])
+        self.asr = _combo([("whisper", t("Whisper — più preciso, usa la scheda video")),
+                           ("parakeet", t("Parakeet — leggero, usa la CPU, scheda video libera per il gioco"))], s["asr"])
         self.silence = QtWidgets.QSpinBox()
         self.silence.setRange(150, 1000)
         self.silence.setSingleStep(50)
         self.silence.setSuffix(" ms")
         self.silence.setValue(int(s["silence_ms"]))
-        self.silence.setToolTip("Silenzio che chiude la frase. Più basso = traduzione prima, ma frasi spezzate alle pause.")
+        self.silence.setToolTip(t("Silenzio che chiude la frase. Più basso = traduzione prima, ma frasi spezzate alle pause."))
         for w, key in ((self.overlay, "overlay"), (self.show_source, "show_source"), (self.latency, "latency"),
                        (self.speak, "speak"), (self.passthrough, "passthrough")):
             w.setChecked(bool(s[key]))
-
-        def target_changed() -> None:   # la voce sintetica esiste solo per alcune lingue
-            ok = self.target.currentData() in VOICE_LANGS
-            self.speak.setEnabled(ok)
-            self.speak.setText("Traduzione detta in cuffia" if ok else
-                               "Traduzione detta in cuffia (nessuna voce per questa lingua: solo sottotitoli)")
-
-        self.target.currentIndexChanged.connect(target_changed)
-        target_changed()
         grid.addWidget(self.overlay, 0, 0)
         grid.addWidget(self.show_source, 0, 1)
         grid.addWidget(self.latency, 0, 2)
         grid.addWidget(self.speak, 1, 0)
-        grid.addWidget(QtWidgets.QLabel("su:"), 1, 1, QtCore.Qt.AlignmentFlag.AlignRight)
+        grid.addWidget(QtWidgets.QLabel(t("su:")), 1, 1, QtCore.Qt.AlignmentFlag.AlignRight)
         grid.addWidget(self.voice_out, 1, 2)
         grid.addWidget(self.passthrough, 2, 0, 1, 3)
-        grid.addWidget(QtWidgets.QLabel("Riconoscitore:"), 3, 0)
+        grid.addWidget(QtWidgets.QLabel(t("Riconoscitore:")), 3, 0)
         grid.addWidget(self.asr, 3, 1, 1, 2)
-        grid.addWidget(QtWidgets.QLabel("Fine frase dopo:"), 4, 0)
+        grid.addWidget(QtWidgets.QLabel(t("Fine frase dopo:")), 4, 0)
         grid.addWidget(self.silence, 4, 1)
         grid.setColumnStretch(2, 1)
         lay.addWidget(box)
 
-        box = QtWidgets.QGroupBox("LA TUA VOCE TRADOTTA VERSO I COMPAGNI (RICHIEDE VB-CABLE)")
+        box = QtWidgets.QGroupBox(t("LA TUA VOCE TRADOTTA VERSO I COMPAGNI (RICHIEDE VB-CABLE)"))
         box.setCheckable(True)
         box.setChecked(bool(s["mic_on"]))
         self.mic_box = box
         row = QtWidgets.QHBoxLayout(box)
-        self.mic = _combo([("", "Microfono predefinito")] + [(n, n) for n in d["mics"]], s["mic"])
-        self.mic_target = _combo([(c, n) for c, n in LANGS if c in VOICE_LANGS], s["mic_target"])
+        self.mic = _combo([("", t("Microfono predefinito"))] + [(n, n) for n in d["mics"]], s["mic"])
+        voices = [(c, lang_name(c)) for c in LANG_CODES if c in VOICE_LANGS and c != s["target"]]
+        self.mic_target = _combo(voices, s["mic_target"] if s["mic_target"] != s["target"] else voices[0][0])
         self.mic_output = _combo([(n, n) for n in d["outputs"]] or [("CABLE Input", "CABLE Input")], s["mic_output"])
-        for label, w in (("Microfono:", self.mic), ("ti sentono in:", self.mic_target), ("microfono virtuale:", self.mic_output)):
+        for label, w in ((t("Microfono:"), self.mic), (t("ti sentono in:"), self.mic_target),
+                         (t("microfono virtuale:"), self.mic_output)):
             row.addWidget(QtWidgets.QLabel(label))
             row.addWidget(w)
         lay.addWidget(box)
 
         row = QtWidgets.QHBoxLayout()
-        self.start = QtWidgets.QPushButton("AVVIA")
+        self.start = QtWidgets.QPushButton(t("AVVIA"))
         self.start.setObjectName("go")
         self.start.setMinimumHeight(46)
         self.start.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
         self.start.clicked.connect(self.toggle)
-        wizard = QtWidgets.QPushButton("CONFIGURAZIONE GUIDATA")
+        wizard = QtWidgets.QPushButton(t("CONFIGURAZIONE GUIDATA"))
         wizard.clicked.connect(self.run_wizard)
         row.addWidget(self.start, 1)
         row.addWidget(wizard)
@@ -417,20 +462,30 @@ class MainWindow(QtWidgets.QMainWindow):
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(2000)
         self.log.setObjectName("log")
-        self.log.setPlaceholderText("Qui compaiono le frasi riconosciute, le traduzioni e i tempi.")
+        self.log.setPlaceholderText(t("Qui compaiono le frasi riconosciute, le traduzioni e i tempi."))
         lay.addWidget(self.log, 1)
         if d.get("error"):
-            self._log(f"Scheda audio non leggibile: {d['error']}")
+            self._log(t("Scheda audio non leggibile: {error}", error=d["error"]))
+        self.target.currentIndexChanged.connect(self._target_changed)
         return page
 
-    def collect(self) -> dict:
+    def _target_changed(self) -> None:
+        """Cambiata la propria lingua: cambiano le scritte e l'elenco delle lingue dei compagni."""
+        self.collect(new_target=self.target.currentData())
+        save_settings(self.settings)
+        QtCore.QTimer.singleShot(0, lambda: self._build(self.tabs.currentIndex()))
+
+    def collect(self, new_target: str | None = None) -> dict:
         s = self.settings
-        s["target"] = self.target.currentData()
-        s["languages"] = [c for c, b in self.lang_boxes.items() if b.isChecked()] or [s["target"]]
+        s["languages"] = self.langs.selected() + ([s["target"]] if s["target"] in s["languages"] else [])
+        if new_target:
+            s["target"] = new_target
         self.chooser.apply(s)
         for w, key in ((self.overlay, "overlay"), (self.show_source, "show_source"), (self.latency, "latency"),
-                       (self.speak, "speak"), (self.passthrough, "passthrough")):
+                       (self.passthrough, "passthrough")):
             s[key] = w.isChecked()
+        if self.speak.isEnabled():
+            s["speak"] = self.speak.isChecked()
         s["voice_out"], s["asr"], s["silence_ms"] = self.voice_out.currentData(), self.asr.currentData(), self.silence.value()
         s["mic_on"], s["mic"] = self.mic_box.isChecked(), self.mic.currentData()
         s["mic_target"], s["mic_output"] = self.mic_target.currentData(), self.mic_output.currentData()
@@ -438,15 +493,16 @@ class MainWindow(QtWidgets.QMainWindow):
         return s
 
     def _set_status(self, text: str, state: str) -> None:
-        self.status.setText(text)
+        self.status.setText(t(text))
         self.lamp.set_state(state)
         self.status.setProperty("state", state)
         self.status.style().unpolish(self.status)
         self.status.style().polish(self.status)
 
     def _set_running(self, running: bool) -> None:
-        self.start.setText("FERMA" if running else "AVVIA")
+        self.start.setText(t("FERMA") if running else t("AVVIA"))
         self.vu.set_active(running)
+        self.target.setEnabled(not running)   # cambiare lingua ricostruisce l'interfaccia: non a traduzione in corso
         self.start.setProperty("running", "true" if running else "false")
         self.start.style().unpolish(self.start)
         self.start.style().polish(self.start)
@@ -478,7 +534,7 @@ class MainWindow(QtWidgets.QMainWindow):
                         build_args(s, "config.toml" if Path("config.toml").is_file() else None))
         self._set_running(True)
         self._set_status("CARICO I MODELLI", "busy")
-        self._log("Carico i modelli… (al primo avvio li scarica: può volerci qualche minuto)")
+        self._log(t("Carico i modelli… (al primo avvio li scarica: può volerci qualche minuto)"))
 
     def _read(self) -> None:
         for line in bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace").splitlines():
@@ -503,9 +559,9 @@ class MainWindow(QtWidgets.QMainWindow):
             def work() -> None:
                 from .share import send
                 try:
-                    self.share_done.emit(f"Condivisione: {send(path, url)} frasi inviate.")
+                    self.share_done.emit(t("Condivisione: {n} frasi inviate.", n=send(path, url)))
                 except Exception as exc:
-                    self.share_done.emit(f"Condivisione non riuscita ({exc}). Le frasi restano nel registro.")
+                    self.share_done.emit(t("Condivisione non riuscita ({error}). Le frasi restano nel registro.", error=exc))
 
             threading.Thread(target=work, daemon=True).start()
 
@@ -522,24 +578,26 @@ class MainWindow(QtWidgets.QMainWindow):
             try:
                 changed = update.update_data(info)
                 if changed:
-                    self.share_done.emit("Traduzioni aggiornate: " + ", ".join(changed) + ". Valgono dal prossimo avvio.")
+                    self.share_done.emit(t("Traduzioni aggiornate: {files}. Valgono dal prossimo avvio.", files=", ".join(changed)))
             except Exception as exc:
-                self.share_done.emit(f"Aggiornamento del frasario non riuscito ({exc}).")
+                self.share_done.emit(t("Aggiornamento del frasario non riuscito ({error}).", error=exc))
             if update.is_newer(str(info["version"])):
                 self.update_found.emit(str(info["version"]), str(info.get("notes", "")))
 
         threading.Thread(target=work, daemon=True).start()
 
     def _show_update(self, version: str, notes: str) -> None:
-        self.banner_text.setText(f"È disponibile la versione {version} (hai la {__version__}). {notes}")
+        self._update = (version, notes)
+        self.banner_text.setText(t("È disponibile la versione {new} (hai la {old}). {notes}",
+                                   new=version, old=__version__, notes=notes))
         self.banner.show()
 
     def _update_program(self) -> None:
         if self.proc is not None:
-            QtWidgets.QMessageBox.information(self, "livetrade-cod", "Ferma la traduzione prima di aggiornare.")
+            QtWidgets.QMessageBox.information(self, "livetrade-cod", t("Ferma la traduzione prima di aggiornare."))
             return
         self.banner_button.setEnabled(False)
-        self.banner_text.setText("Aggiornamento in corso… non chiudere il programma.")
+        self.banner_text.setText(t("Aggiornamento in corso… non chiudere il programma."))
 
         def work() -> None:
             from . import update
@@ -553,18 +611,22 @@ class MainWindow(QtWidgets.QMainWindow):
     def _update_finished(self, ok: bool, message: str) -> None:
         if not ok:
             self.banner_button.setEnabled(True)
-            self.banner_text.setText(f"Aggiornamento non riuscito: {message}")
+            self.banner_text.setText(t("Aggiornamento non riuscito: {error}", error=message))
             return
-        QtWidgets.QMessageBox.information(self, "livetrade-cod", f"Aggiornamento completato ({message}). Il programma si riavvia.")
+        QtWidgets.QMessageBox.information(self, "livetrade-cod",
+                                          t("Aggiornamento completato ({what}). Il programma si riavvia.", what=message))
         save_settings(self.collect())
         QtCore.QProcess.startDetached(sys.executable, ["-m", "livetrade_cod", "gui"], os.getcwd())
         QtWidgets.QApplication.quit()
 
     def run_wizard(self) -> None:
+        if self.proc is not None:
+            return
         s = self.collect()
         if Wizard(s, self.devices, self.cfg.share_url, self).exec():
             save_settings(s)
-            QtWidgets.QMessageBox.information(self, "livetrade-cod", "Configurazione salvata. Riapri il programma per vederla applicata.")
+        self._build()     # la procedura puo' aver cambiato lingua e scelte: si ridisegna tutto
+        self._log(t("Configurazione salvata."))
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         save_settings(self.collect())
@@ -586,16 +648,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.sessions = QtWidgets.QListWidget()
         self.sessions.setMaximumWidth(230)
         self.sessions.currentItemChanged.connect(self._show_session)
-        left.addWidget(QtWidgets.QLabel("Sessioni"))
+        left.addWidget(QtWidgets.QLabel(t("Sessioni")))
         left.addWidget(self.sessions, 1)
         for text, fn in (("Analizza tutto", self._analyze), ("Apri la cartella", self._open_dir),
                          ("Elimina la sessione", self._delete_session)):
-            b = QtWidgets.QPushButton(text)
+            b = QtWidgets.QPushButton(t(text))
             b.clicked.connect(fn)
             left.addWidget(b)
         lay.addLayout(left)
         self.table = QtWidgets.QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels(["Ora", "Lingua", "Detto", "Tradotto", "Come", "Sicurezza"])
+        self.table.setHorizontalHeaderLabels([t(h) for h in ("Ora", "Lingua", "Detto", "Tradotto", "Come", "Sicurezza")])
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setWordWrap(True)
         self.table.verticalHeader().setVisible(False)
@@ -627,7 +689,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.table.setRowCount(0)
         if item is None:
             return
-        names = {"frasario": "frasario", "mt": "traduttore", "uguale": "già nella tua lingua", "": "non tradotta"}
+        names = {"frasario": t("frasario"), "mt": t("traduttore"), "uguale": t("già nella tua lingua"), "": t("non tradotta")}
         for line in Path(item.data(QtCore.Qt.ItemDataRole.UserRole)).read_text(encoding="utf-8").splitlines():
             try:
                 r = json.loads(line)
@@ -637,7 +699,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 continue
             words = r.get("words") or []
             conf = sum(w[1] for w in words) / len(words) if words else 1.0
-            lang = r["lang"].upper() + (" (tu)" if r.get("dir") == "microfono" else "")
+            lang = r["lang"].upper() + (f" {t('(tu)')}" if r.get("dir") == "microfono" else "")
             via = names.get(r.get("via", "mt" if r.get("translated") else ""), r.get("via", ""))
             row = self.table.rowCount()
             self.table.insertRow(row)
@@ -660,7 +722,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if candidates:
                 (d / "candidati.toml").write_text(candidates, encoding="utf-8")
         dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle("Analisi del registro")
+        dlg.setWindowTitle(t("Analisi del registro"))
         dlg.resize(820, 600)
         view = QtWidgets.QTextBrowser()
         view.setMarkdown(report)
@@ -677,7 +739,8 @@ class MainWindow(QtWidgets.QMainWindow):
         if item is None:
             return
         path = Path(item.data(QtCore.Qt.ItemDataRole.UserRole))
-        ask = QtWidgets.QMessageBox.question(self, "livetrade-cod", f"Eliminare definitivamente la sessione {path.stem}?")
+        ask = QtWidgets.QMessageBox.question(self, "livetrade-cod",
+                                             t("Eliminare definitivamente la sessione {name}?", name=path.stem))
         if ask == QtWidgets.QMessageBox.StandardButton.Yes:
             path.unlink(missing_ok=True)
             self._load_sessions()
@@ -689,17 +752,17 @@ class MainWindow(QtWidgets.QMainWindow):
         page.setObjectName("page")
         lay = QtWidgets.QVBoxLayout(page)
         lay.setContentsMargins(16, 14, 16, 14)
-        text = QtWidgets.QLabel(SHARE_TEXT)
+        text = QtWidgets.QLabel(t(SHARE_TEXT))
         text.setWordWrap(True)
         lay.addWidget(text)
         url = self.cfg.share_url
-        self.share = QtWidgets.QCheckBox("Invia automaticamente il testo delle frasi alla fine di ogni sessione")
+        self.share = QtWidgets.QCheckBox(t("Invia automaticamente il testo delle frasi alla fine di ogni sessione"))
         self.share.setChecked(bool(self.settings["share"]) and bool(url))
         self.share.setEnabled(bool(url))
         lay.addWidget(self.share)
-        lay.addWidget(_note(f"Indirizzo di raccolta: {url}" if url else
-                            "In questa versione non c'è ancora un indirizzo di raccolta: non viene inviato niente."))
-        preview = QtWidgets.QPushButton("Mostra cosa verrebbe inviato per l'ultima sessione")
+        lay.addWidget(_note(t("Indirizzo di raccolta: {url}", url=url) if url else
+                            t("In questa versione non c'è ancora un indirizzo di raccolta: non viene inviato niente.")))
+        preview = QtWidgets.QPushButton(t("Mostra cosa verrebbe inviato per l'ultima sessione"))
         preview.clicked.connect(self._preview)
         lay.addWidget(preview, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         self.preview = QtWidgets.QPlainTextEdit()
@@ -713,7 +776,7 @@ class MainWindow(QtWidgets.QMainWindow):
         d = self._registry_dir()
         files = sorted(d.glob("*.jsonl")) if d.is_dir() else []
         if not files:
-            self.preview.setPlainText("Nessuna sessione nel registro.")
+            self.preview.setPlainText(t("Nessuna sessione nel registro."))
             return
         self.preview.setPlainText(json.dumps(build_payload(str(files[-1])), ensure_ascii=False, indent=2))
 
