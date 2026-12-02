@@ -110,14 +110,19 @@ il riepilogo a fine sessione e `python -m livetrade_cod analyze` danno i numeri 
 3. Scarica il progetto (pulsante verde **Code › Download ZIP** su GitHub) ed estrailo.
 4. Doppio clic su `install.bat`. Se Python manca prova a installarlo con winget. Alla fine deve
    comparire `GPU: ok` e sul desktop il collegamento **livetrade-cod**.
-5. Apri **livetrade-cod** dal desktop (o `livetrade-cod.bat`): la configurazione guidata chiede le lingue,
-   propone la linea audio libera da dedicare alla chat vocale e dice cosa impostare in Warzone.
+5. Apri **livetrade-cod** dal desktop (o `Avvia livetrade-cod.exe` nella cartella; se l'eseguibile non è
+   stato creato c'è `Avvia livetrade-cod.bat`): la configurazione guidata chiede le lingue, propone la linea
+   audio libera da dedicare alla chat vocale e dice cosa impostare in Warzone. Se sul PC non c'è un'uscita
+   libera, un pulsante scarica VB-CABLE dal sito ufficiale e ne apre l'installatore (serve la conferma da
+   amministratore di Windows e un riavvio).
 6. Al primo avvio vengono scaricati i modelli da Hugging Face (circa 1,6 GB per Whisper, 80 MB per
    coppia di lingue, 340 MB per la voce).
 
 Senza GPU: `--compute cpu --model small` (non regge il tempo reale su frasi lunghe).
 
-Non c'è ancora un installatore unico (.exe): l'installazione passa da `install.bat`.
+Non c'è ancora un installatore unico (.exe): l'installazione passa da `install.bat`. `Avvia livetrade-cod.exe`
+è solo un programma di avvio con l'icona: `install.bat` lo compila sul tuo PC da `launcher/Avvia.cs` con il
+compilatore C# incluso in Windows, quindi nel repository non c'è nessun eseguibile.
 
 ## Uso da terminale
 
@@ -132,6 +137,12 @@ python -m livetrade_cod analyze                      analisi del registro
 `--languages` sono le lingue attese nel party. Metti anche la tua (`it`) se qualcuno la parla: quelle
 frasi non vengono tradotte né dette. Con una sola lingua il riconoscimento è più veloce.
 
+**Lingua fuori elenco.** Se un compagno parla una lingua che non hai messo in elenco e il riconoscitore la
+sente in modo netto (`asr.outside_prob`, 0.8, su almeno 0,6 s di audio), la frase non viene più forzata su
+una delle lingue attese: viene tradotta da quella lingua, se esiste il modello, e nel riquadro compare
+l'avviso di aggiungerla. Il modello viene caricato in sottofondo, quindi la prima frase resta non tradotta.
+Provato con un file spagnolo senza lo spagnolo in elenco; non ancora in partita.
+
 ### Solo le voci, non gli spari
 
 In Warzone: Impostazioni > Audio > dispositivo di uscita della chat vocale = un'uscita che non usi
@@ -141,7 +152,9 @@ in schermo intero esclusivo l'overlay non si vede.
 
 ## Migliorare la traduzione giocando
 
-1. Gioca. Ogni sessione scrive `registro/AAAA-MM-GG_HHMMSS.jsonl` (solo testo, niente audio).
+1. Gioca. Ogni sessione scrive `registro/AAAA-MM-GG_HHMMSS.jsonl` (solo testo, niente audio): per ogni
+   frase anche la lingua sentita dal riconoscitore e cosa ne ha fatto la voce (detta, in ritardo, incerta).
+   Una sessione senza frasi non lascia file.
 2. `python -m livetrade_cod analyze` scrive `registro/analisi.md` e `registro/candidati.toml`.
 3. Correggi a mano le rese in `candidati.toml` e copia quelle buone in `frasari/warzone.toml`;
    aggiungi a `glossaries/warzone.toml` i termini storpiati.
@@ -168,6 +181,8 @@ niente a nessuno.
 - **Cancellazione**: i contributi sono anonimi, quindi non è possibile risalire a quelli di una
   singola persona. Se vuoi far rimuovere una frase precisa, apri una issue indicandola.
 - **Per non inviare mai**: lascia la spunta vuota, oppure metti `share_url = ""` in `config.toml`.
+- **Per chi gestisce la raccolta**: con la variabile d'ambiente `LIVETRADE_ADMIN_TOKEN` impostata,
+  all'apertura l'interfaccia scarica i contributi nuovi in `contributi/` e scrive nel riquadro quanti sono.
 
 *English: sharing is off unless you tick the opt-in box. If you do, only aggregated text (recognized
 phrase, translation, language, count, average confidence) is sent at the end of a session to the
@@ -200,6 +215,8 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - `translate.device` (`cpu`): `cuda` solo se la CPU è il collo di bottiglia.
 - `translate.backend`: `opus` (veloce) o `madlad` (più fedele, 3 GB, più lento).
 - `repair.min_confidence`: scarta le frasi capite male.
+- `speech.short_min_confidence` (0.7): soglia per dire a voce le frasi fino a `short_max_words` (4) parole.
+  Le frasi del frasario usano la soglia normale (`speech.min_confidence`, 0.5).
 
 ## Limiti noti
 
@@ -223,7 +240,7 @@ python -m pytest
 Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.py`, `phrasebook.py`,
 `asr_parakeet.py` (riconoscitore leggero), `translate.py`, `pipeline.py` (motore condiviso tra le due direzioni), `tts.py` e `speech.py` (voce),
 `overlay.py`, `registry.py` (registro e analisi), `share.py` (invio facoltativo), `gui.py` e
-`theme.py` (interfaccia), `update.py` (aggiornamenti), `cli.py`.
+`theme.py` (interfaccia), `update.py` (aggiornamenti), `cable.py` (installazione di VB-CABLE), `cli.py`.
 
 ## Licenze
 

@@ -152,6 +152,18 @@
   "{name}, muta mentre parla la voce sintetica": "{name}, sentetik ses konuşurken sessiz",
   "{name}, originale in diretta su {out}": "{name}, özgün ses canlı olarak {out} üzerinde",
   "Auto (lingua dell'ultimo compagno)": "Otomatik (son takım arkadaşının dili)",
-  "Ti sentono in: {lang}": "Seni şu dilde duyuyorlar: {lang}"
+  "Ti sentono in: {lang}": "Seni şu dilde duyuyorlar: {lang}",
+  "Sentita una lingua fuori elenco: {lang}. Aggiungila tra le lingue dei compagni per riconoscerla meglio.": "Listede olmayan bir dil duyuldu: {lang}. Daha iyi tanınması için takım arkadaşlarının dillerine ekle.",
+  "ATTENZIONE: senso inverso spento: {error} Per far sentire la tua voce tradotta ai compagni serve un microfono virtuale (VB-CABLE).": "DİKKAT: ters yön kapalı: {error} Takım arkadaşlarının çevrilmiş sesini duyması için sanal bir mikrofon (VB-CABLE) gerekir.",
+  "Installa la linea dedicata (VB-CABLE)": "Ayrı hattı kur (VB-CABLE)",
+  "VB-CABLE è un driver audio gratuito di VB-Audio. Viene scaricato dal sito ufficiale (vb-audio.com) e installato dal suo installatore: Windows chiederà la conferma da amministratore. Vuoi procedere?": "VB-CABLE, VB-Audio'nun ücretsiz bir ses sürücüsüdür. Resmi siteden (vb-audio.com) indirilir ve kendi kurulum programıyla kurulur: Windows yönetici onayı isteyecek. Devam etmek istiyor musun?",
+  "Scarico VB-CABLE dal sito ufficiale…": "VB-CABLE resmi siteden indiriliyor…",
+  "Si è aperto l'installatore di VB-CABLE: premi «Install Driver», poi riavvia il PC e riapri livetrade-cod. La linea «CABLE Input» comparirà tra quelle disponibili.": "VB-CABLE kurulum programı açıldı: «Install Driver» düğmesine bas, sonra bilgisayarı yeniden başlat ve livetrade-cod'u tekrar aç. «CABLE Input» hattı kullanılabilir hatlar arasında görünecek.",
+  "Installazione di VB-CABLE non riuscita ({error}). Si apre la pagina da cui scaricarlo a mano.": "VB-CABLE kurulumu başarısız oldu ({error}). Elle indirebileceğin sayfa açılıyor.",
+  "Crea un'uscita audio in più da dedicare alla chat vocale.": "Sesli sohbete ayırmak için ek bir ses çıkışı oluşturur.",
+  "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "VB-CABLE kurulu değil: sanal mikrofon olmadan takım arkadaşların çevrilmiş sesini duyamaz.",
+  "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Alınan katkılar: {n} yeni, {dir} içine kaydedildi.",
+  "Contributi: nessuno nuovo.": "Katkılar: yeni yok.",
+  "Contributi non scaricati ({error}).": "Katkılar indirilemedi ({error})."
  }
 }

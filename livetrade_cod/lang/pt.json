@@ -152,6 +152,18 @@
   "{name}, muta mentre parla la voce sintetica": "{name}, muda enquanto a voz sintética fala",
   "{name}, originale in diretta su {out}": "{name}, original ao vivo em {out}",
   "Auto (lingua dell'ultimo compagno)": "Auto (idioma do último companheiro)",
-  "Ti sentono in: {lang}": "Eles ouvem você em: {lang}"
+  "Ti sentono in: {lang}": "Eles ouvem você em: {lang}",
+  "Sentita una lingua fuori elenco: {lang}. Aggiungila tra le lingue dei compagni per riconoscerla meglio.": "Ouvida uma língua fora da lista: {lang}. Adiciona-a às línguas dos companheiros para a reconhecer melhor.",
+  "ATTENZIONE: senso inverso spento: {error} Per far sentire la tua voce tradotta ai compagni serve un microfono virtuale (VB-CABLE).": "ATENÇÃO: sentido inverso desligado: {error} Para os companheiros ouvirem a tua voz traduzida é preciso um microfone virtual (VB-CABLE).",
+  "Installa la linea dedicata (VB-CABLE)": "Instalar a linha dedicada (VB-CABLE)",
+  "VB-CABLE è un driver audio gratuito di VB-Audio. Viene scaricato dal sito ufficiale (vb-audio.com) e installato dal suo installatore: Windows chiederà la conferma da amministratore. Vuoi procedere?": "O VB-CABLE é um controlador de áudio gratuito da VB-Audio. É descarregado do site oficial (vb-audio.com) e instalado pelo seu próprio instalador: o Windows vai pedir a confirmação de administrador. Queres continuar?",
+  "Scarico VB-CABLE dal sito ufficiale…": "A descarregar o VB-CABLE do site oficial…",
+  "Si è aperto l'installatore di VB-CABLE: premi «Install Driver», poi riavvia il PC e riapri livetrade-cod. La linea «CABLE Input» comparirà tra quelle disponibili.": "O instalador do VB-CABLE abriu: carrega em «Install Driver», depois reinicia o PC e volta a abrir o livetrade-cod. A linha «CABLE Input» vai aparecer entre as disponíveis.",
+  "Installazione di VB-CABLE non riuscita ({error}). Si apre la pagina da cui scaricarlo a mano.": "A instalação do VB-CABLE falhou ({error}). Abre-se a página para o descarregar à mão.",
+  "Crea un'uscita audio in più da dedicare alla chat vocale.": "Cria mais uma saída de áudio para dedicar ao chat de voz.",
+  "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "O VB-CABLE não está instalado: sem microfone virtual os companheiros não conseguem ouvir a tua voz traduzida.",
+  "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Contribuições recebidas: {n} novas, guardadas em {dir}.",
+  "Contributi: nessuno nuovo.": "Contribuições: nenhuma nova.",
+  "Contributi non scaricati ({error}).": "Contribuições não descarregadas ({error})."
  }
 }

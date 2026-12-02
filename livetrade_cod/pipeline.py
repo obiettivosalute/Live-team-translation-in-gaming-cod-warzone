@@ -19,6 +19,7 @@ from .audio import AudioSource
 from .config import SAMPLE_RATE, Config
 from .events import Subtitle, Utterance
 from .glossary import Glossary, Repairer
+from .i18n import t as tr
 from .phrasebook import Phrasebook, normalize
 from .timing import TimingLog
 from .translate import Translator
@@ -47,6 +48,33 @@ class Engine:
         self.translator = Translator(cfg.translate)
         self.phrasebook = Phrasebook.load(cfg.translate.phrasebook, cfg.translate.phrase_fuzzy)
         self._lock = threading.Lock()  # un solo lavoro alla volta sulla GPU
+        self._loading: set[tuple[str, str]] = set()   # modelli di traduzione in caricamento in sottofondo
+        self._outside: set[str] = set()               # lingue fuori elenco gia' segnalate
+
+    def _can_translate_now(self, src: str, target: str) -> bool:
+        """Come `can_translate`, ma senza mai fermare la partita: un modello non ancora in memoria (lingua
+        fuori elenco) viene caricato in sottofondo, e fino ad allora la frase resta non tradotta."""
+        if not self.translator.can_translate(src, target):
+            return False
+        if self.translator.ready(src, target):
+            return True
+        if (src, target) not in self._loading:
+            self._loading.add((src, target))
+
+            def load() -> None:
+                try:
+                    self.translator.preload([src], target)
+                except Exception as exc:   # modello non scaricabile: la lingua resta non tradotta
+                    print(tr("ERRORE: {error}", error=repr(exc)), flush=True)
+
+            threading.Thread(target=load, daemon=True).start()
+        return False
+
+    def _note_outside(self, language: str) -> None:
+        if language not in self._outside:
+            self._outside.add(language)
+            print(tr("Sentita una lingua fuori elenco: {lang}. Aggiungila tra le lingue dei compagni per "
+                     "riconoscerla meglio.", lang=language.upper()), flush=True)
 
     def warmup(self) -> None:
         import numpy as np
@@ -81,12 +109,15 @@ class Engine:
             t2 = time.perf_counter()
             text, translated, via = src_text, False, ""
             language = result.language
+            expected = getattr(self.recognizer, "languages", None) or []
+            if utt.final and expected and language not in expected:
+                self._note_outside(language)
             known = None
             if language != target:   # frase di gioco nota: resa fissa, niente traduttore
                 known = self.phrasebook.lookup(self.repairer.strip_fillers(src_text), language, target)
             if known:
                 text, translated, via = known, True, "frasario"
-            elif language != target and self.translator.can_translate(language, target):
+            elif language != target and self._can_translate_now(language, target):
                 protected, restored = self.repairer.protect(src_text, target)
                 out = self.repairer.restore(self.translator.translate(protected, language, target), restored)
                 if out is None:  # il traduttore ha perso un segnaposto: si traduce senza protezione
@@ -96,7 +127,17 @@ class Engine:
                 if utt.final and len(a) >= 8 and fuzz.ratio(a, b) >= self.cfg.translate.same_text:
                     # il traduttore ha restituito quasi lo stesso testo: chi parlava usava gia' la lingua
                     # d'arrivo e la lingua e' stata riconosciuta male. Non e' una traduzione: non va detta.
-                    text, translated, via, language = src_text, False, "uguale", target
+                    text, translated, via = src_text, False, "uguale"
+                    heard = result.detected
+                    if heard and heard != target and heard not in expected and result.detected_prob >= 0.4:
+                        # ...oppure parlava una lingua fuori elenco (visto in partita: tedesco forzato a
+                        # "inglese", testo tedesco restituito tale e quale). Non e' la lingua d'arrivo.
+                        language, via = heard, ""
+                        self._note_outside(heard)
+                        if self._can_translate_now(heard, target):
+                            text, translated, via = self.translator.translate(src_text, heard, target), True, "mt"
+                    else:
+                        language = target
             t3 = time.perf_counter()
         timings = {
             "audio_s": len(utt.audio) / SAMPLE_RATE,
@@ -107,7 +148,8 @@ class Engine:
             "mt_ms": (t3 - t2) * 1000,
             "total_ms": (t3 - utt.t_speech_end) * 1000,
         }
-        return Subtitle(utt.uid, utt.final, language, src_text, text, translated, words, timings, via, target)
+        return Subtitle(utt.uid, utt.final, language, src_text, text, translated, words, timings, via, target,
+                        result.detected, result.detected_prob)
 
 
 class Pipeline:

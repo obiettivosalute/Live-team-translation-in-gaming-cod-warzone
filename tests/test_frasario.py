@@ -93,8 +93,76 @@ def test_recognizer_prefers_target_language_when_close():
     assert r.choose_language("es", {"es": 0.55, "it": 0.40}) == "it"     # testa a testa: vince l'italiano
     assert r.choose_language("es", {"es": 0.90, "it": 0.05}) == "es"     # spagnolo netto
     assert r.choose_language("pt", {"pt": 0.6, "es": 0.3, "it": 0.05}) == "es"   # fuori elenco: la piu' probabile
+    # fuori elenco ma netta, su audio abbastanza lungo: resta quella (un compagno tedesco senza il tedesco in elenco)
+    assert r.choose_language("de", {"de": 0.95, "es": 0.04, "it": 0.005}, seconds=2.0) == "de"
+    assert r.choose_language("de", {"de": 0.95, "es": 0.04, "it": 0.005}, seconds=0.3) == "es"   # troppo corto per fidarsi
+    assert r.choose_language("de", {"de": 0.70, "es": 0.20, "it": 0.05}, seconds=2.0) == "es"   # non abbastanza netta
     r.languages = ["en", "es"]
     assert r.choose_language("es", {"es": 0.5, "it": 0.5}) == "es"       # l'italiano non e' tra le attese
+
+
+def test_whisper_words_keep_apostrophes_attached():
+    from livetrade_cod.asr import join_words
+
+    words = join_words([(" no,", 0.9), (" c", 0.8), ("'è", 0.6), (" la", 0.9), (" safe", 0.7), (" l", 0.9), ("'ho", 0.5), (" ", 0.1)])
+    assert [w.text for w in words] == ["no,", "c'è", "la", "safe", "l'ho"]
+    assert words[1].prob == 0.6 and words[4].prob == 0.5        # vale il pezzo meno sicuro
+
+
+def test_engine_handles_language_outside_the_list():
+    """Tedesco non in elenco: riconosciuto netto viene tradotto dal tedesco; forzato a "inglese" e restituito
+    uguale dal traduttore non diventa «gia' nella tua lingua»."""
+    import threading
+    from livetrade_cod.asr import AsrResult
+    from livetrade_cod.config import Config
+    from livetrade_cod.glossary import Glossary, Repairer
+    from livetrade_cod.pipeline import Engine
+
+    class Rec:
+        languages = ["en", "it"]
+        def __init__(self, result): self.result = result
+        def transcribe(self, audio, final=True): return self.result
+
+    class Tr:
+        def __init__(self, loaded): self.loaded, self.calls = set(loaded), []
+        def can_translate(self, src, tgt): return src in ("en", "de")
+        def ready(self, src, tgt): return src in self.loaded
+        def preload(self, sources, tgt): self.loaded.update(sources)
+        def translate(self, text, src, tgt):
+            self.calls.append(src)
+            return "Incredibile, guardo laggiù." if src == "de" else text   # l'inglese->italiano non tocca il tedesco
+
+    def engine(result, loaded):
+        e = Engine.__new__(Engine)
+        e.cfg = Config()
+        e.repairer = Repairer(Glossary(), e.cfg.repair)
+        e.recognizer, e.translator, e.phrasebook = Rec(result), Tr(loaded), Phrasebook()
+        e._lock, e._loading, e._outside = threading.Lock(), set(), set()
+        return e
+
+    german = [Word(w, 0.9) for w in "Unglaublich, ich gucke da runter.".split()]
+    utt = Utterance(np.zeros(16000, dtype="float32"), 1.0, 1.3)
+
+    e = engine(AsrResult("de", "x", german, False, "de", 0.95), loaded={"en", "de"})
+    sub = e.process(utt, "it")
+    assert (sub.src_lang, sub.via, sub.translated, sub.detected) == ("de", "mt", True, "de") and "guardo" in sub.text
+
+    e = engine(AsrResult("en", "x", german, True, "de", 0.6), loaded={"en", "de"})   # sotto soglia: forzato a inglese
+    sub = e.process(utt, "it")
+    assert (sub.src_lang, sub.via, sub.translated) == ("de", "mt", True) and e.translator.calls == ["en", "de"]
+
+    e = engine(AsrResult("de", "x", german, False, "de", 0.95), loaded={"en"})       # modello non ancora in memoria
+    sub = e.process(utt, "it")
+    assert (sub.src_lang, sub.translated, sub.via) == ("de", False, "")              # niente attese: resta l'originale
+    for _ in range(50):
+        if e.translator.ready("de", "it"): break
+        time.sleep(0.02)
+    assert e.process(utt, "it").translated                                           # caricato in sottofondo
+
+    italian = [Word(w, 0.9) for w in "via, via, via, via, via.".split()]
+    e = engine(AsrResult("en", "x", italian, True, "en", 0.5), loaded={"en"})        # italiano preso per inglese
+    sub = e.process(utt, "it")
+    assert (sub.src_lang, sub.via, sub.translated) == ("it", "uguale", False)
 
 
 class FakeEngine:
@@ -205,17 +273,30 @@ def test_registry_and_analysis(tmp_path):
     reg.emit(sub(4, "Res me", "Rianimami", via="frasario"))
     reg.emit(sub(5, "blorp zzzt krak", "blorp", prob=0.1))
     reg.emit(Subtitle(6, False, "en", "parziale", "parziale", True))
-    reg.for_direction("microfono").emit(sub(7, "Sono a terra", "I'm down", via="frasario", lang="it"))
+    mic = reg.for_direction("microfono")
+    mic.emit(sub(7, "Sono a terra", "I'm down", via="frasario", lang="it"))
+    heard = sub(8, "Unglaublich ich gucke", "Incredibile, guardo", lang="de")
+    heard.detected, heard.detected_prob = "de", 0.93
+    reg.emit(heard)
+    reg.voice(1, "detta", 812.4)
+    reg.voice(5, "incerta")
+    mic.voice(7, "detta", 640.0)
     reg._f.close()
+    lines = [json.loads(l) for l in reg.path.read_text(encoding="utf-8").splitlines()]
+    assert "meta" in lines[0] and lines[-1] == {"voce": {"dir": "microfono", "uid": 7, "esito": "detta", "ms": 640}}
+    assert lines[-4]["detected"] == ["de", 0.93]
+    empty = RegistrySink(str(tmp_path / "nessuna-frase"), {"target": "it"})
+    assert not empty.path.exists()                       # sessione senza frasi: nessun file
     (d / "vecchio.jsonl").write_text(json.dumps({"uid": 1, "lang": "es", "source": "Dai spara adesso",
         "text": "Dai spara adesso", "translated": True, "timings": {}, "words": []}) + "\n{rotto\n", encoding="utf-8")
 
     rows, files = load_records(str(d))
-    assert files == 2 and len(rows) == 7 and rows[0]["target"] == "it" and rows[-1]["via"] == "mt"
+    assert files == 2 and len(rows) == 8 and rows[0]["target"] == "it" and rows[-1]["via"] == "mt"
     assert {r["dir"] for r in rows} == {"ascolto", "microfono"}
 
     report, cand = analyze(str(d), _book())
-    assert "Frasi: 7" in report and "frasario 3" in report
+    assert "Frasi: 8" in report and "frasario 3" in report
+    assert "Esiti: detta 2, incerta 1" in report and "mediana 726 ms" in report
     assert "| 2 | en→it | He's on the bridge |" in report and "| 2 | en→it | Res me | Rianimami (2) | sì |" in report
     unstable = report.split("Stessa frase, traduzioni diverse")[1].split("##")[0]
     assert "È sul ponte" in unstable and "Lui è sul ponte" in unstable and "Rianimami" not in unstable
@@ -224,7 +305,7 @@ def test_registry_and_analysis(tmp_path):
     assert 'en = ["he s on the bridge"]' in cand and "DA VERIFICARE" in cand and "res me" not in cand
 
     out = tmp_path / "contributo.jsonl"
-    assert export(str(d), str(out)) == 6
+    assert export(str(d), str(out)) == 7
     lines = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
     assert all("timings" not in l and "t" not in l and "uid" not in l for l in lines)
     assert lines[1]["count"] == 2 and lines[1]["source"] == "Res me"
@@ -427,6 +508,31 @@ def test_update_versions_data_and_archive(tmp_path):
     assert ran[0][:1] == ["git"] and "pull" in ran[0]
 
 
+def test_update_removes_files_no_longer_shipped_and_cable_package(tmp_path):
+    import io, zipfile
+    from livetrade_cod import cable
+    from livetrade_cod.update import remove_obsolete
+
+    (tmp_path / "prova-voce-1-file.bat").write_text("x")
+    (tmp_path / "livetrade-cod.bat").write_text("x")
+    (tmp_path / "config.toml").write_text("x")
+    assert remove_obsolete(str(tmp_path)) == 2 and [p.name for p in tmp_path.iterdir()] == ["config.toml"]
+
+    assert cable.has_cable(["Cuffie", "CABLE Input (VB-Audio Virtual Cable)"]) and not cable.has_cable(["Cuffie", "S/PDIF"])
+    page = b'<a href="https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack43.zip">x</a>'            b'<a href="https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip">y</a>'
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(cable.SETUP, b"exe")
+        z.writestr("../fuori.txt", b"no")
+    asked = []
+    def get(url, timeout=8.0):
+        asked.append(url)
+        return page if url == cable.PAGE else buf.getvalue()
+    setup = cable.download(str(tmp_path / "cavo"), get)
+    assert asked[-1].endswith("Pack46.zip") and setup.read_bytes() == b"exe"      # il pacchetto piu' recente
+    assert not (tmp_path / "fuori.txt").exists()                                  # niente fuori dalla cartella
+
+
 def test_personal_phrasebook_wins(tmp_path):
     (tmp_path / "warzone.toml").write_text('[[frase]]\nit = ["rianimami"]\nen = ["res me"]\n', encoding="utf-8")
     (tmp_path / "personale.toml").write_text('[[frase]]\nit = ["tirami su, fra"]\nen = ["res me"]\n\n'
@@ -442,7 +548,7 @@ def _engine_strings():
     import livetrade_cod
 
     found = {"ascolto", "microfono"}                      # etichette passate per variabile
-    for name in ("cli", "sinks", "timing", "speech", "audio", "vad", "tts"):
+    for name in ("cli", "sinks", "timing", "speech", "audio", "vad", "tts", "pipeline"):
         tree = ast.parse((Path(livetrade_cod.__file__).parent / f"{name}.py").read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr" and node.args \

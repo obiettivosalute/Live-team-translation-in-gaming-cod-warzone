@@ -152,6 +152,18 @@
   "{name}, muta mentre parla la voce sintetica": "{name}, stumm, während die synthetische Stimme spricht",
   "{name}, originale in diretta su {out}": "{name}, Original live auf {out}",
   "Auto (lingua dell'ultimo compagno)": "Auto (Sprache des letzten Mitspielers)",
-  "Ti sentono in: {lang}": "Sie hören dich auf: {lang}"
+  "Ti sentono in: {lang}": "Sie hören dich auf: {lang}",
+  "Sentita una lingua fuori elenco: {lang}. Aggiungila tra le lingue dei compagni per riconoscerla meglio.": "Sprache außerhalb der Liste gehört: {lang}. Füge sie zu den Sprachen der Mitspieler hinzu, damit sie besser erkannt wird.",
+  "ATTENZIONE: senso inverso spento: {error} Per far sentire la tua voce tradotta ai compagni serve un microfono virtuale (VB-CABLE).": "ACHTUNG: Rückrichtung aus: {error} Damit Mitspieler deine übersetzte Stimme hören, wird ein virtuelles Mikrofon (VB-CABLE) benötigt.",
+  "Installa la linea dedicata (VB-CABLE)": "Eigene Leitung installieren (VB-CABLE)",
+  "VB-CABLE è un driver audio gratuito di VB-Audio. Viene scaricato dal sito ufficiale (vb-audio.com) e installato dal suo installatore: Windows chiederà la conferma da amministratore. Vuoi procedere?": "VB-CABLE ist ein kostenloser Audiotreiber von VB-Audio. Er wird von der offiziellen Seite (vb-audio.com) heruntergeladen und von seinem eigenen Installationsprogramm installiert: Windows fragt nach der Administratorbestätigung. Fortfahren?",
+  "Scarico VB-CABLE dal sito ufficiale…": "Lade VB-CABLE von der offiziellen Seite herunter…",
+  "Si è aperto l'installatore di VB-CABLE: premi «Install Driver», poi riavvia il PC e riapri livetrade-cod. La linea «CABLE Input» comparirà tra quelle disponibili.": "Das VB-CABLE-Installationsprogramm wurde geöffnet: Klicke auf «Install Driver», starte dann den PC neu und öffne livetrade-cod wieder. Die Leitung «CABLE Input» erscheint dann unter den verfügbaren.",
+  "Installazione di VB-CABLE non riuscita ({error}). Si apre la pagina da cui scaricarlo a mano.": "Installation von VB-CABLE fehlgeschlagen ({error}). Die Seite zum manuellen Herunterladen wird geöffnet.",
+  "Crea un'uscita audio in più da dedicare alla chat vocale.": "Erstellt einen zusätzlichen Audioausgang nur für den Sprachchat.",
+  "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "VB-CABLE ist nicht installiert: Ohne virtuelles Mikrofon können Mitspieler deine übersetzte Stimme nicht hören.",
+  "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Beiträge erhalten: {n} neue, gespeichert in {dir}.",
+  "Contributi: nessuno nuovo.": "Beiträge: keine neuen.",
+  "Contributi non scaricati ({error}).": "Beiträge nicht heruntergeladen ({error})."
  }
 }

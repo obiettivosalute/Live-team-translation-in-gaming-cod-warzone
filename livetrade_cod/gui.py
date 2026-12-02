@@ -129,6 +129,58 @@ def _clear(layout: QtWidgets.QLayout) -> None:
             _clear(item.layout())
 
 
+class CableInstaller(QtWidgets.QWidget):
+    """Pulsante che installa VB-CABLE (linea dedicata e microfono virtuale) per chi non ce l'ha."""
+
+    finished = QtCore.Signal(bool, str)
+
+    def __init__(self, reason: str) -> None:
+        super().__init__()
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.button = QtWidgets.QPushButton(t("Installa la linea dedicata (VB-CABLE)"))
+        self.note = _note(reason)
+        lay.addWidget(self.note)
+        lay.addWidget(self.button, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
+        self.button.clicked.connect(self._ask)
+        self.finished.connect(self._done)
+
+    def _ask(self) -> None:
+        ask = QtWidgets.QMessageBox.question(self, "livetrade-cod", t(
+            "VB-CABLE è un driver audio gratuito di VB-Audio. Viene scaricato dal sito ufficiale (vb-audio.com) e "
+            "installato dal suo installatore: Windows chiederà la conferma da amministratore. Vuoi procedere?"))
+        if ask != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+        self.button.setEnabled(False)
+        self.note.setText(t("Scarico VB-CABLE dal sito ufficiale…"))
+
+        def work() -> None:
+            from . import cable
+            try:
+                self.finished.emit(True, str(cable.download()))
+            except Exception as exc:
+                self.finished.emit(False, str(exc))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _done(self, ok: bool, text: str) -> None:
+        from . import cable
+
+        if ok:
+            try:
+                cable.launch(Path(text))
+            except Exception as exc:
+                ok, text = False, str(exc)
+        if ok:
+            self.note.setText(t("Si è aperto l'installatore di VB-CABLE: premi «Install Driver», poi riavvia il PC e "
+                                "riapri livetrade-cod. La linea «CABLE Input» comparirà tra quelle disponibili."))
+        else:
+            self.button.setEnabled(True)
+            self.note.setText(t("Installazione di VB-CABLE non riuscita ({error}). Si apre la pagina da cui "
+                                "scaricarlo a mano.", error=text))
+            QtGui.QDesktopServices.openUrl(QtCore.QUrl(cable.PAGE))
+
+
 class LanguagePicker(QtWidgets.QWidget):
     """Lingue dei compagni: tutte tranne la propria."""
 
@@ -165,6 +217,8 @@ class LineChooser(QtWidgets.QWidget):
         lay.addWidget(self.line)
         lay.addWidget(self.general)
         lay.addWidget(self.help)
+        if not lines and sys.platform == "win32":   # nessuna linea libera: la si crea, se l'utente vuole
+            lay.addWidget(CableInstaller(t("Crea un'uscita audio in più da dedicare alla chat vocale.")))
         (self.dedicated if settings["mode"] == "dedicata" and lines else self.general).setChecked(True)
         self.dedicated.setEnabled(bool(lines))
         self.dedicated.toggled.connect(self._update)
@@ -435,7 +489,15 @@ class MainWindow(QtWidgets.QMainWindow):
         box.setCheckable(True)
         box.setChecked(bool(s["mic_on"]))
         self.mic_box = box
-        row = QtWidgets.QHBoxLayout(box)
+        col = QtWidgets.QVBoxLayout(box)
+        row = QtWidgets.QHBoxLayout()
+        col.addLayout(row)
+        from .cable import has_cable
+
+        if not has_cable(d["outputs"]) and sys.platform == "win32":
+            # Senza microfono virtuale il senso inverso non puo' partire (prima il programma si chiudeva).
+            col.addWidget(CableInstaller(t("VB-CABLE non è installato: senza microfono virtuale i compagni non "
+                                           "possono sentire la tua voce tradotta.")))
         self.mic = _combo([("", t("Microfono predefinito"))] + [(n, n) for n in d["mics"]], s["mic"])
         voices = [("auto", t("Auto (lingua dell'ultimo compagno)"))] + \
                  [(c, lang_name(c)) for c in LANG_CODES if c in VOICE_LANGS and c != s["target"]]
@@ -586,6 +648,17 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.share_done.emit(t("Aggiornamento del frasario non riuscito ({error}).", error=exc))
             if update.is_newer(str(info["version"])):
                 self.update_found.emit(str(info["version"]), str(info.get("notes", "")))
+            # Solo per chi gestisce la raccolta (ha la parola segreta del servizio): scarica i contributi nuovi
+            # e lo dice, cosi' si vede subito se qualcuno ha contribuito.
+            token, url = os.environ.get("LIVETRADE_ADMIN_TOKEN", ""), self.cfg.share_url
+            if token and url:
+                from .share import fetch_contributions
+                try:
+                    n = fetch_contributions(url, token, "contributi")
+                    self.share_done.emit(t("Contributi ricevuti: {n} nuovi, salvati in {dir}.", n=n,
+                                           dir=os.path.abspath("contributi")) if n else t("Contributi: nessuno nuovo."))
+                except Exception as exc:
+                    self.share_done.emit(t("Contributi non scaricati ({error}).", error=exc))
 
         threading.Thread(target=work, daemon=True).start()
 

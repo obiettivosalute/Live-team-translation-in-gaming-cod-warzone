@@ -18,7 +18,7 @@ Non tocca il processo del gioco: solo dispositivi audio di Windows (WASAPI).
 | Salto delle frasi in ritardo, blocco anti-eco, volume per lingua, memoria delle frasi | **Provati** con test unitari |
 | Ascolto in partita con chat su S/PDIF e voce in cuffia | **Provato** in una sessione su un PC (RTX 5070 Ti) |
 | Riproduzione su `CABLE Input` (microfono virtuale) | **Non provata** |
-| Volume dell'originale per lingua (`--passthrough`) in partita | **Non provato** con voci vere |
+| Volume dell'originale per lingua (`--passthrough`) in partita | **Provato** in una sessione: l'audio era a scatti. Causa trovata (la riproduzione aggiungeva campioni a ogni blocco) e corretta; su file di prova i blocchi scartati passano da 190 a 0. Da riprovare in partita |
 | Sintesi su GPU (`onnxruntime-gpu`) | **Non provata** |
 | Latenza della voce sul PC da gioco, con e senza Warzone | **Da misurare**: il programma la registra in `timings_voce.csv` |
 | Senso inverso dentro Warzone | **Non provato** |
@@ -44,22 +44,24 @@ Il riepilogo finale dice quante ne ha saltate.
 
 ## Prove in tre tappe (Windows)
 
-Prima di tutto: `pip install -r requirements.txt` nell'ambiente `.venv` (lo fa `prova-voce-1-file.bat`).
+Prima di tutto: `install.bat`. I comandi qui sotto si lanciano dalla cartella del programma; `--device 1`
+è l'indice dell'uscita su cui Warzone manda la chat vocale (`python -m livetrade_cod devices`).
 Al primo avvio scarica il modello Kokoro (circa 310 MB) e le voci (circa 27 MB) da Hugging Face.
 
 ### Tappa A: file di prova, nessun gioco
-`prova-voce-1-file.bat`. Devi sentire in cuffia due frasi in italiano. Verifica installazione e
+`run.bat --file samples\en_gaming.wav samples\es_gaming.wav --languages en,es --target it --no-overlay --speak`.
+Devi sentire in cuffia due frasi in italiano. Verifica installazione e
 riproduzione. In fondo compare la tabella `Voce (ascolto, cpu)` con `tts_first_ms`.
 
 ### Tappa B: in partita, ascolto
-`prova-voce-2-partita.bat`. Come la prova dei sottotitoli: Warzone manda la chat vocale su S/PDIF
+`run.bat --device 1 --languages en,es,fr,de,it --target it --show-latency --speak`. Come la prova dei sottotitoli: Warzone manda la chat vocale su S/PDIF
 (dispositivo 1), il programma la cattura e la voce tradotta suona sull'uscita predefinita (cuffie).
 Così la voce originale dei compagni non si sente e la voce sintetica non rientra nella cattura.
 Conseguenza: un compagno che parla italiano non lo senti (la frase non viene tradotta né detta,
 compare solo nei sottotitoli). `speak_untranslated = true` la fa ridire dalla voce sintetica.
 
 ### Tappa B2: italiano diretto, lingue straniere tradotte
-`prova-voce-2b-partita-con-originale.bat` (`--speak --passthrough`). La voce catturata viene anche
+Lo stesso comando con `--passthrough` in più (e `--asr parakeet` per il riconoscitore leggero). La voce catturata viene anche
 riprodotta in cuffia in diretta, senza ritardo. Dopo circa 0,7 s di parlato il programma riconosce
 la lingua della frase in corso:
 
@@ -76,13 +78,17 @@ Se la cattura e la voce usano la stessa uscita, il programma azzera la cattura m
 (altrimenti ritradurrebbe se stesso) e avvisa: ciò che i compagni dicono in quel momento va perso.
 
 ### Tappa C: senso inverso, senza driver
-`prova-voce-3-microfono.bat`. Parli in italiano nel microfono predefinito e senti **tu** in cuffia la
+`run.bat --mic-only --mic predefinito --mic-target en --mic-output "" --no-overlay`. Parli in italiano nel microfono predefinito e senti **tu** in cuffia la
 traduzione inglese. Serve a giudicare ritardo e qualità prima di installare qualcosa.
 
 ### Tappa D: senso inverso in partita (richiede VB-CABLE)
 1. Installa [VB-CABLE](https://vb-audio.com/Cable/) (driver audio di terzi, gratuito).
 2. In Warzone: Impostazioni > Audio > Chat vocale > dispositivo microfono = `CABLE Output`.
 3. `run.bat --device 1 --languages en,es,fr,de --target it --speak --mic predefinito --mic-target en`
+
+Se l'uscita scelta come microfono virtuale non esiste (VB-CABLE non installato) il senso inverso resta
+spento con un avviso e l'ascolto continua: prima il programma si chiudeva. Dall'interfaccia, nel riquadro
+«La tua voce tradotta», un pulsante scarica e apre l'installatore di VB-CABLE.
 
 I compagni sentono solo la voce sintetica, non la tua. Tutto ciò che il microfono sente viene
 tradotto e inviato: non c'è ancora un tasto "premi per parlare".
@@ -113,6 +119,8 @@ tradotto e inviato: non c'è ancora un tasto "premi per parlare".
 - `max_age_s` (3): se la voce partirebbe con più di questo ritardo, la frase non viene detta.
 - `backlog_speed` (1.4): velocità usata quando una voce sta già suonando.
 - `passthrough_foreign` (0.15): volume dell'originale durante una frase straniera. 0 = muto.
+- `min_confidence` (0.5) e `short_min_confidence` (0.7): confidenza minima del riconoscimento per dire una
+  frase a voce; la seconda vale per le frasi fino a `short_max_words` (4) parole, escluse quelle del frasario.
 - `cache_phrases` (300): frasi già sintetizzate tenute in memoria. Una frase ripetuta (tutte quelle
   del frasario hanno una resa fissa) parte senza sintesi.
 - `compute`: `cpu` (predefinito, non toglie GPU al gioco) oppure `cuda`. Per `cuda`:

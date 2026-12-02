@@ -79,6 +79,15 @@ class Translator:
     def can_translate(self, src: str, tgt: str) -> bool:
         return src == tgt or self.cfg.backend == "madlad" or bool(self.route(src, tgt))
 
+    def ready(self, src: str, tgt: str) -> bool:
+        """Vero se tradurre src -> tgt non richiede di caricare (o scaricare) un modello adesso."""
+        if src == tgt:
+            return True
+        if self.cfg.backend == "madlad":
+            return self._madlad is not None
+        route = self.route(src, tgt)
+        return bool(route) and all(pair in self._models for pair in route)
+
     def preload(self, sources: list[str], tgt: str) -> None:
         if self.cfg.backend == "madlad":
             self._get_madlad()

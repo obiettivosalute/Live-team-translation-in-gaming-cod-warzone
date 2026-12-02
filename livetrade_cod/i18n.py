@@ -239,6 +239,33 @@ EN.update({
     'Ti sentono in: {lang}': 'They hear you in: {lang}',
 })
 
+EN.update({
+    "Sentita una lingua fuori elenco: {lang}. Aggiungila tra le lingue dei compagni per riconoscerla meglio.":
+        "Heard a language that is not in your list: {lang}. Add it to the teammates' languages so it is recognized better.",
+    "ATTENZIONE: senso inverso spento: {error} Per far sentire la tua voce tradotta ai compagni serve un microfono virtuale (VB-CABLE).":
+        "WARNING: reverse direction is off: {error} To let teammates hear your translated voice you need a virtual microphone (VB-CABLE).",
+    "Installa la linea dedicata (VB-CABLE)":
+        "Install the dedicated line (VB-CABLE)",
+    "VB-CABLE è un driver audio gratuito di VB-Audio. Viene scaricato dal sito ufficiale (vb-audio.com) e installato dal suo installatore: Windows chiederà la conferma da amministratore. Vuoi procedere?":
+        "VB-CABLE is a free audio driver by VB-Audio. It is downloaded from the official site (vb-audio.com) and installed by its own installer: Windows will ask for administrator confirmation. Do you want to proceed?",
+    "Scarico VB-CABLE dal sito ufficiale…":
+        "Downloading VB-CABLE from the official site…",
+    "Si è aperto l'installatore di VB-CABLE: premi «Install Driver», poi riavvia il PC e riapri livetrade-cod. La linea «CABLE Input» comparirà tra quelle disponibili.":
+        "The VB-CABLE installer has opened: press «Install Driver», then restart the PC and reopen livetrade-cod. The «CABLE Input» line will appear among the available ones.",
+    "Installazione di VB-CABLE non riuscita ({error}). Si apre la pagina da cui scaricarlo a mano.":
+        "VB-CABLE installation failed ({error}). Opening the page where you can download it by hand.",
+    "Crea un'uscita audio in più da dedicare alla chat vocale.":
+        "Creates one more audio output to dedicate to voice chat.",
+    "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.":
+        "VB-CABLE is not installed: without a virtual microphone teammates cannot hear your translated voice.",
+    "Contributi ricevuti: {n} nuovi, salvati in {dir}.":
+        "Contributions received: {n} new, saved in {dir}.",
+    "Contributi: nessuno nuovo.":
+        "Contributions: nothing new.",
+    "Contributi non scaricati ({error}).":
+        "Contributions not downloaded ({error}).",
+})
+
 missing: set[str] = set()      # scritte chieste e non trovate: serve ai test
 _table: dict[str, str] = EN
 _names: dict[str, str] = LANG_NAMES["en"]

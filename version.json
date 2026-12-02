@@ -1,5 +1,5 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "data_version": "2026-12-01",
-  "notes": "Your translated voice can follow the language of the last teammate who spoke (Auto). / La tua voce tradotta può seguire la lingua dell'ultimo compagno che ha parlato (Auto)."
+  "notes": "Smoother live original voice, languages outside your list are recognized, clearer errors for the reverse direction, guided VB-CABLE setup. / Voce originale in diretta senza scatti, lingue fuori elenco riconosciute, niente più blocco sul senso inverso, installazione guidata di VB-CABLE."
 }

@@ -16,6 +16,7 @@ from __future__ import annotations
 import collections
 import json
 import statistics
+import threading
 import time
 from pathlib import Path
 
@@ -33,27 +34,41 @@ class RegistrySink:
 
     def __init__(self, directory: str, meta: dict, direction: str = "ascolto", _shared=None) -> None:
         self.direction = direction
+        self._root = _shared or self
         if _shared is not None:
-            self.path, self._f = _shared.path, _shared._f
+            self.path = _shared.path
             return
         Path(directory).mkdir(parents=True, exist_ok=True)
         self.path = Path(directory) / (time.strftime("%Y-%m-%d_%H%M%S") + ".jsonl")
-        self._f = open(self.path, "a", encoding="utf-8")
-        self._write({"meta": {"version": __version__, "started": time.strftime("%Y-%m-%dT%H:%M:%S"), **meta}})
+        # Il file nasce alla prima frase: una sessione in cui nessuno ha parlato non lascia un file vuoto.
+        self._f = None
+        self._lock = threading.Lock()   # scrivono la pipeline e i thread della voce
+        self._meta = {"meta": {"version": __version__, "started": time.strftime("%Y-%m-%dT%H:%M:%S"), **meta}}
 
     def for_direction(self, direction: str) -> "RegistrySink":
         """Stesso file, altra direzione (il tuo microfono)."""
         return RegistrySink("", {}, direction, _shared=self)
 
     def _write(self, obj: dict) -> None:
-        self._f.write(json.dumps(obj, ensure_ascii=False) + "\n")
-        self._f.flush()
+        root = self._root
+        with root._lock:
+            if root._f is None:
+                root._f = open(root.path, "a", encoding="utf-8")
+                root._f.write(json.dumps(root._meta, ensure_ascii=False) + "\n")
+            root._f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+            root._f.flush()
+
+    def voice(self, uid: int, outcome: str, ms: float | None = None) -> None:
+        """Cosa ne ha fatto la voce sintetica di una frase: detta, in_ritardo, incerta, senza_voce, errore."""
+        self._write({"voce": {"dir": self.direction, "uid": uid, "esito": outcome,
+                              **({"ms": round(ms)} if ms is not None else {})}})
 
     def emit(self, sub: Subtitle) -> None:
         if not sub.final:
             return
         self._write({
             "t": time.strftime("%H:%M:%S"), "dir": self.direction, "uid": sub.uid, "lang": sub.src_lang,
+            **({"detected": [sub.detected, round(sub.detected_prob, 2)]} if sub.detected else {}),
             "source": sub.src_text, "text": sub.text, "translated": sub.translated, "via": sub.via,
             "timings": {k: round(v, 1) for k, v in sub.timings.items()},
             "words": [[w.text, round(w.prob, 3), w.status] for w in sub.words],
@@ -95,6 +110,20 @@ def load_records(directory: str) -> tuple[list[dict], int]:
                 obj["target"] = obj.get("target") or target
                 rows.append(obj)
     return rows, len(files) + len(contributions)
+
+
+def load_voice(directory: str) -> list[dict]:
+    """Gli esiti della voce sintetica scritti nelle sessioni: [{"dir", "uid", "esito", "ms"?}]."""
+    out: list[dict] = []
+    for path in sorted(Path(directory).glob("*.jsonl")) if Path(directory).is_dir() else []:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                obj = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(obj, dict) and isinstance(obj.get("voce"), dict):
+                out.append(obj["voce"])
+    return out
 
 
 def _conf(row: dict) -> float:
@@ -174,6 +203,27 @@ def analyze(directory: str, phrasebook: Phrasebook, default_target: str = "it", 
             " usava già la lingua d'arrivo ma è stato preso per straniero.", ""]
     out += [f"- [{r['lang']}] {r['source']}" for r in same[:15]]
     out.append("")
+
+    heard = collections.Counter((r["detected"][0], r["lang"]) for r in rows
+                                if r.get("detected") and r["detected"][0] != r["lang"])
+    out += ["## Lingua sentita diversa da quella usata", "",
+            "Il riconoscitore ha sentito una lingua, il programma ne ha usata un'altra (fuori elenco, oppure testa a"
+            " testa con la tua). Se una lingua torna spesso, aggiungila tra quelle dei compagni.", ""]
+    out += [f"- sentita {a}, usata {b}: {n} frasi" for (a, b), n in heard.most_common(10)] or ["Nessuna."]
+    out.append("")
+
+    voice = load_voice(directory)
+    if voice:
+        by_outcome = collections.Counter(v.get("esito", "") for v in voice)
+        delays = [v["ms"] for v in voice if v.get("esito") == "detta" and "ms" in v]
+        out += ["## Voce sintetica", "",
+                "- Esiti: " + ", ".join(f"{k} {n}" for k, n in by_outcome.most_common()),
+                "  (`incerta` = riconosciuta con poca sicurezza, solo sottotitolo; `in_ritardo` = sarebbe partita"
+                " troppo tardi; `senza_voce` = nessuna voce per quella lingua)"]
+        if delays:
+            out.append(f"- Dalla fine del parlato all'inizio della voce: mediana {statistics.median(delays):.0f} ms,"
+                       f" p90 {_pct(delays, 0.9):.0f} ms")
+        out.append("")
 
     low = sorted((r for r in rows if _conf(r) < 0.4), key=_conf)
     out += ["## Frasi capite male (confidenza media sotto 0,4)", "",

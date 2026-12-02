@@ -156,6 +156,52 @@ def test_sink_keeps_unsure_sentences_silent():
     assert [c[0] for c in synth.calls] == ["Da lontano."] and sink.skipped_unsure == 1
 
 
+def test_sink_is_stricter_on_short_sentences_and_reports_outcomes():
+    from livetrade_cod.events import Word
+
+    class Broken(FakeSynth):
+        def synthesize(self, text, lang, speed=None):
+            if "rotta" in text:
+                raise ValueError("fonemi")
+            return super().synthesize(text, lang, speed)
+
+    synth, seen = Broken(), []
+    sink = SpeechSink(synth, FakeOutput(), SpeechConfig(), "it", on_outcome=lambda uid, o, ms: seen.append((uid, o)))
+    short = _sub(1, "un altro, un altro")                       # due parole a 0.55: sopra 0.5 ma sotto la soglia breve
+    short.words = [Word("another,", 0.55), Word("another", 0.55)]
+    book = _sub(2, "Attacchiamo")                               # stessa confidenza, ma viene dal frasario
+    book.words, book.via = [Word("push", 0.55)], "frasario"
+    long = _sub(3, "Il nemico sta salendo dalle scale adesso")
+    long.words = [Word(w, 0.55) for w in "the enemy is coming up the stairs".split()]
+    for s in (short, book, _sub(4, "frase rotta"), long):
+        sink.emit(s)
+    sink.close(5)
+    assert [c[0] for c in synth.calls] == ["Attacchiamo", "Il nemico sta salendo dalle scale adesso"]
+    assert sorted(seen) == [(1, "incerta"), (2, "detta"), (3, "detta"), (4, "errore")]   # la frase rotta non ferma la voce
+    assert sink.error is None and sink.failed == 1
+
+
+def test_play_exact_writes_only_the_samples_it_was_given():
+    from livetrade_cod.speech import play_exact
+
+    class FakePlayer:
+        """Come il player di soundcard: `play` riempirebbe tutto lo spazio libero, anche oltre i dati."""
+        channelmap = [0, 1]
+        def __init__(self): self.written, self.free = [], [0, 300, 1000, 1000]
+        def _render_available_frames(self): return self.free.pop(0)
+        def _render_buffer(self, n):
+            self.written.append(n)
+            import soundcard.mediafoundation as mf
+            return [mf._ffi.new("BYTE[]", n * 2 * 4)]
+        def _render_release(self, n): pass
+
+    import pytest
+    pytest.importorskip("soundcard.mediafoundation")
+    p = FakePlayer()
+    play_exact(p, np.ones(512, dtype="float32"))
+    assert p.written == [300, 212]            # mai piu' dei campioni rimasti, anche con 1000 posti liberi
+
+
 def test_passthrough_plays_live_and_ducks_under_voice():
     from livetrade_cod.speech import PassthroughSource
 
@@ -177,7 +223,7 @@ def test_passthrough_plays_live_and_ducks_under_voice():
             self.peaks.append(float(np.abs(audio).max()))
 
     out = Out()
-    src = PassthroughSource(Src(), out, 16000)
+    src = PassthroughSource(Src(), out, 16000, cushion_ms=0)
     assert sum(len(c) for c, _ in src.chunks()) == 480      # la pipeline riceve tutto invariato
     src._thread.join(2)
     assert out.rate == 16000 and out.samples == 480 and out.peaks == [1.0, 1.0, 1.0]
@@ -185,7 +231,7 @@ def test_passthrough_plays_live_and_ducks_under_voice():
     sink = SpeechSink(FakeSynth(), FakeOutput(), SpeechConfig(), "it")
     sink.t_quiet = time.perf_counter() + 10                  # la voce tradotta sta parlando
     out = Out()
-    src = PassthroughSource(Src(), out, 16000, duck=0.25, sink=sink)
+    src = PassthroughSource(Src(), out, 16000, duck=0.25, sink=sink, cushion_ms=0)
     list(src.chunks())
     src._thread.join(2)
     assert out.peaks == [0.25, 0.25, 0.25]

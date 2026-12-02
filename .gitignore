@@ -16,3 +16,5 @@ node_modules/
 server/wrangler.deploy.toml
 .versione-dati
 frasari/personale.toml
+# compilato sul PC dell'utente da install.bat
+*.exe

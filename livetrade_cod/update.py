@@ -28,6 +28,10 @@ DATA_FILES = ["frasari/warzone.toml", "glossaries/warzone.toml"]
 DATA_MARK = ".versione-dati"
 # Mai sovrascritti da un aggiornamento: sono dell'utente.
 KEEP = ("config.toml", "impostazioni.json", "frasari/personale.toml", DATA_MARK)
+# File che il progetto distribuiva e non distribuisce piu': un aggiornamento li toglie.
+OBSOLETE = ("livetrade-cod.bat", "prova-traduttore-madlad.bat", "prova-voce-1-file.bat", "prova-voce-2-partita-es-it.bat",
+            "prova-voce-2-partita-spagnolo.bat", "prova-voce-2-partita.bat", "prova-voce-2b-partita-con-originale.bat",
+            "prova-voce-2c-partita-leggero.bat", "prova-voce-3-microfono.bat", "prova-voce-separata.bat")
 KEEP_DIRS = ("registro/", "contributi/", ".venv/", ".git/")
 
 
@@ -96,6 +100,17 @@ def extract(archive: bytes, root: str = ".") -> int:
     return count
 
 
+def remove_obsolete(root: str = ".") -> int:
+    """Toglie i file che il progetto non distribuisce piu'. Solo nomi dell'elenco, solo nella cartella del programma."""
+    count = 0
+    for name in OBSOLETE:
+        path = Path(root) / name
+        if path.is_file():
+            path.unlink()
+            count += 1
+    return count
+
+
 def update_program(root: str = ".", get=fetch, run=subprocess.run) -> str:
     """Porta il programma all'ultima versione. Restituisce una riga che dice cosa e' stato fatto."""
     base = Path(root)
@@ -106,6 +121,7 @@ def update_program(root: str = ".", get=fetch, run=subprocess.run) -> str:
         what = "aggiornato con git pull"
     else:
         what = f"{extract(get(ZIP, 120.0), root)} file aggiornati"
+        remove_obsolete(root)
     reqs = [str(base / r) for r in ("requirements.txt", "requirements-parakeet.txt") if (base / r).is_file()]
     if reqs:
         args = [sys.executable.replace("pythonw.exe", "python.exe"), "-m", "pip", "install", "-q"]

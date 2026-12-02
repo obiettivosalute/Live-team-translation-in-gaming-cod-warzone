@@ -50,6 +50,9 @@ class AsrConfig:
     languages: list[str] = field(default_factory=lambda: ["en", "es"])  # lingue attese nel party
     word_confidence: bool = True  # confidenza per parola (serve alla correzione, costa tempo)
     cpu_threads: int = 0
+    outside_prob: float = 0.8   # lingua fuori elenco riconosciuta con almeno questa probabilita': non viene forzata
+                                # su una delle attese, viene tradotta da quella (se c'e' il modello). 0 = spento
+    outside_min_s: float = 0.6  # ... e solo su almeno questi secondi di audio: sotto, il rilevamento e' un tiro a caso
     target_bias: float = 2.0    # la lingua d'arrivo vince se la sua probabilita' x questo fattore supera l'altra:
                                 # sbagliare verso "non tradurre" costa meno che tradurre l'italiano dall'"spagnolo"
 
@@ -107,6 +110,8 @@ class SpeechConfig:
     volume: float = 1.0
     max_age_s: float = 3.0      # se la voce partirebbe con piu' di questo ritardo, la frase non viene detta (0 = sempre)
     min_confidence: float = 0.5  # frasi con confidenza media del riconoscimento piu' bassa: solo sottotitolo (0 = spento)
+    short_min_confidence: float = 0.7  # soglia piu' severa per le frasi brevi: due parole capite male, dette a voce,
+    short_max_words: int = 4           # disturbano piu' di quanto aiutino. Le frasi del frasario non sono toccate
     passthrough: bool = False   # fa sentire in cuffia anche la voce originale catturata, in diretta
     passthrough_volume: float = 1.0
     passthrough_duck: float = 0.35  # volume della voce originale mentre parla la voce tradotta

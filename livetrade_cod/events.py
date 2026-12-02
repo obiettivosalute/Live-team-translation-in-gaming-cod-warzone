@@ -37,3 +37,5 @@ class Subtitle:
     timings: dict[str, float] = field(default_factory=dict)  # millisecondi per stadio
     via: str = ""               # frasario | mt | uguale (era gia' nella lingua d'arrivo) | "" (non tradotta)
     tgt_lang: str = ""          # lingua in cui e' `text`
+    detected: str = ""          # lingua sentita dal riconoscitore prima di ogni scelta (puo' essere fuori elenco)
+    detected_prob: float = 0.0

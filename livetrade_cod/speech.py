@@ -60,13 +60,44 @@ def pick_output(spec: str):
     return matches[0]
 
 
+def play_exact(player, audio: np.ndarray) -> None:
+    """Consegna l'audio al dispositivo senza aggiungere niente.
+
+    `soundcard` (su Windows) quando nel buffer c'e' piu' spazio dei campioni rimasti lo riempie tutto lo
+    stesso, e la parte in piu' e' memoria non scritta: ogni blocco corto si allunga di un pezzo di rumore o
+    silenzio. Misurato sulla voce originale in diretta: blocchi da 32 ms che ne occupavano 40, quindi audio a
+    scatti e un blocco su quattro scartato. Qui si scrive solo cio' che c'e'."""
+    try:
+        from soundcard import mediafoundation as mf
+
+        ffi, channels, available = mf._ffi, len(set(player.channelmap)), player._render_available_frames
+        buffer, release = player._render_buffer, player._render_release
+    except Exception:   # altra piattaforma o versione della libreria: si usa la sua strada
+        player.play(audio)
+        return
+    data = np.asarray(audio, dtype="float32")
+    if data.ndim == 1:
+        data = np.repeat(data[:, None], channels, axis=1)   # il mono va su tutti i canali
+    data = np.ascontiguousarray(data)
+    while len(data):
+        n = min(available(), len(data))
+        if n <= 0:
+            time.sleep(0.001)
+            continue
+        raw = data[:n].tobytes()
+        ffi.memmove(buffer(n)[0], raw, len(raw))
+        release(n)
+        data = data[n:]
+
+
 class DeviceOutput:
     """Riproduce su un dispositivo di uscita di Windows. Lo stream resta aperto: aprirlo a ogni frase
     aggiunge ritardo e scatti."""
 
-    def __init__(self, spec: str = "") -> None:
+    def __init__(self, spec: str = "", buffer_ms: int = 20) -> None:
         self.device = pick_output(spec)
         self.name = self.device.name
+        self.buffer_ms = buffer_ms
         self._ctx = None
         self._player = None
 
@@ -74,11 +105,11 @@ class DeviceOutput:
         if sys.platform == "win32":  # COM va inizializzato nel thread che riproduce
             import ctypes
             ctypes.windll.ole32.CoInitializeEx(None, 0)
-        self._ctx = self.device.player(samplerate=rate, blocksize=max(256, rate // 50))
+        self._ctx = self.device.player(samplerate=rate, blocksize=max(256, rate * self.buffer_ms // 1000))
         self._player = self._ctx.__enter__()
 
     def play(self, audio: np.ndarray) -> None:
-        self._player.play(audio)  # torna quando l'audio e' nel buffer; il mono va su tutti i canali
+        play_exact(self._player, audio)  # torna quando l'audio e' nel buffer
 
     def close(self) -> None:
         if self._ctx is not None:
@@ -122,7 +153,7 @@ class SpeechSink:
     """
 
     def __init__(self, synth: Synthesizer, output: AudioOutput, cfg: SpeechConfig, lang: str,
-                 csv_path: str | None = None, label: str = "voce") -> None:
+                 csv_path: str | None = None, label: str = "voce", on_outcome=None) -> None:
         self.synth = synth
         self.output = output
         self.cfg = cfg
@@ -132,6 +163,8 @@ class SpeechSink:
         self.skipped_old = 0
         self.skipped_lang = 0
         self.skipped_unsure = 0
+        self.failed = 0
+        self.on_outcome = on_outcome        # (uid, esito, millisecondi): per il registro della sessione
         self.error: BaseException | None = None
         self.speaking = threading.Event()   # vero mentre esce audio (serve a GatedSource)
         self.t_quiet = 0.0                  # istante in cui l'ultimo audio ha finito di suonare
@@ -158,10 +191,16 @@ class SpeechSink:
         text = clean_text(sub.text)
         if not text:
             return
-        if self.cfg.min_confidence > 0 and sub.words:
-            # un errore detto a voce pesa piu' di uno scritto: le frasi incerte restano solo sottotitolo
-            if sum(w.prob for w in sub.words) / len(sub.words) < self.cfg.min_confidence:
+        if sub.words:
+            # un errore detto a voce pesa piu' di uno scritto: le frasi incerte restano solo sottotitolo.
+            # Per quelle brevi la soglia e' piu' alta (in partita: rumori presi per "another, another");
+            # una frase trovata nel frasario e' gia' una conferma e passa con la soglia normale.
+            need = self.cfg.min_confidence
+            if sub.via != "frasario" and len(sub.words) <= self.cfg.short_max_words:
+                need = max(need, self.cfg.short_min_confidence)
+            if need > 0 and sum(w.prob for w in sub.words) / len(sub.words) < need:
                 self.skipped_unsure += 1
+                self._outcome(sub.uid, "incerta")
                 return
         now = time.perf_counter()
         # istante di fine del parlato, ricostruito dai tempi misurati dalla pipeline
@@ -174,6 +213,13 @@ class SpeechSink:
             t.join(wait_s)
         if self._file:
             self._file.close()
+
+    def _outcome(self, uid: int, outcome: str, ms: float | None = None) -> None:
+        if self.on_outcome:
+            try:
+                self.on_outcome(uid, outcome, ms)
+            except Exception:   # il registro non deve mai fermare la voce
+                pass
 
     # --- thread --------------------------------------------------------------------------------
 
@@ -189,6 +235,7 @@ class SpeechSink:
                        "wait_ms": (t0 - t_emit) * 1000}
                 if not self.synth.can_speak(lang):
                     self.skipped_lang += 1
+                    self._outcome(uid, "senza_voce")
                     continue
                 backlog = max(0.0, self.t_quiet - t0)   # quanto manca alla fine della voce che sta suonando
                 if self.cfg.max_age_s > 0 and t0 + backlog - t_speech_end > self.cfg.max_age_s:
@@ -201,7 +248,20 @@ class SpeechSink:
                 pieces = split_text(text, self.cfg.first_chunk_chars, self.cfg.chunk_chars)
                 total = 0
                 for i, piece in enumerate(pieces):
-                    audio = self.synth.synthesize(piece, lang, speed)
+                    try:
+                        audio = self.synth.synthesize(piece, lang, speed)
+                    except Exception as exc:
+                        # Una frase che la sintesi non digerisce non deve spegnere la voce per il resto della
+                        # partita: si salta quella, e se un pezzo era gia' partito si chiude li'.
+                        self.failed += 1
+                        if self.failed == 1:
+                            print(tr("ERRORE: {error}", error=repr(exc)), flush=True)
+                        if i == 0:
+                            row["skipped"] = "errore"
+                            self._record(row)
+                        else:
+                            self._audio.put((np.zeros(1, dtype="float32"), None, row, True))
+                        break
                     total += len(audio)
                     if i == 0:
                         row["tts_first_ms"] = (time.perf_counter() - t0) * 1000
@@ -263,6 +323,8 @@ class SpeechSink:
         with self._lock:
             self.rows.append(row)
             row.pop("_ready", None)
+            self._outcome(row["uid"], {"": "detta", "vecchia": "in_ritardo"}.get(row["skipped"], row["skipped"]),
+                          row.get("voice_total_ms"))
             if self._writer:
                 self._writer.writerow({k: (round(v, 1) if isinstance(v, float) else v) for k, v in row.items()})
                 self._file.flush()
@@ -281,6 +343,8 @@ class SpeechSink:
         if self.skipped_unsure:
             head += tr(", {n} non dette perché riconosciute con confidenza sotto {c}", n=self.skipped_unsure,
                        c=f"{self.cfg.min_confidence:g}")
+        if self.failed:
+            head += ", " + tr("ERRORE: {error}", error=self.failed)
         if self.skipped_lang:
             head += tr(", {n} senza voce per la lingua '{lang}'", n=self.skipped_lang, lang=self.lang)
         if not spoken:
@@ -331,7 +395,8 @@ class PassthroughSource:
     """
 
     def __init__(self, source, output: AudioOutput, rate: int, volume: float = 1.0, duck: float = 0.35,
-                 sink: SpeechSink | None = None, max_queue: int = 6, foreign: float = 0.15) -> None:
+                 sink: SpeechSink | None = None, max_queue: int = 6, foreign: float = 0.15,
+                 cushion_ms: int = 60) -> None:
         self.source = source
         self.output = output
         self.rate = rate
@@ -339,6 +404,7 @@ class PassthroughSource:
         self.duck = duck
         self.sink = sink
         self.foreign = foreign
+        self.cushion_ms = cushion_ms
         self._foreign_uid = 0   # frase in corso riconosciuta come straniera
         self._ended_uid = 0
         self.dropped = 0
@@ -351,6 +417,10 @@ class PassthroughSource:
     def _play_loop(self) -> None:
         try:
             self.output.open(self.rate)
+            # Un po' di silenzio in testa: i blocchi catturati non arrivano a intervalli regolari, e senza
+            # margine ogni ritardo sarebbe un buco nell'audio.
+            if self.cushion_ms > 0:
+                self.output.play(np.zeros(self.rate * self.cushion_ms // 1000, dtype="float32"))
             while True:
                 chunk = self._q.get()
                 if chunk is None:

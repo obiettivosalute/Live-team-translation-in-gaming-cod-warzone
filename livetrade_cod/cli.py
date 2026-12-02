@@ -276,7 +276,8 @@ def cmd_run(a: argparse.Namespace) -> int:
             raise SystemExit(tr("Kokoro non ha una voce per '{lang}'. Voci: {voices}", lang=cfg.translate.target,
                                 voices=", ".join(sorted(sp.voices))))
         out = WavOutput(a.speak_wav) if a.speak_wav else DeviceOutput(sp.device)
-        voice = SpeechSink(synth, out, sp, cfg.translate.target, sp.csv or None, label="ascolto")
+        voice = SpeechSink(synth, out, sp, cfg.translate.target, sp.csv or None, label="ascolto",
+                           on_outcome=registry.voice if registry else None)
         speech_sinks.append(voice)
         sinks.append(voice)
         print(tr("Voce tradotta su: {name}", name=out.name), flush=True)
@@ -294,7 +295,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         from .speech import DeviceOutput, PassthroughSource
 
         dev = getattr(source, "device", None)
-        pt_out = DeviceOutput(sp.device)
+        pt_out = DeviceOutput(sp.device, buffer_ms=150)   # buffer largo: assorbe l'arrivo irregolare dei blocchi
         if dev is not None and getattr(dev, "isloopback", False) and dev.name == pt_out.name:
             print(tr("ATTENZIONE: --passthrough ignorato: l'uscita catturata è la stessa su cui suonerebbe "
                      "(la voce originale la senti già)."), flush=True)
@@ -327,6 +328,18 @@ def cmd_run(a: argparse.Namespace) -> int:
             engine, source, sinks, timing,
             on_language=(lambda uid, lang: passthrough.set_language(uid, lang != target)) if by_language else None,
             on_end=passthrough.utterance_ended if by_language else None))
+    if mic_on:
+        try:   # prima i dispositivi: se manca il microfono virtuale lo si scopre subito
+            mic_source = FileSource(a.mic_file, realtime=not a.fast, block_ms=cfg.audio.block_ms) if a.mic_file \
+                else DeviceSource(sp.mic, cfg.audio.block_ms)
+            mic_out = WavOutput(a.mic_wav) if a.mic_wav else DeviceOutput(sp.mic_output)
+        except SystemExit as exc:
+            if not listen_on:
+                raise
+            # Visto in prova: «CABLE Input» scelto senza VB-CABLE installato chiudeva tutto il programma.
+            print(tr("ATTENZIONE: senso inverso spento: {error} Per far sentire la tua voce tradotta ai compagni "
+                     "serve un microfono virtuale (VB-CABLE).", error=exc), flush=True)
+            mic_on = False
     if mic_on:
         # Senso inverso: stessa GPU e stessi modelli, lingua d'ingresso fissa, uscita su microfono virtuale
         def usable(lang: str) -> bool:
@@ -361,14 +374,13 @@ def cmd_run(a: argparse.Namespace) -> int:
                 raise SystemExit(tr("Kokoro non ha una voce per '{lang}'. Voci: {voices}", lang=sp.mic_target,
                                     voices=", ".join(sorted(sp.voices))))
             engine.translator.preload([sp.mic_language], sp.mic_target)
-        mic_source = FileSource(a.mic_file, realtime=not a.fast, block_ms=cfg.audio.block_ms) if a.mic_file \
-            else DeviceSource(sp.mic, cfg.audio.block_ms)
-        mic_out = WavOutput(a.mic_wav) if a.mic_wav else DeviceOutput(sp.mic_output)
-        mic_voice = SpeechSink(synth, mic_out, sp, mic_lang, sp.mic_csv or None, label="microfono")
+        mic_registry = registry.for_direction("microfono") if registry else None
+        mic_voice = SpeechSink(synth, mic_out, sp, mic_lang, sp.mic_csv or None, label="microfono",
+                               on_outcome=mic_registry.voice if mic_registry else None)
         speech_sinks.append(mic_voice)
         mic_timing = TimingLog(None)
         mic_pipeline = Pipeline(engine_for_languages(engine, [sp.mic_language]), mic_source,
-                                [ConsoleSink(), mic_voice] + ([registry.for_direction("microfono")] if registry else []),
+                                [ConsoleSink(), mic_voice] + ([mic_registry] if mic_registry else []),
                                 mic_timing, target=mic_target)
         pipelines.append(mic_pipeline)
         print(tr("Senso inverso: {mic} ({src}) -> {target} -> {out}", mic=mic_source.name, src=sp.mic_language,

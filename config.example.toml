@@ -24,6 +24,8 @@ compute_type = "auto"
 beam_size = 1
 languages = ["en", "es"]  # lingue dei compagni. Una sola lingua = niente rilevamento, piu' veloce
 word_confidence = true    # false = niente correzione/marcatura delle parole incerte
+outside_prob = 0.8        # lingua fuori elenco sentita con almeno questa probabilita': tradotta da quella, non forzata. 0 = spento
+outside_min_s = 0.6       # ... solo su almeno questi secondi di audio
 target_bias = 2.0         # nel dubbio tra la tua lingua e un'altra vince la tua (la frase non viene tradotta)
 
 [translate]
@@ -65,6 +67,8 @@ speed = 1.15           # piu' veloce = la voce occupa meno tempo
 volume = 1.0
 max_age_s = 3.0        # se la voce partirebbe con oltre 3 s di ritardo la frase non viene detta (resta nei sottotitoli). 0 = sempre
 min_confidence = 0.5   # frasi riconosciute con confidenza media piu' bassa non vengono dette (0 = spento)
+short_min_confidence = 0.7  # soglia piu' severa per le frasi brevi (escluse quelle del frasario)
+short_max_words = 4
 passthrough = false    # true (o --passthrough): senti anche la voce originale in diretta, abbassata mentre parla la traduzione
 passthrough_volume = 1.0
 passthrough_duck = 0.35

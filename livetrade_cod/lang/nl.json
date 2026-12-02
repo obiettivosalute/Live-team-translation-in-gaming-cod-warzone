@@ -152,6 +152,18 @@
   "{name}, muta mentre parla la voce sintetica": "{name}, gedempt terwijl de synthetische stem spreekt",
   "{name}, originale in diretta su {out}": "{name}, origineel live op {out}",
   "Auto (lingua dell'ultimo compagno)": "Auto (taal van de laatste teamgenoot)",
-  "Ti sentono in: {lang}": "Ze horen je in: {lang}"
+  "Ti sentono in: {lang}": "Ze horen je in: {lang}",
+  "Sentita una lingua fuori elenco: {lang}. Aggiungila tra le lingue dei compagni per riconoscerla meglio.": "Taal buiten de lijst gehoord: {lang}. Voeg die toe aan de talen van je teamgenoten om ze beter te herkennen.",
+  "ATTENZIONE: senso inverso spento: {error} Per far sentire la tua voce tradotta ai compagni serve un microfono virtuale (VB-CABLE).": "LET OP: omgekeerde richting uit: {error} Om teamgenoten je vertaalde stem te laten horen is een virtuele microfoon (VB-CABLE) nodig.",
+  "Installa la linea dedicata (VB-CABLE)": "Eigen lijn installeren (VB-CABLE)",
+  "VB-CABLE è un driver audio gratuito di VB-Audio. Viene scaricato dal sito ufficiale (vb-audio.com) e installato dal suo installatore: Windows chiederà la conferma da amministratore. Vuoi procedere?": "VB-CABLE is een gratis audiostuurprogramma van VB-Audio. Het wordt gedownload van de officiële site (vb-audio.com) en geïnstalleerd door het eigen installatieprogramma: Windows vraagt om bevestiging als beheerder. Wil je doorgaan?",
+  "Scarico VB-CABLE dal sito ufficiale…": "VB-CABLE downloaden van de officiële site…",
+  "Si è aperto l'installatore di VB-CABLE: premi «Install Driver», poi riavvia il PC e riapri livetrade-cod. La linea «CABLE Input» comparirà tra quelle disponibili.": "Het installatieprogramma van VB-CABLE is geopend: klik op «Install Driver», herstart daarna de pc en open livetrade-cod opnieuw. De lijn «CABLE Input» verschijnt dan tussen de beschikbare lijnen.",
+  "Installazione di VB-CABLE non riuscita ({error}). Si apre la pagina da cui scaricarlo a mano.": "Installatie van VB-CABLE mislukt ({error}). De pagina om het handmatig te downloaden wordt geopend.",
+  "Crea un'uscita audio in più da dedicare alla chat vocale.": "Maakt een extra audio-uitgang die je aan de voicechat kunt wijden.",
+  "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "VB-CABLE is niet geïnstalleerd: zonder virtuele microfoon kunnen teamgenoten je vertaalde stem niet horen.",
+  "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Bijdragen ontvangen: {n} nieuwe, opgeslagen in {dir}.",
+  "Contributi: nessuno nuovo.": "Bijdragen: geen nieuwe.",
+  "Contributi non scaricati ({error}).": "Bijdragen niet gedownload ({error})."
  }
 }
