@@ -17,8 +17,9 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 ASSETS = Path(__file__).parent / "assets"
 
-BG, BG_DEEP, PANEL, FIELD = "#0d1117", "#07090d", "#141b25", "#0c1118"
-EDGE, TEXT, MUTED = "#27323f", "#e8eef6", "#8d9aab"
+# Tre piani ben distinti: fondo blu ardesia, riquadri piu' chiari, campi piu' scuri del riquadro che li contiene.
+BG, BG_DEEP, PANEL, FIELD = "#1a2433", "#131b28", "#2a3850", "#131a26"
+EDGE, TEXT, MUTED = "#4b5d78", "#f1f5fb", "#aebbd0"
 ORANGE, AMBER, CYAN = "#ff7a1a", "#ffc24d", "#2fd3ff"
 LAMP, RED, WARN, INK = "#35e39b", "#ff4d5a", "#ffb02e", "#0a0c10"
 ACCENT, ACCENT_DARK, DANGER = ORANGE, INK, RED
@@ -45,10 +46,10 @@ QLabel#status[state="busy"] {{ color: {WARN}; }}
 QFrame#banner {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 rgba(255,122,26,60), stop:1 rgba(47,211,255,40));
                 border: 1px solid {ORANGE}; border-radius: 10px; }}
 QFrame#banner QLabel {{ color: {TEXT}; font-weight: 600; }}
-QFrame#footer {{ background: rgba(10, 13, 18, 205); border: 1px solid {EDGE}; border-radius: 12px; }}
+QFrame#footer {{ background: {PANEL}; border: 1px solid {EDGE}; border-radius: 12px; }}
 QFrame#footer QLabel {{ color: {TEXT}; }}
-QGroupBox {{ background: rgba(18, 24, 33, 205); border: 1px solid {EDGE}; border-radius: 12px; margin-top: 19px;
-            padding: 8px 10px 6px 10px; }}
+QGroupBox {{ background: rgba(42, 56, 80, 238); border: 1px solid {EDGE}; border-top: 2px solid {ORANGE};
+            border-radius: 12px; margin-top: 21px; padding: 8px 10px 6px 10px; }}
 QGroupBox::title {{ subcontrol-origin: margin; left: 12px; top: 2px; padding: 0 4px; font-family: {head};
                    font-size: 13px; font-weight: 600; letter-spacing: 2px; color: {AMBER}; }}
 QCheckBox::indicator, QGroupBox::indicator {{ width: 36px; height: 20px; image: url(:off); }}
@@ -56,28 +57,28 @@ QCheckBox::indicator:checked, QGroupBox::indicator:checked {{ image: url(:on); }
 QCheckBox::indicator:disabled {{ image: url(:dis); }}
 QRadioButton::indicator {{ width: 14px; height: 14px; border-radius: 9px; border: 2px solid {EDGE}; background: {FIELD}; }}
 QRadioButton::indicator:checked {{ background: {ORANGE}; border: 2px solid {AMBER}; }}
-QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {{ color: #5d6978; }}
+QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {{ color: #7f8da3; }}
 QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit, QPlainTextEdit, QTextBrowser, QListWidget, QTableWidget {{
             background: {FIELD}; border: 1px solid {EDGE}; border-radius: 8px; padding: 3px 8px;
             selection-background-color: {ORANGE}; selection-color: {INK}; }}
 QComboBox, QSpinBox, QDoubleSpinBox {{ min-height: 22px; }}
 QComboBox:hover, QSpinBox:hover, QComboBox:focus, QSpinBox:focus {{ border-color: {ORANGE}; }}
-QComboBox:disabled, QSpinBox:disabled {{ color: #5d6978; background: #10151c; }}
+QComboBox:disabled, QSpinBox:disabled {{ color: #7f8da3; background: #222d40; }}
 QComboBox::drop-down {{ border: none; width: 22px; }}
 QComboBox QAbstractItemView {{ background: {PANEL}; border: 1px solid {ORANGE}; outline: none; }}
-QTextBrowser {{ background: rgba(12, 17, 24, 225); }}
-QPushButton {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #222c3a, stop:1 #161d27);
+QTextBrowser {{ background: {FIELD}; }}
+QPushButton {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #42536e, stop:1 #33415a);
               border: 1px solid {EDGE}; border-radius: 9px; padding: 7px 14px; font-family: {head}; font-size: 13px;
               letter-spacing: 1px; }}
 QPushButton:hover {{ border-color: {ORANGE}; color: {AMBER}; }}
-QPushButton:pressed {{ background: #10151c; }}
-QPushButton:disabled {{ color: #5d6978; }}
+QPushButton:pressed {{ background: #26324a; }}
+QPushButton:disabled {{ color: #7f8da3; }}
 QPushButton#go {{ background: {warm}; color: {INK}; border: none; border-radius: 12px; font-family: {head};
                  font-size: 20px; font-weight: 700; letter-spacing: 6px; padding: 10px; }}
 QPushButton#go:hover {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #ff9340, stop:1 #ffd67e); color: {INK}; }}
 QPushButton#go[running="true"] {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #ff3d57, stop:1 #ff7a1a);
                  color: {TEXT}; }}
-QPushButton#go:disabled {{ background: #2a323d; color: {MUTED}; }}
+QPushButton#go:disabled {{ background: #3a475c; color: {MUTED}; }}
 QPushButton#apply {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #12b5e6, stop:1 {LAMP}); color: {INK};
                     border: none; font-weight: 700; letter-spacing: 2px; }}
 QPushButton#apply:hover {{ color: {INK}; background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #5fdcff, stop:1 #7ff0c0); }}
@@ -88,17 +89,17 @@ QTabBar::tab {{ background: transparent; color: {MUTED}; padding: 9px 20px; marg
                font-size: 14px; font-weight: 600; letter-spacing: 2px; border: none; border-bottom: 3px solid transparent; }}
 QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 3px solid {ORANGE}; }}
 QTabBar::tab:hover:!selected {{ color: {AMBER}; }}
-QPlainTextEdit#log {{ background: rgba(6, 9, 13, 200); color: #9ff0c8; font-family: 'Cascadia Mono', 'Consolas';
+QPlainTextEdit#log {{ background: #0e141d; color: #9ff0c8; font-family: 'Cascadia Mono', 'Consolas';
                      font-size: 12px; border: 1px solid {EDGE}; border-radius: 10px; }}
 QHeaderView::section {{ background: {PANEL}; color: {AMBER}; border: none; border-bottom: 1px solid {EDGE};
                        padding: 6px; font-family: {head}; letter-spacing: 1px; }}
-QTableWidget {{ gridline-color: #1c2530; alternate-background-color: #111821; }}
+QTableWidget {{ gridline-color: #2b384c; alternate-background-color: #1a2332; }}
 QListWidget::item {{ padding: 6px; border-radius: 6px; }}
 QListWidget::item:selected {{ background: {ORANGE}; color: {INK}; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; }}
-QScrollBar::handle:vertical {{ background: #33404f; min-height: 24px; border-radius: 4px; }}
+QScrollBar::handle:vertical {{ background: #5a6c88; min-height: 24px; border-radius: 4px; }}
 QScrollBar:horizontal {{ background: transparent; height: 10px; }}
-QScrollBar::handle:horizontal {{ background: #33404f; min-width: 24px; border-radius: 4px; }}
+QScrollBar::handle:horizontal {{ background: #5a6c88; min-width: 24px; border-radius: 4px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
 QToolTip {{ background: {PANEL}; color: {TEXT}; border: 1px solid {ORANGE}; }}
 QMenu {{ background: {PANEL}; border: 1px solid {EDGE}; padding: 4px; }}
@@ -125,13 +126,13 @@ def _switch(on: bool, enabled: bool = True) -> QtGui.QPixmap:
         track.setColorAt(0, QtGui.QColor(ORANGE))
         track.setColorAt(1, QtGui.QColor(AMBER))
     else:
-        track.setColorAt(0, QtGui.QColor("#1b232e"))
-        track.setColorAt(1, QtGui.QColor("#1b232e"))
+        track.setColorAt(0, QtGui.QColor("#131a26"))
+        track.setColorAt(1, QtGui.QColor("#131a26"))
     p.setPen(QtGui.QPen(QtGui.QColor(EDGE if not on or not enabled else ORANGE), 1))
     p.setBrush(track)
     p.drawRoundedRect(QtCore.QRectF(1, 2, 34, 16), 8, 8)
     p.setPen(QtCore.Qt.PenStyle.NoPen)
-    p.setBrush(QtGui.QColor(("#ffffff" if on else "#9aa7b8") if enabled else "#4a5563"))
+    p.setBrush(QtGui.QColor(("#ffffff" if on else "#b4c0d2") if enabled else "#5b6980"))
     p.drawEllipse(QtCore.QPointF(26 if on else 10, 10), 6, 6)
     p.end()
     return pm
@@ -229,13 +230,13 @@ class Chassis(QtWidgets.QWidget):
             p.fillRect(self.rect(), grad)
             if not self._art.isNull():
                 ah = round(w * self._art.height() / self._art.width())
-                p.setOpacity(0.62)
+                p.setOpacity(0.30)
                 p.drawPixmap(0, h - ah, _faded(self._art, w, ah, 0.42, 0.45))
                 p.setOpacity(1.0)
             for cx, cy, color in ((0, h * 0.25, ORANGE), (w, h * 0.7, CYAN)):
                 glow = QtGui.QRadialGradient(cx, cy, w * 0.55)
                 c = QtGui.QColor(color)
-                c.setAlpha(26)
+                c.setAlpha(34)
                 glow.setColorAt(0, c)
                 glow.setColorAt(1, QtGui.QColor(0, 0, 0, 0))
                 p.fillRect(self.rect(), glow)
@@ -294,8 +295,8 @@ class Hero(QtWidgets.QFrame):
         clip.addRoundedRect(QtCore.QRectF(0, 0, w, h), 14, 14)
         p.setClipPath(clip)
         base = QtGui.QLinearGradient(0, 0, w, 0)
-        base.setColorAt(0, QtGui.QColor("#141c27"))
-        base.setColorAt(1, QtGui.QColor(BG_DEEP))
+        base.setColorAt(0, QtGui.QColor("#2c3b55"))
+        base.setColorAt(1, QtGui.QColor("#0b1018"))
         p.fillRect(self.rect(), base)
         if not self._art.isNull():
             ah = round(h * 1.85)                                      # figura dal casco al microfono
@@ -371,7 +372,7 @@ class Lamp(QtWidgets.QWidget):
             glow.setColorAt(1, QtGui.QColor(0, 0, 0, 0))
             p.setBrush(glow)
             p.drawEllipse(c, 13, 13)
-        p.setBrush(QtGui.QColor(self._color or "#2c3643"))
+        p.setBrush(QtGui.QColor(self._color or "#62728c"))
         p.drawEllipse(c, 5.5, 5.5)
         p.setBrush(QtGui.QColor(255, 255, 255, 150 if self._color else 40))
         p.drawEllipse(QtCore.QPointF(11.5, 11.5), 1.8, 1.8)

@@ -1,5 +1,5 @@
 {
-  "version": "0.10.1",
+  "version": "0.10.2",
   "data_version": "2026-12-01",
-  "notes": "The donation buttons now open a working PayPal page. / I pulsanti delle donazioni ora aprono una pagina PayPal che funziona."
+  "notes": "Lighter background with clearly separated panels and fields; working donation buttons. / Fondo più chiaro, con riquadri e campi ben distinti; pulsanti delle donazioni funzionanti."
 }
