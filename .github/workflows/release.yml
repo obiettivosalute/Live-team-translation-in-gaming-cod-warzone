@@ -1,0 +1,28 @@
+# Quando arriva un'etichetta di versione (v0.10.0, ...) compila il programma di installazione e lo pubblica
+# tra le Release. Il programma di installazione scarica sempre l'ultima versione dal ramo main.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila il programma di installazione
+        shell: cmd
+        run: installer\build.bat
+      - name: Pubblica la Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "livetrade-cod ${TAG#v}" --generate-notes
+          gh release upload "$TAG" dist/livetrade-cod-setup.exe --clobber
