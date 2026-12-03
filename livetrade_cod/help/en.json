@@ -1,0 +1,118 @@
+{
+  "tab": "SUPPORT",
+  "wizard_title": "What to set in the game",
+  "game_title": "What to set in Warzone",
+  "game_intro": "Setting names may differ slightly between game versions. You will find them under Settings › Audio › Voice Chat and Settings › Graphics.",
+  "game_window": "<b>Display.</b> Display Mode = <b>Borderless Window</b>. Subtitles are not visible in exclusive fullscreen.",
+  "game_line_dedicated": "<b>Teammates' voices (capture).</b> Voice Chat Output Device = <b>“{line}”</b>. Game audio (gunfire, footsteps, music) stays on your headset: the program only receives the voices.",
+  "game_line_general": "<b>Teammates' voices (capture).</b> Change nothing: the Voice Chat Output Device stays the default one (your headset). The program listens to everything that plays in your headset.",
+  "game_mic_on": "<b>Your microphone.</b> Voice Chat Microphone Device = <b>“{cable_out}”</b>. That is where your translated voice comes out. In the program, “Microphone” stays your real microphone.",
+  "game_mic_off": "<b>Your microphone.</b> Keep your normal microphone. Change it only if you turn on “Your voice translated for teammates”: in that case set “{cable_out}” in the game.",
+  "game_open_mic": "<b>Microphone mode.</b> With your translated voice use <b>Open Mic</b>. With Push to Talk you would release the key before the translation has been spoken, and teammates would hear nothing.",
+  "game_windows": "<b>Windows.</b> Do not change the default Windows microphone: the program must keep listening to your real microphone.",
+  "mic_note": "In the game: Settings › Audio › Voice Chat › Microphone Device = “{cable_out}”, mode “Open Mic”. Teammates hear only the translated voice, not yours. Do not change the default Windows microphone.",
+  "manual_title": "User manual",
+  "manual": [
+    [
+      "What it is for",
+      "It listens to your teammates' voice chat, translates it into your language and shows it as subtitles over the game. If you want, the translation is also spoken in your headset. It also works the other way: you speak your language and teammates hear a voice in theirs. Everything happens on your PC."
+    ],
+    [
+      "First start",
+      "The setup wizard asks three things: your language, your teammates' languages and where to listen to the voice chat. At the end it tells you what to set in the game. You can run it again at any time with the “Setup wizard” button."
+    ],
+    [
+      "Starting and stopping",
+      "Press START before joining a match. The first time it downloads the models and may take a few minutes. When the lamp says LISTENING the program is working: translated phrases appear at the bottom of the screen and in the box on the Translation tab. The same button stops everything."
+    ],
+    [
+      "Hearing the translation",
+      "“Translation spoken in your headset” has a voice read the translation. “Original voice live” also lets you hear your teammates' own voices: those who speak your language stay at full volume, those who speak another language are turned down while the translation comes in."
+    ],
+    [
+      "Being understood by teammates",
+      "Turn on “Your voice translated for teammates”, pick your microphone and the language they should hear you in (“Auto” follows the last teammate who spoke). It needs VB-CABLE, a free virtual audio cable: if it is missing, the program offers to install it. Then set the game microphone as shown above."
+    ],
+    [
+      "Speed and accuracy",
+      "“End of phrase after” is the silence the program waits for before translating: lower is faster, but splits phrases at pauses. “Mode”: whole phrase translates when the speaker stops; streaming starts translating while they are still talking, useful with people who speak in long sentences. “Recognizer”: Whisper is more accurate and uses the graphics card; Parakeet is lighter and leaves the graphics card to the game."
+    ],
+    [
+      "Log book and sharing",
+      "The Log Book tab shows the phrases of past sessions: text only, never audio, and it stays on your PC. The Sharing tab explains the optional sending of phrases to the project maintainers: it is off until you tick the box yourself."
+    ],
+    [
+      "Updates and uninstalling",
+      "When it opens, the program checks for a new version and tells you with a strip at the top: press UPDATE to install it. Translation fixes arrive by themselves. To remove the program: Windows Settings › Apps › livetrade-cod › Uninstall."
+    ]
+  ],
+  "faq_title": "Frequently asked questions",
+  "faq": [
+    [
+      "I can't see the subtitles.",
+      "Set the game to “Borderless Window” and check that “Subtitles over the game” is ticked. In exclusive fullscreen Windows cannot draw anything over the game."
+    ],
+    [
+      "The program is listening but translates nothing.",
+      "Usually the voices are not reaching it. In the game, the Voice Chat Output Device must be the same line you chose in the program. Also check that your teammates' languages are ticked and that voice chat is enabled in the game."
+    ],
+    [
+      "Teammates can't hear me.",
+      "In the game the microphone must be “{cable_out}” and the mode “Open Mic”. In the program the “Your voice translated” box must be on and the translation started."
+    ],
+    [
+      "Teammates hear my real voice, not the translation.",
+      "Your real microphone is still selected in the game: set “{cable_out}” there."
+    ],
+    [
+      "People who speak my language get translated anyway, or the language is wrong.",
+      "Untick the languages nobody on your squad speaks: the fewer languages, the less the program gets confused. Phrases of one or two words are the hardest to recognize."
+    ],
+    [
+      "The translation arrives late.",
+      "Lower “End of phrase after” (for example to 250 ms). With teammates who speak in long sentences, try streaming mode. If the game loads the graphics card heavily, try the Parakeet recognizer."
+    ],
+    [
+      "The game stutters since I started using the program.",
+      "Choose the Parakeet recognizer: it runs on the processor and leaves the graphics card to the game. Keep whole-phrase mode, which is the lightest."
+    ],
+    [
+      "There is no voice for my language.",
+      "The synthetic voice exists for Italian, English, Spanish, French and Portuguese. Other languages get subtitles only."
+    ],
+    [
+      "Can I use the same virtual cable for listening and for speaking?",
+      "No. One cable does one job: if “CABLE Input” carries your translated voice to the game, you need another line to listen to teammates (a free digital output, for example) or the general line."
+    ],
+    [
+      "Can the game treat it as a cheat?",
+      "The program does not touch the game: it does not read its memory and injects nothing into it. It only uses Windows audio, like a recording program, and shows a window over the screen. However, we cannot guarantee how every anti-cheat system judges it."
+    ],
+    [
+      "What is sent over the internet?",
+      "Nothing, unless you tick the box on the Sharing tab. The program only connects to download the models the first time and to check for updates."
+    ],
+    [
+      "The first start takes forever.",
+      "That is normal: it downloads the recognition, translation and voice models (a few gigabytes). It happens only once."
+    ]
+  ],
+  "btn_update": "Check for updates",
+  "btn_folder": "Open the program folder",
+  "btn_issue": "Report a problem",
+  "version": "Version {v}",
+  "checking": "Checking…",
+  "up_to_date": "You already have the latest version ({v}).",
+  "update_available": "Version {v} is available: press UPDATE in the strip at the top.",
+  "offline": "Cannot check: the project site is not responding. Try again later.",
+  "apply": "APPLY CHANGES",
+  "apply_hint": "You changed some settings: press “Apply changes” and translation restarts by itself in a few seconds with the new choices.",
+  "tray_open": "Open livetrade-cod",
+  "tray_quit": "Quit",
+  "tray_keep": "Closing the window keeps the program running in the notification area (next to the clock)",
+  "tray_hint": "livetrade-cod keeps running here. Click the icon to reopen it; right-click › Quit to close it completely.",
+  "donate_text": "Enjoying livetrade-cod? A donation helps the project grow.",
+  "donate_btn": "DONATE",
+  "donate_title": "Donate with PayPal",
+  "donate_ask": "Donation amount in euros:"
+}

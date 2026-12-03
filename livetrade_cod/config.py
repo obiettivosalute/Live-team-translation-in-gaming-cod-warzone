@@ -36,6 +36,21 @@ class VadConfig:
     speculative_ms: int = 180   # >0: il riconoscimento parte gia' dopo questo silenzio, senza aspettare
                                 # end_silence_ms; se nessuno riprende a parlare il risultato e' gia' pronto
     lang_probe_ms: int = 700    # parlato dopo cui si riconosce la lingua a frase in corso (serve a --passthrough)
+    early_phrasebook: bool = True  # una frase del frasario trovata dal tentativo anticipato esce subito, senza
+                                   # aspettare end_silence_ms: e' una frase completa per definizione
+
+
+@dataclass
+class StreamConfig:
+    """Modo a flusso (alternativo a quello a frase intera): la traduzione esce a pezzi mentre uno parla.
+
+    Ogni `interval_ms` l'audio della frase in corso viene ritrascritto; le parole su cui due trascrizioni di
+    fila concordano sono stabili, e appena chiudono una clausola (virgola, punto) vengono tradotte e dette.
+    Costa piu' GPU (una trascrizione ogni intervallo) e traduce pezzi piu' corti, quindi con meno contesto."""
+    enabled: bool = False
+    interval_ms: int = 600      # ogni quanto si ritrascrive la frase in corso
+    min_words: int = 3          # un pezzo piu' corto aspetta il successivo
+    max_words: int = 12         # parole stabili senza punteggiatura dopo cui si traduce comunque
 
 
 @dataclass
@@ -120,6 +135,9 @@ class SpeechConfig:
     backlog_speed: float = 1.4  # velocita' usata quando c'e' gia' una voce che sta suonando (coda)
     first_chunk_chars: int = 18  # il primo pezzo sintetizzato e' corto: la voce parte prima
     chunk_chars: int = 40
+    prewarm_phrasebook: bool = True  # all'avvio, in sottofondo, sintetizza le rese del frasario: la prima volta
+                                     # che una frase di gioco viene detta la voce parte senza sintesi
+    cache_dir: str = "voce_cache"    # dove restano su disco le voci del frasario gia' sintetizzate; vuoto = solo memoria
     speak_untranslated: bool = False  # di' anche le frasi gia' nella lingua d'arrivo
     voices: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_VOICES))
     model_repo: str = "fastrtc/kokoro-onnx"   # copia su Hugging Face dei file pubblicati da kokoro-onnx
@@ -140,6 +158,7 @@ class SpeechConfig:
 class Config:
     audio: AudioConfig = field(default_factory=AudioConfig)
     vad: VadConfig = field(default_factory=VadConfig)
+    stream: StreamConfig = field(default_factory=StreamConfig)
     asr: AsrConfig = field(default_factory=AsrConfig)
     translate: TranslateConfig = field(default_factory=TranslateConfig)
     repair: RepairConfig = field(default_factory=RepairConfig)

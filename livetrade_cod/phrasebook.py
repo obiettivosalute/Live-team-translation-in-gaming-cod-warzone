@@ -65,6 +65,11 @@ class Phrasebook:
     def __len__(self) -> int:
         return len(self.entries)
 
+    def renders(self, tgt: str) -> list[str]:
+        """Tutte le rese in `tgt`, scritte come le restituisce `lookup`: servono a preparare la voce in anticipo."""
+        out = [e[tgt][0] for e in self.entries if e.get(tgt)]
+        return list(dict.fromkeys(v[0].upper() + v[1:] for v in out if v))
+
     def contains(self, text: str, src: str) -> bool:
         return normalize(text) in self._index.get(src, {})
 

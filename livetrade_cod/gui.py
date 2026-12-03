@@ -17,6 +17,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import __version__, i18n, theme
 from .config import load_config
+from . import helptext
 from .i18n import lang_name, t
 
 SETTINGS_FILE = "impostazioni.json"
@@ -26,7 +27,7 @@ DEFAULTS = {
     "first_run_done": False, "mode": "dedicata", "capture": "", "voice_out": "", "languages": ["es", "it", "fr", "de"],
     "target": "en", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
     "passthrough": True, "mic_on": False, "mic": "", "mic_target": "auto", "mic_output": "CABLE Input",
-    "silence_ms": 300, "share": False,
+    "silence_ms": 300, "share": False, "stream": False, "close_to_tray": True,
 }
 
 SHARE_TEXT = (
@@ -68,6 +69,8 @@ def build_args(s: dict, config_file: str | None = None) -> list[str]:
             "--asr", s["asr"], "--silence-ms", str(int(s["silence_ms"]))]
     if config_file:
         args += ["--config", config_file]
+    if s.get("stream"):
+        args += ["--mode", "flusso"]
     if s["mode"] == "dedicata" and s["capture"]:
         args += ["--device", s["capture"]]
     if not s["overlay"]:
@@ -301,7 +304,15 @@ class Wizard(QtWidgets.QDialog):
             l3.addWidget(_note(t("In questa versione non c'è ancora un indirizzo di raccolta: non viene inviato niente.")))
         l3.addStretch(1)
 
-        for p in (p1, p2, p3):
+        p4 = QtWidgets.QWidget()
+        l4 = QtWidgets.QVBoxLayout(p4)
+        self.help = helptext.load(s["target"])
+        l4.addWidget(QtWidgets.QLabel(f"<h3>4. {self.help['wizard_title']}</h3>"))
+        self.game = QtWidgets.QTextBrowser()   # scorre: l'elenco e' piu' lungo delle altre pagine
+        self.game.setMinimumHeight(300)
+        l4.addWidget(self.game, 1)
+
+        for p in (p1, p2, p3, p4):
             self.stack.addWidget(p)
         self.back = QtWidgets.QPushButton(t("Indietro"))
         self.next = QtWidgets.QPushButton()
@@ -334,6 +345,10 @@ class Wizard(QtWidgets.QDialog):
             s["first_run_done"] = True
             self.accept()
             return
+        if i == self.stack.count() - 1:    # ultima pagina: cosa impostare nel gioco, per le scelte appena fatte
+            chosen = dict(self.settings)
+            self.chooser.apply(chosen)
+            self.game.setHtml(helptext.game_html(self.help, chosen, title=False))
         self.stack.setCurrentIndex(i)
         self.back.setEnabled(i > 0)
         self.next.setText(t("Fine") if i == self.stack.count() - 1 else t("Avanti"))
@@ -343,6 +358,7 @@ class MainWindow(QtWidgets.QMainWindow):
     share_done = QtCore.Signal(str)
     update_found = QtCore.Signal(str, str)
     update_done = QtCore.Signal(bool, str)
+    support_msg = QtCore.Signal(str)
 
     def __init__(self, settings: dict | None = None, devices: dict | None = None) -> None:
         super().__init__()
@@ -352,21 +368,34 @@ class MainWindow(QtWidgets.QMainWindow):
         self.proc: QtCore.QProcess | None = None
         self._session_file = ""
         self._update: tuple[str, str] | None = None
+        self._running_args: list[str] | None = None   # con che scelte e' partito il motore
+        self._restart = False                         # fermato per ripartire con le scelte nuove
+        self._quitting = False
+        self._tray_told = False
         self.setWindowIcon(theme.app_icon())
-        self.resize(940, 800)
+        self.resize(1000, 900)
+        self.tray: QtWidgets.QSystemTrayIcon | None = None
+        if QtWidgets.QSystemTrayIcon.isSystemTrayAvailable():
+            self.tray = QtWidgets.QSystemTrayIcon(theme.app_icon(64), self)
+            self.tray.activated.connect(self._tray_clicked)
+            self.tray.show()
+        self._watch = QtCore.QTimer(self)             # a traduzione in corso: le scelte sono cambiate?
+        self._watch.timeout.connect(self._check_changes)
+        self._watch.start(600)
         self.share_done.connect(self._log)
         self.update_found.connect(self._show_update)
         self.update_done.connect(self._update_finished)
+        self.support_msg.connect(lambda text: self.support_status.setText(text))   # il riquadro viene ricostruito
         self._build()
 
     def _build(self, tab: int = 0) -> None:
         """Costruisce tutta l'interfaccia nella lingua corrente. Richiamata quando cambia «la tua lingua»."""
         i18n.set_language(self.settings["target"])
+        self.help = helptext.load(self.settings["target"])
         self.setWindowTitle(f"livetrade-cod {__version__} — {t('traduzione live della chat di gioco')}")
-        header = QtWidgets.QFrame()
-        header.setObjectName("header")
+        header = self.hero = theme.Hero()
         row = QtWidgets.QHBoxLayout(header)
-        row.setContentsMargins(18, 10, 18, 10)
+        row.setContentsMargins(20, 10, 14, 12)
         icon = QtWidgets.QLabel()
         icon.setPixmap(theme.emblem(128).scaled(56, 56, QtCore.Qt.AspectRatioMode.KeepAspectRatio,
                                                 QtCore.Qt.TransformationMode.SmoothTransformation))
@@ -390,6 +419,7 @@ class MainWindow(QtWidgets.QMainWindow):
         row.addWidget(self.lamp)
         row.addSpacing(10)
         row.addWidget(self.vu)
+        row.addSpacing(theme.Hero.ART_SPACE)       # li' c'e' la figura
 
         self.banner = QtWidgets.QFrame()
         self.banner.setObjectName("banner")
@@ -407,17 +437,22 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tabs.addTab(self._tab_run(), t("TRADUZIONE"))
         self.tabs.addTab(self._tab_registry(), t("REGISTRO"))
         self.tabs.addTab(self._tab_privacy(), t("CONDIVISIONE"))
+        self.tabs.addTab(self._tab_support(), self.help["tab"])
         self.tabs.currentChanged.connect(lambda i: self._load_sessions() if i == 1 else None)
+        self.tabs.currentChanged.connect(lambda i: self._refresh_support() if i == 3 else None)
         central = theme.Chassis()
         col = QtWidgets.QVBoxLayout(central)
-        col.setContentsMargins(10, 10, 10, 22)
+        col.setContentsMargins(12, 12, 12, 12)
         col.setSpacing(8)
         col.addWidget(header)
         col.addWidget(self.banner)
         col.addWidget(self.tabs, 1)
+        col.addWidget(self._footer())
         self.setCentralWidget(central)
         self.tabs.setCurrentIndex(tab)
-        self._set_status("FERMO", "idle")
+        self._tray_menu()
+        if self.proc is None:
+            self._set_status("FERMO", "idle")
         if self._update:
             self._show_update(*self._update)
 
@@ -468,6 +503,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.silence.setSuffix(" ms")
         self.silence.setValue(int(s["silence_ms"]))
         self.silence.setToolTip(t("Silenzio che chiude la frase. Più basso = traduzione prima, ma frasi spezzate alle pause."))
+        self.stream = _combo([("", t("A frase intera — traduce quando chi parla si ferma")),
+                              ("1", t("A flusso — traduce a pezzi mentre parla (usa di più la scheda video)"))],
+                             "1" if s.get("stream") else "")
+        self.stream.setToolTip(t("A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi "
+                                 "sono più corti, quindi tradotti con meno contesto."))
         for w, key in ((self.overlay, "overlay"), (self.show_source, "show_source"), (self.latency, "latency"),
                        (self.speak, "speak"), (self.passthrough, "passthrough")):
             w.setChecked(bool(s[key]))
@@ -481,7 +521,12 @@ class MainWindow(QtWidgets.QMainWindow):
         grid.addWidget(QtWidgets.QLabel(t("Riconoscitore:")), 3, 0)
         grid.addWidget(self.asr, 3, 1, 1, 2)
         grid.addWidget(QtWidgets.QLabel(t("Fine frase dopo:")), 4, 0)
-        grid.addWidget(self.silence, 4, 1)
+        pace = QtWidgets.QHBoxLayout()               # fine frase e modo sulla stessa riga: la finestra resta bassa
+        pace.addWidget(self.silence)
+        pace.addSpacing(14)
+        pace.addWidget(QtWidgets.QLabel(t("Modo:")))
+        pace.addWidget(self.stream, 1)
+        grid.addLayout(pace, 4, 1, 1, 2)
         grid.setColumnStretch(2, 1)
         lay.addWidget(box)
 
@@ -507,6 +552,7 @@ class MainWindow(QtWidgets.QMainWindow):
                          (t("microfono virtuale:"), self.mic_output)):
             row.addWidget(QtWidgets.QLabel(label))
             row.addWidget(w)
+        col.addWidget(_note(self.help["mic_note"].format(cable_out=helptext.CABLE_OUT)))   # cosa mettere nel gioco
         lay.addWidget(box)
 
         row = QtWidgets.QHBoxLayout()
@@ -515,9 +561,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.start.setMinimumHeight(46)
         self.start.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
         self.start.clicked.connect(self.toggle)
+        self.apply_btn = QtWidgets.QPushButton(self.help["apply"])
+        self.apply_btn.setObjectName("apply")
+        self.apply_btn.setMinimumHeight(46)
+        self.apply_btn.setToolTip(self.help["apply_hint"])
+        self.apply_btn.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        self.apply_btn.clicked.connect(self.apply_changes)
+        self.apply_btn.hide()
         wizard = QtWidgets.QPushButton(t("CONFIGURAZIONE GUIDATA"))
         wizard.clicked.connect(self.run_wizard)
         row.addWidget(self.start, 1)
+        row.addWidget(self.apply_btn)
         row.addWidget(wizard)
         lay.addLayout(row)
 
@@ -553,7 +607,92 @@ class MainWindow(QtWidgets.QMainWindow):
         s["mic_on"], s["mic"] = self.mic_box.isChecked(), self.mic.currentData()
         s["mic_target"], s["mic_output"] = self.mic_target.currentData(), self.mic_output.currentData()
         s["share"] = self.share.isChecked()
+        s["stream"] = bool(self.stream.currentData())
+        s["close_to_tray"] = self.tray_keep.isChecked()
         return s
+
+    # ---- modifiche a traduzione in corso ---------------------------------------------------------
+
+    def _args(self, s: dict) -> list[str]:
+        return build_args(s, "config.toml" if Path("config.toml").is_file() else None)
+
+    def _check_changes(self) -> None:
+        """Il motore legge le scelte all'avvio: se cambiano mentre gira, compare «applica modifiche»."""
+        if self.proc is None or self._restart or self._running_args is None or not self.isVisible():
+            return
+        changed = self._args(self.collect()) != self._running_args
+        if changed != self.apply_btn.isVisible():
+            self.apply_btn.setVisible(changed)
+            if changed:
+                self._log(self.help["apply_hint"])
+
+    def apply_changes(self) -> None:
+        """Ferma il motore e lo fa ripartire da solo con le scelte nuove."""
+        if self.proc is None:
+            return
+        self._restart = True
+        self.apply_btn.hide()
+        self.toggle()
+
+    # ---- area di notifica ------------------------------------------------------------------------
+
+    def _tray_menu(self) -> None:
+        if self.tray is None:
+            return
+        menu = QtWidgets.QMenu(self)
+        menu.addAction(self.help["tray_open"], self.show_window)
+        self._tray_toggle = menu.addAction(t("FERMA") if self.proc is not None else t("AVVIA"), self.toggle)
+        menu.addSeparator()
+        menu.addAction(self.help["tray_quit"], self.quit_app)
+        self.tray.setContextMenu(menu)
+        self.tray.setToolTip("livetrade-cod")
+
+    def _tray_clicked(self, reason) -> None:
+        if reason in (QtWidgets.QSystemTrayIcon.ActivationReason.Trigger,
+                      QtWidgets.QSystemTrayIcon.ActivationReason.DoubleClick):
+            self.show_window()
+
+    def show_window(self) -> None:
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def quit_app(self) -> None:
+        self._quitting = True
+        self.show()         # una finestra nascosta non riceve la richiesta di chiusura
+        self.close()
+
+    # ---- donazioni -------------------------------------------------------------------------------
+
+    def _footer(self) -> QtWidgets.QWidget:
+        h = self.help
+        bar = QtWidgets.QFrame()
+        bar.setObjectName("footer")
+        row = QtWidgets.QHBoxLayout(bar)
+        row.setContentsMargins(14, 7, 8, 7)
+        text = QtWidgets.QLabel("♥  " + h["donate_text"])
+        text.setWordWrap(True)
+        row.addWidget(text, 1)
+        for amount in helptext.DONATE_AMOUNTS:
+            b = QtWidgets.QPushButton(f"{amount} €")
+            b.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _=False, a=amount: self.donate(a))
+            row.addWidget(b)
+        give = QtWidgets.QPushButton(h["donate_btn"])
+        give.setObjectName("donate")
+        give.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        give.clicked.connect(lambda: self.donate(None))
+        row.addWidget(give)
+        return bar
+
+    def donate(self, amount: float | None) -> None:
+        """Apre la pagina di PayPal con l'importo scelto; senza importo lo chiede."""
+        if amount is None:
+            amount, ok = QtWidgets.QInputDialog.getDouble(self, self.help["donate_title"], self.help["donate_ask"],
+                                                          5.0, 1.0, 10000.0, 2)
+            if not ok:
+                return
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(helptext.donate_url(amount)))
 
     def _set_status(self, text: str, state: str) -> None:
         self.status.setText(t(text))
@@ -565,6 +704,11 @@ class MainWindow(QtWidgets.QMainWindow):
     def _set_running(self, running: bool) -> None:
         self.start.setText(t("FERMA") if running else t("AVVIA"))
         self.vu.set_active(running)
+        self.hero.set_active(running)
+        if self.tray is not None:
+            self._tray_toggle.setText(t("FERMA") if running else t("AVVIA"))
+        if not running:
+            self.apply_btn.hide()
         self.target.setEnabled(not running)   # cambiare lingua ricostruisce l'interfaccia: non a traduzione in corso
         self.start.setProperty("running", "true" if running else "false")
         self.start.style().unpolish(self.start)
@@ -577,11 +721,13 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.proc is not None:
             self._set_status("CHIUSURA IN CORSO", "busy")
             self.start.setEnabled(False)
-            self.proc.write(b"stop\n")
-            QtCore.QTimer.singleShot(8000, lambda: self.proc and self.proc.kill())
+            proc = self.proc
+            proc.write(b"stop\n")
+            QtCore.QTimer.singleShot(8000, lambda: proc is self.proc and proc.kill())   # solo se e' ancora quello
             return
         s = self.collect()
         save_settings(s)
+        self._running_args = self._args(s)
         python = Path(sys.executable).with_name("python.exe")
         self.proc = QtCore.QProcess(self)
         env = QtCore.QProcessEnvironment.systemEnvironment()
@@ -593,8 +739,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.proc.finished.connect(self._finished)
         self._session_file = ""
         self.log.clear()
-        self.proc.start(str(python if python.is_file() else sys.executable),
-                        build_args(s, "config.toml" if Path("config.toml").is_file() else None))
+        self.proc.start(str(python if python.is_file() else sys.executable), self._running_args)
         self._set_running(True)
         self._set_status("CARICO I MODELLI", "busy")
         self._log(t("Carico i modelli… (al primo avvio li scarica: può volerci qualche minuto)"))
@@ -617,6 +762,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._set_running(False)
         self.start.setEnabled(True)
         self._set_status("FERMO", "idle")
+        if self._restart:                 # «applica modifiche»: riparte subito con le scelte nuove
+            self._restart = False
+            QtCore.QTimer.singleShot(150, lambda: self.proc is None and self.toggle())
         url = self.cfg.share_url
         if self.settings.get("share") and url and self._session_file and Path(self._session_file).is_file():
             path = self._session_file
@@ -662,6 +810,62 @@ class MainWindow(QtWidgets.QMainWindow):
 
         threading.Thread(target=work, daemon=True).start()
 
+    # ---- scheda Supporto -------------------------------------------------------------------------
+
+    def _tab_support(self) -> QtWidgets.QWidget:
+        """Cosa impostare nel gioco, manuale d'uso, domande frequenti, aggiornamenti."""
+        h = self.help
+        page = QtWidgets.QWidget()
+        page.setObjectName("page")
+        lay = QtWidgets.QVBoxLayout(page)
+        lay.setContentsMargins(16, 14, 16, 14)
+        self.support = QtWidgets.QTextBrowser()
+        self.support.setOpenExternalLinks(True)
+        lay.addWidget(self.support, 1)
+        row = QtWidgets.QHBoxLayout()
+        check = QtWidgets.QPushButton(h["btn_update"])
+        folder = QtWidgets.QPushButton(h["btn_folder"])
+        issue = QtWidgets.QPushButton(h["btn_issue"])
+        check.clicked.connect(self._check_now)
+        folder.clicked.connect(lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(os.getcwd())))
+        issue.clicked.connect(lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl(helptext.ISSUES_URL)))
+        for w in (check, folder, issue):
+            row.addWidget(w)
+        row.addStretch(1)
+        row.addWidget(_note(h["version"].format(v=__version__)))
+        lay.addLayout(row)
+        self.support_status = _note("")
+        lay.addWidget(self.support_status)
+        self.tray_keep = QtWidgets.QCheckBox(h["tray_keep"])
+        self.tray_keep.setChecked(bool(self.settings.get("close_to_tray", True)))
+        self.tray_keep.setVisible(self.tray is not None)
+        lay.addWidget(self.tray_keep)
+        self._refresh_support(collect=False)
+        return page
+
+    def _refresh_support(self, collect: bool = True) -> None:
+        """Le istruzioni per il gioco dipendono dalla linea e dal microfono scelti nella prima scheda."""
+        s = self.collect() if collect else self.settings
+        self.support.setHtml(helptext.support_html(self.help, s))
+
+    def _check_now(self) -> None:
+        h = self.help
+        self.support_status.setText(h["checking"])
+
+        def work() -> None:
+            from . import update
+
+            info = update.check()
+            if info is None:
+                self.support_msg.emit(h["offline"])
+            elif update.is_newer(str(info["version"])):
+                self.update_found.emit(str(info["version"]), str(info.get("notes", "")))
+                self.support_msg.emit(h["update_available"].format(v=info["version"]))
+            else:
+                self.support_msg.emit(h["up_to_date"].format(v=__version__))
+
+        threading.Thread(target=work, daemon=True).start()
+
     def _show_update(self, version: str, notes: str) -> None:
         self._update = (version, notes)
         self.banner_text.setText(t("È disponibile la versione {new} (hai la {old}). {notes}",
@@ -693,6 +897,8 @@ class MainWindow(QtWidgets.QMainWindow):
                                           t("Aggiornamento completato ({what}). Il programma si riavvia.", what=message))
         save_settings(self.collect())
         QtCore.QProcess.startDetached(sys.executable, ["-m", "livetrade_cod", "gui"], os.getcwd())
+        if self.tray is not None:
+            self.tray.hide()
         QtWidgets.QApplication.quit()
 
     def run_wizard(self) -> None:
@@ -706,6 +912,16 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         save_settings(self.collect())
+        if self.tray is not None and not self._quitting and self.settings.get("close_to_tray", True):
+            event.ignore()                # resta attivo vicino all'orologio: si chiude dal menu dell'icona
+            self.hide()
+            if not self._tray_told:
+                self._tray_told = True
+                self.tray.showMessage("livetrade-cod", self.help["tray_hint"], theme.app_icon(64), 7000)
+            return
+        if self.tray is not None:
+            self.tray.hide()
+        QtCore.QTimer.singleShot(0, QtWidgets.QApplication.quit)
         if self.proc is not None:
             self.proc.write(b"stop\n")
             self.proc.waitForFinished(6000)
@@ -859,6 +1075,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
 def main() -> int:
     app = QtWidgets.QApplication(sys.argv[:1])
+    app.setQuitOnLastWindowClosed(False)      # la finestra puo' sparire nell'area di notifica
     theme.apply(app)
     settings = load_settings()
     devices = audio_devices()

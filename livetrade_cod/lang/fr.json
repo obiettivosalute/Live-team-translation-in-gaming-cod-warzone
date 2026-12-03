@@ -164,6 +164,14 @@
   "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "VB-CABLE n'est pas installé : sans microphone virtuel, les coéquipiers ne peuvent pas entendre ta voix traduite.",
   "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Contributions reçues : {n} nouvelles, enregistrées dans {dir}.",
   "Contributi: nessuno nuovo.": "Contributions : rien de nouveau.",
-  "Contributi non scaricati ({error}).": "Contributions non téléchargées ({error})."
+  "Contributi non scaricati ({error}).": "Contributions non téléchargées ({error}).",
+  "Modo:": "Mode :",
+  "A frase intera — traduce quando chi parla si ferma": "Phrase entière — traduit quand la personne s'arrête de parler",
+  "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "En flux — traduit par morceaux pendant qu'elle parle (sollicite davantage la carte graphique)",
+  "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "En flux : la traduction d'une longue phrase commence avant qu'elle soit finie. Les morceaux sont plus courts, donc traduits avec moins de contexte.",
+  "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Mode en flux : la traduction sort par morceaux pendant que quelqu'un parle (une transcription toutes les {ms} ms).",
+  "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Voix : {n} phrases du recueil prêtes en mémoire ({new} synthétisées maintenant, les autres lues sur le disque).",
+  "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Recueil : {n} phrases émises en avance, sans attendre la fin du silence.",
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Mode en flux : {n} morceaux traduits alors que la phrase était encore en cours."
  }
 }

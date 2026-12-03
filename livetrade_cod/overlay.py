@@ -94,8 +94,9 @@ class OverlayWindow(QtWidgets.QWidget):
     def _on_subtitle(self, sub: Subtitle) -> None:
         small = max(12, self.cfg.font_px * 6 // 10)
         main = html.escape(sub.text) if sub.translated else _source_html(sub)
-        body = f'<span style="color:{"#ffffff" if sub.final else "#b8b8b8"}">{main}</span>'
-        if not sub.final:
+        stable = sub.final or sub.part   # un pezzo del modo a flusso non cambia piu'
+        body = f'<span style="color:{"#ffffff" if stable else "#b8b8b8"}">{main}</span>'
+        if not stable:
             body = f"<i>{body}</i>"
         tag = f"[{sub.src_lang.upper()}]"
         if self.cfg.show_latency and sub.final:

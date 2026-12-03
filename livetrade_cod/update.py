@@ -111,6 +111,28 @@ def remove_obsolete(root: str = ".") -> int:
     return count
 
 
+UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\livetrade-cod"
+
+
+def register_version(root: str = ".") -> bool:
+    """Dopo un aggiornamento: se il programma e' stato installato con il programma di installazione, porta la
+    versione mostrata tra le app di Windows a quella nuova. Niente da fare (False) negli altri casi."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+
+        version = str(json.loads((Path(root) / "version.json").read_text(encoding="utf-8"))["version"])
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+            where = str(winreg.QueryValueEx(key, "InstallLocation")[0])
+            if Path(where).resolve() != Path(root).resolve():
+                return False       # la voce riguarda un'altra copia del programma
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, version)
+        return True
+    except (OSError, ValueError, KeyError):
+        return False
+
+
 def update_program(root: str = ".", get=fetch, run=subprocess.run) -> str:
     """Porta il programma all'ultima versione. Restituisce una riga che dice cosa e' stato fatto."""
     base = Path(root)
@@ -130,4 +152,5 @@ def update_program(root: str = ".", get=fetch, run=subprocess.run) -> str:
         done = run(args, capture_output=True, text=True)
         if done.returncode != 0:
             what += "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat"
+    register_version(root)
     return what

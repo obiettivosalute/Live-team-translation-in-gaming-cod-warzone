@@ -164,6 +164,14 @@
   "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "VB-CABLE ist nicht installiert: Ohne virtuelles Mikrofon können Mitspieler deine übersetzte Stimme nicht hören.",
   "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Beiträge erhalten: {n} neue, gespeichert in {dir}.",
   "Contributi: nessuno nuovo.": "Beiträge: keine neuen.",
-  "Contributi non scaricati ({error}).": "Beiträge nicht heruntergeladen ({error})."
+  "Contributi non scaricati ({error}).": "Beiträge nicht heruntergeladen ({error}).",
+  "Modo:": "Modus:",
+  "A frase intera — traduce quando chi parla si ferma": "Ganzer Satz — übersetzt, wenn der Sprecher aufhört",
+  "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "Fortlaufend — übersetzt stückweise, während gesprochen wird (belastet die Grafikkarte stärker)",
+  "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "Fortlaufend: Die Übersetzung eines langen Satzes beginnt, bevor er zu Ende ist. Die Stücke sind kürzer und werden daher mit weniger Kontext übersetzt.",
+  "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Fortlaufender Modus: Die Übersetzung kommt stückweise, während jemand spricht (eine Transkription alle {ms} ms).",
+  "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Stimme: {n} Phrasen aus dem Phrasenbuch im Speicher bereit ({new} jetzt synthetisiert, der Rest von der Festplatte gelesen).",
+  "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Phrasenbuch: {n} Phrasen vorzeitig ausgegeben, ohne das Ende der Stille abzuwarten.",
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Fortlaufender Modus: {n} Stücke übersetzt, während der Satz noch lief."
  }
 }

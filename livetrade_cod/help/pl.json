@@ -1,0 +1,118 @@
+{
+  "tab": "POMOC",
+  "wizard_title": "Co ustawić w grze",
+  "game_title": "Co ustawić w Warzone",
+  "game_intro": "Nazwy opcji mogą się nieco różnić w zależności od wersji gry. Znajdziesz je w Ustawienia › Dźwięk › Czat głosowy oraz Ustawienia › Grafika.",
+  "game_window": "<b>Ekran.</b> Tryb wyświetlania = <b>Okno bez ramek</b>. W wyłącznym trybie pełnoekranowym napisy nie są widoczne.",
+  "game_line_dedicated": "<b>Głosy kolegów (przechwytywanie).</b> Urządzenie wyjściowe czatu głosowego = <b>„{line}”</b>. Dźwięk gry (strzały, kroki, muzyka) zostaje w twoich słuchawkach: do programu trafiają tylko głosy.",
+  "game_line_general": "<b>Głosy kolegów (przechwytywanie).</b> Nic nie zmieniaj: urządzeniem wyjściowym czatu głosowego pozostaje domyślne (twoje słuchawki). Program słucha wszystkiego, co gra w słuchawkach.",
+  "game_mic_on": "<b>Twój mikrofon.</b> Urządzenie mikrofonu czatu głosowego = <b>„{cable_out}”</b>. Stamtąd wychodzi twój przetłumaczony głos. W programie natomiast „Mikrofon” to nadal twój prawdziwy mikrofon.",
+  "game_mic_off": "<b>Twój mikrofon.</b> Zostaw swój zwykły mikrofon. Zmienia się go tylko po włączeniu opcji „Twój głos przetłumaczony dla kolegów”: wtedy w grze ustaw „{cable_out}”.",
+  "game_open_mic": "<b>Tryb mikrofonu.</b> Przy tłumaczonym głosie używaj <b>Otwartego mikrofonu</b>. W trybie „Naciśnij, aby mówić” puścisz klawisz, zanim tłumaczenie zostanie wypowiedziane, i koledzy nic nie usłyszą.",
+  "game_windows": "<b>Windows.</b> Nie zmieniaj domyślnego mikrofonu w Windows: program musi nadal słuchać twojego prawdziwego mikrofonu.",
+  "mic_note": "W grze: Ustawienia › Dźwięk › Czat głosowy › Urządzenie mikrofonu = „{cable_out}”, tryb „Otwarty mikrofon”. Koledzy słyszą tylko przetłumaczony głos, nie twój. Nie zmieniaj domyślnego mikrofonu w Windows.",
+  "manual_title": "Instrukcja obsługi",
+  "manual": [
+    [
+      "Do czego służy",
+      "Program słucha czatu głosowego kolegów, tłumaczy go na twój język i pokazuje jako napisy nad grą. Jeśli chcesz, tłumaczenie jest też wypowiadane w słuchawkach. Działa również w drugą stronę: mówisz w swoim języku, a koledzy słyszą głos w swoim. Wszystko dzieje się na twoim komputerze."
+    ],
+    [
+      "Pierwsze uruchomienie",
+      "Kreator konfiguracji pyta o trzy rzeczy: twój język, języki kolegów i skąd słuchać czatu głosowego. Na końcu mówi, co ustawić w grze. Możesz ją powtórzyć w każdej chwili przyciskiem „Kreator konfiguracji”."
+    ],
+    [
+      "Uruchamianie i zatrzymywanie",
+      "Naciśnij START przed wejściem do meczu. Za pierwszym razem program pobiera modele i może to potrwać kilka minut. Gdy lampka pokazuje NASŁUCH, program pracuje: przetłumaczone zdania pojawiają się na dole ekranu i w polu na karcie Tłumaczenie. Ten sam przycisk wszystko zatrzymuje."
+    ],
+    [
+      "Słuchanie tłumaczenia",
+      "„Tłumaczenie mówione w słuchawkach” sprawia, że głos czyta tłumaczenie. „Oryginalny głos na żywo” pozwala też słyszeć kolegów ich własnym głosem: kto mówi w twoim języku, zostaje na pełnej głośności, a kto mówi w innym, jest ściszany, gdy nadchodzi tłumaczenie."
+    ],
+    [
+      "Jak dać się zrozumieć",
+      "Włącz „Twój głos przetłumaczony dla kolegów”, wybierz mikrofon i język, w którym mają cię słyszeć („Auto” podąża za kolegą, który mówił ostatni). Potrzebny jest VB-CABLE, darmowy wirtualny kabel audio: jeśli go brakuje, program zaproponuje instalację. Potem ustaw mikrofon w grze tak, jak opisano powyżej."
+    ],
+    [
+      "Szybkość i dokładność",
+      "„Koniec zdania po” to cisza, na którą program czeka przed tłumaczeniem: niższa wartość to szybciej, ale zdania są dzielone na pauzach. „Tryb”: całe zdanie tłumaczy, gdy mówiący przestaje; strumieniowy zaczyna tłumaczyć, gdy ktoś jeszcze mówi, co przydaje się przy długich zdaniach. „Rozpoznawanie”: Whisper jest dokładniejszy i używa karty graficznej; Parakeet jest lżejszy i zostawia kartę graficzną grze."
+    ],
+    [
+      "Dziennik i udostępnianie",
+      "Karta Dziennik pokazuje zdania z poprzednich sesji: tylko tekst, nigdy dźwięk, i zostaje on na twoim komputerze. Karta Udostępnianie wyjaśnia opcjonalne wysyłanie zdań opiekunom projektu: jest wyłączone, dopóki sam nie zaznaczysz pola."
+    ],
+    [
+      "Aktualizacje i odinstalowanie",
+      "Przy otwarciu program sprawdza, czy jest nowa wersja, i informuje o tym paskiem u góry: naciśnij AKTUALIZUJ, aby ją zainstalować. Poprawki tłumaczeń przychodzą same. Aby usunąć program: Ustawienia Windows › Aplikacje › livetrade-cod › Odinstaluj."
+    ]
+  ],
+  "faq_title": "Najczęstsze pytania",
+  "faq": [
+    [
+      "Nie widzę napisów.",
+      "Ustaw grę na „Okno bez ramek” i sprawdź, czy zaznaczono „Napisy nad grą”. W wyłącznym trybie pełnoekranowym Windows nie może niczego rysować nad grą."
+    ],
+    [
+      "Program nasłuchuje, ale nic nie tłumaczy.",
+      "Zwykle głosy do niego nie docierają. W grze urządzenie wyjściowe czatu głosowego musi być tą samą linią, którą wybrano w programie. Sprawdź też, czy języki kolegów są zaznaczone i czy czat głosowy jest włączony w grze."
+    ],
+    [
+      "Koledzy mnie nie słyszą.",
+      "W grze mikrofonem musi być „{cable_out}”, a trybem „Otwarty mikrofon”. W programie pole „Twój głos przetłumaczony” musi być włączone, a tłumaczenie uruchomione."
+    ],
+    [
+      "Koledzy słyszą mój prawdziwy głos, nie tłumaczenie.",
+      "W grze nadal wybrany jest twój prawdziwy mikrofon: ustaw tam „{cable_out}”."
+    ],
+    [
+      "Osoby mówiące w moim języku i tak są tłumaczone albo język jest błędny.",
+      "Odznacz języki, którymi nikt w drużynie nie mówi: im mniej języków, tym rzadziej program się myli. Zdania z jednego lub dwóch słów najtrudniej rozpoznać."
+    ],
+    [
+      "Tłumaczenie przychodzi późno.",
+      "Zmniejsz „Koniec zdania po” (na przykład do 250 ms). Przy kolegach mówiących długimi zdaniami wypróbuj tryb strumieniowy. Jeśli gra mocno obciąża kartę graficzną, wypróbuj rozpoznawanie Parakeet."
+    ],
+    [
+      "Gra się zacina, odkąd używam programu.",
+      "Wybierz rozpoznawanie Parakeet: działa na procesorze i zostawia kartę graficzną grze. Zostaw tryb całego zdania, który jest najlżejszy."
+    ],
+    [
+      "Nie ma głosu dla mojego języka.",
+      "Głos syntetyczny istnieje dla włoskiego, angielskiego, hiszpańskiego, francuskiego i portugalskiego. Dla pozostałych języków zostają napisy."
+    ],
+    [
+      "Czy mogę użyć tego samego wirtualnego kabla do słuchania i do mówienia?",
+      "Nie. Jeden kabel wykonuje jedno zadanie: jeśli „CABLE Input” przenosi twój przetłumaczony głos do gry, do słuchania kolegów potrzebna jest inna linia (na przykład wolne wyjście cyfrowe) albo linia ogólna."
+    ],
+    [
+      "Czy gra może uznać to za oszustwo?",
+      "Program nie dotyka gry: nie czyta jej pamięci i niczego do niej nie wstrzykuje. Używa tylko dźwięku Windows, jak program do nagrywania, i pokazuje okno nad ekranem. Nie możemy jednak zagwarantować, jak oceni to każdy system antycheatowy."
+    ],
+    [
+      "Co jest wysyłane przez internet?",
+      "Nic, chyba że zaznaczysz pole na karcie Udostępnianie. Program łączy się tylko po to, by za pierwszym razem pobrać modele i sprawdzić aktualizacje."
+    ],
+    [
+      "Pierwsze uruchomienie trwa bardzo długo.",
+      "To normalne: program pobiera modele rozpoznawania, tłumaczenia i głosu (kilka gigabajtów). Dzieje się to tylko raz."
+    ]
+  ],
+  "btn_update": "Sprawdź aktualizacje",
+  "btn_folder": "Otwórz folder programu",
+  "btn_issue": "Zgłoś problem",
+  "version": "Wersja {v}",
+  "checking": "Sprawdzam…",
+  "up_to_date": "Masz już najnowszą wersję ({v}).",
+  "update_available": "Dostępna jest wersja {v}: naciśnij AKTUALIZUJ na pasku u góry.",
+  "offline": "Nie można sprawdzić: strona projektu nie odpowiada. Spróbuj później.",
+  "apply": "ZASTOSUJ ZMIANY",
+  "apply_hint": "Zmieniłeś ustawienia: naciśnij „Zastosuj zmiany”, a tłumaczenie samo uruchomi się ponownie w kilka sekund z nowymi wyborami.",
+  "tray_open": "Otwórz livetrade-cod",
+  "tray_quit": "Zakończ",
+  "tray_keep": "Po zamknięciu okna program działa dalej w obszarze powiadomień (obok zegara)",
+  "tray_hint": "livetrade-cod działa dalej tutaj. Kliknij ikonę, aby otworzyć go ponownie; prawy przycisk › Zakończ zamyka go całkowicie.",
+  "donate_text": "Podoba ci się livetrade-cod? Darowizna pomaga rozwijać projekt.",
+  "donate_btn": "WESPRZYJ",
+  "donate_title": "Darowizna przez PayPal",
+  "donate_ask": "Kwota darowizny w euro:"
+}

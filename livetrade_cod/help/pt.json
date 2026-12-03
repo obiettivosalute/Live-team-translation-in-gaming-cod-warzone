@@ -1,0 +1,118 @@
+{
+  "tab": "AJUDA",
+  "wizard_title": "O que configurar no jogo",
+  "game_title": "O que configurar no Warzone",
+  "game_intro": "Os nomes das opções podem mudar um pouco de uma versão do jogo para outra. Elas ficam em Configurações › Áudio › Chat de voz e em Configurações › Gráficos.",
+  "game_window": "<b>Tela.</b> Modo de exibição = <b>Janela sem bordas</b>. Em tela cheia exclusiva as legendas não aparecem.",
+  "game_line_dedicated": "<b>Vozes dos colegas (captura).</b> Dispositivo de saída do chat de voz = <b>«{line}»</b>. O áudio do jogo (tiros, passos, música) fica no seu fone: o programa recebe só as vozes.",
+  "game_line_general": "<b>Vozes dos colegas (captura).</b> Não mude nada: o dispositivo de saída do chat de voz continua sendo o padrão (o seu fone). O programa ouve tudo o que toca no fone.",
+  "game_mic_on": "<b>O seu microfone.</b> Dispositivo de microfone do chat de voz = <b>«{cable_out}»</b>. É por aí que sai a sua voz traduzida. No programa, porém, «Microfone» continua sendo o seu microfone de verdade.",
+  "game_mic_off": "<b>O seu microfone.</b> Deixe o seu microfone normal. Só precisa mudar se você ativar «Sua voz traduzida para os colegas»: nesse caso, no jogo coloque «{cable_out}».",
+  "game_open_mic": "<b>Modo do microfone.</b> Com a sua voz traduzida use <b>Microfone aberto</b>. Com «Pressionar para falar» você soltaria a tecla antes de a tradução ser dita, e os colegas não ouviriam nada.",
+  "game_windows": "<b>Windows.</b> Não mude o microfone padrão do Windows: o programa precisa continuar ouvindo o seu microfone de verdade.",
+  "mic_note": "No jogo: Configurações › Áudio › Chat de voz › Dispositivo de microfone = «{cable_out}», modo «Microfone aberto». Os colegas ouvem só a voz traduzida, não a sua. Não mude o microfone padrão do Windows.",
+  "manual_title": "Manual de uso",
+  "manual": [
+    [
+      "Para que serve",
+      "Ouve o chat de voz dos colegas, traduz para o seu idioma e mostra como legendas sobre o jogo. Se quiser, a tradução também é dita no fone. Funciona também ao contrário: você fala no seu idioma e os colegas ouvem uma voz no deles. Tudo acontece no seu PC."
+    ],
+    [
+      "Primeiro início",
+      "A configuração guiada pergunta três coisas: o seu idioma, os idiomas dos colegas e de onde ouvir o chat de voz. No final diz o que configurar no jogo. Você pode refazê-la quando quiser com o botão «Configuração guiada»."
+    ],
+    [
+      "Iniciar e parar",
+      "Aperte INICIAR antes de entrar na partida. Na primeira vez ele baixa os modelos e pode levar alguns minutos. Quando a lâmpada diz EM ESCUTA o programa está trabalhando: as frases traduzidas aparecem na parte de baixo da tela e no quadro da aba Tradução. O mesmo botão para tudo."
+    ],
+    [
+      "Ouvir a tradução",
+      "«Tradução falada nos fones» faz uma voz ler a tradução. «Voz original ao vivo» deixa você ouvir também os colegas com a própria voz: quem fala o seu idioma fica no volume cheio, quem fala outro idioma é abaixado enquanto a tradução chega."
+    ],
+    [
+      "Fazer-se entender",
+      "Ative «Sua voz traduzida para os colegas», escolha o seu microfone e o idioma em que devem ouvir você («Auto» segue o último colega que falou). É preciso o VB-CABLE, um cabo de áudio virtual gratuito: se faltar, o programa oferece instalá-lo. Depois configure o microfone do jogo como indicado acima."
+    ],
+    [
+      "Velocidade e precisão",
+      "«Fim da frase após» é o silêncio que o programa espera antes de traduzir: mais baixo é mais rápido, mas corta as frases nas pausas. «Modo»: frase inteira traduz quando quem fala para; em fluxo começa a traduzir enquanto ainda fala, útil com quem faz frases longas. «Reconhecedor»: Whisper é mais preciso e usa a placa de vídeo; Parakeet é mais leve e deixa a placa de vídeo para o jogo."
+    ],
+    [
+      "Registro e compartilhamento",
+      "A aba Registro mostra as frases das sessões passadas: só texto, nunca áudio, e fica no seu PC. A aba Compartilhamento explica o envio opcional de frases a quem mantém o projeto: fica desligado até você marcar a caixa."
+    ],
+    [
+      "Atualizações e desinstalação",
+      "Ao abrir, o programa verifica se há uma versão nova e avisa com uma faixa no topo: aperte ATUALIZAR para instalar. As correções das traduções chegam sozinhas. Para remover o programa: Configurações do Windows › Aplicativos › livetrade-cod › Desinstalar."
+    ]
+  ],
+  "faq_title": "Perguntas frequentes",
+  "faq": [
+    [
+      "Não vejo as legendas.",
+      "Coloque o jogo em «Janela sem bordas» e confira se «Legendas sobre o jogo» está marcado. Em tela cheia exclusiva o Windows não consegue desenhar nada sobre o jogo."
+    ],
+    [
+      "O programa está ouvindo, mas não traduz nada.",
+      "Em geral as vozes não chegam até ele. No jogo, o dispositivo de saída do chat de voz deve ser a mesma linha escolhida no programa. Confira também se os idiomas dos colegas estão marcados e se o chat de voz está ativado no jogo."
+    ],
+    [
+      "Os colegas não me ouvem.",
+      "No jogo o microfone deve ser «{cable_out}» e o modo «Microfone aberto». No programa o quadro «Sua voz traduzida» deve estar ativo e a tradução iniciada."
+    ],
+    [
+      "Os colegas ouvem a minha voz de verdade, não a tradução.",
+      "No jogo ainda está selecionado o seu microfone de verdade: coloque «{cable_out}» lá."
+    ],
+    [
+      "Quem fala o meu idioma é traduzido mesmo assim, ou o idioma está errado.",
+      "Desmarque os idiomas que ninguém da equipe fala: quanto menos idiomas, menos o programa se confunde. Frases de uma ou duas palavras são as mais difíceis de reconhecer."
+    ],
+    [
+      "A tradução chega atrasada.",
+      "Diminua «Fim da frase após» (por exemplo para 250 ms). Com colegas que fazem frases longas, experimente o modo em fluxo. Se o jogo exige muito da placa de vídeo, experimente o reconhecedor Parakeet."
+    ],
+    [
+      "O jogo trava desde que uso o programa.",
+      "Escolha o reconhecedor Parakeet: ele trabalha no processador e deixa a placa de vídeo para o jogo. Mantenha o modo de frase inteira, que é o mais leve."
+    ],
+    [
+      "Não há voz para o meu idioma.",
+      "A voz sintética existe para italiano, inglês, espanhol, francês e português. Para os outros idiomas ficam as legendas."
+    ],
+    [
+      "Posso usar o mesmo cabo virtual para ouvir e para falar?",
+      "Não. Um cabo faz um trabalho só: se «CABLE Input» leva a sua voz traduzida ao jogo, para ouvir os colegas é preciso outra linha (uma saída digital livre, por exemplo) ou a linha geral."
+    ],
+    [
+      "O jogo pode considerar isso trapaça?",
+      "O programa não toca no jogo: não lê a memória dele nem injeta nada. Usa apenas o áudio do Windows, como um programa de gravação, e mostra uma janela sobre a tela. Ainda assim, não podemos garantir como cada sistema antitrapaça o avalia."
+    ],
+    [
+      "O que é enviado pela internet?",
+      "Nada, a menos que você marque a caixa na aba Compartilhamento. O programa só se conecta para baixar os modelos na primeira vez e para verificar atualizações."
+    ],
+    [
+      "O primeiro início demora muito.",
+      "É normal: ele baixa os modelos de reconhecimento, tradução e voz (alguns gigabytes). Acontece uma vez só."
+    ]
+  ],
+  "btn_update": "Verificar atualizações",
+  "btn_folder": "Abrir a pasta do programa",
+  "btn_issue": "Relatar um problema",
+  "version": "Versão {v}",
+  "checking": "Verificando…",
+  "up_to_date": "Você já tem a versão mais recente ({v}).",
+  "update_available": "A versão {v} está disponível: aperte ATUALIZAR na faixa do topo.",
+  "offline": "Não foi possível verificar: o site do projeto não responde. Tente mais tarde.",
+  "apply": "APLICAR ALTERAÇÕES",
+  "apply_hint": "Você mudou algumas configurações: aperte «Aplicar alterações» e a tradução reinicia sozinha em poucos segundos com as novas escolhas.",
+  "tray_open": "Abrir livetrade-cod",
+  "tray_quit": "Sair",
+  "tray_keep": "Ao fechar a janela o programa continua ativo na área de notificação (ao lado do relógio)",
+  "tray_hint": "O livetrade-cod continua ativo aqui. Clique no ícone para reabrir; botão direito › Sair para fechar de vez.",
+  "donate_text": "Gosta do livetrade-cod? Uma doação ajuda o projeto a crescer.",
+  "donate_btn": "DOAR",
+  "donate_title": "Doação com PayPal",
+  "donate_ask": "Valor da doação em euros:"
+}

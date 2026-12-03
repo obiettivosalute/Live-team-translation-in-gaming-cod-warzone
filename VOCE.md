@@ -36,6 +36,14 @@ La frase tradotta viene spezzata alle virgole: il primo pezzo (corto) viene sint
 subito, il resto si sintetizza mentre il primo suona. Quindi il ritardo aggiunto è la sintesi del
 primo pezzo, non di tutta la frase. Senza virgole la frase resta intera.
 
+Le frasi del frasario hanno una resa fissa, quindi la loro voce si può preparare prima: all'avvio, in
+sottofondo, il programma le sintetizza tutte (`prewarm_phrasebook`), alla velocità normale e a quella
+di coda. La prima volta ci mette qualche decina di secondi; il risultato resta in `voce_cache/` e agli
+avvii successivi viene letto dal disco. Per queste frasi la sintesi del primo pezzo costa 0 ms. Vale per
+una frase del frasario detta da sola; più frasi dette di fila vengono ancora sintetizzate al momento.
+
+Nel modo a flusso (vedi README) la voce dice ogni pezzo appena è stabile e, a frase chiusa, solo la coda.
+
 Limite di principio, non di velocità: la voce tradotta **dura** quanto una frase. Se i compagni
 parlano di continuo, le traduzioni si accodano. Per questo una frase che al momento di essere
 partirebbe con oltre `max_age_s` (3 s) di ritardo viene saltata: resta nei sottotitoli. Quando una

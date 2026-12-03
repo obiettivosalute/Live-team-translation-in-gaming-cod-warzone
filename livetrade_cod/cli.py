@@ -48,6 +48,11 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--phrasebook", help="File del frasario (frasi di gioco con resa fissa)")
     r.add_argument("--translate-compute", help="Dove gira il traduttore: cpu (predefinito) oppure cuda")
     r.add_argument("--speculative-ms", type=int, help="Silenzio dopo cui parte il riconoscimento anticipato (0 = spento)")
+    r.add_argument("--mode", choices=["frase", "flusso"],
+                   help="frase = traduce a frase finita (predefinito) | flusso = traduce a pezzi mentre uno parla")
+    r.add_argument("--no-early-phrasebook", action="store_true",
+                   help="Le frasi del frasario aspettano la fine della frase come le altre")
+    r.add_argument("--no-prewarm", action="store_true", help="Non preparare all'avvio le voci del frasario")
     r.add_argument("--no-registry", action="store_true", help="Non salvare le frasi nel registro")
     r.add_argument("--show-source", action="store_true", help="Nei sottotitoli mostra anche la frase originale")
     r.add_argument("--stop-on-stdin", action="store_true",
@@ -95,6 +100,12 @@ def _apply_args(cfg: Config, a: argparse.Namespace) -> Config:
         cfg.vad.speculative_ms = a.speculative_ms
     if a.no_registry:
         cfg.registry_dir = ""
+    if a.mode:
+        cfg.stream.enabled = a.mode == "flusso"
+    if a.no_early_phrasebook:
+        cfg.vad.early_phrasebook = False
+    if a.no_prewarm:
+        cfg.speech.prewarm_phrasebook = False
     if a.silence_ms is not None:
         cfg.vad.end_silence_ms = a.silence_ms
     if a.partials_ms is not None:
@@ -250,7 +261,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         registry = RegistrySink(cfg.registry_dir, {
             "target": cfg.translate.target, "languages": cfg.asr.languages, "model": cfg.asr.parakeet_model if cfg.asr.backend == "parakeet" else cfg.asr.model,
             "backend": cfg.translate.backend, "end_silence_ms": cfg.vad.end_silence_ms,
-            "speculative_ms": cfg.vad.speculative_ms})
+            "speculative_ms": cfg.vad.speculative_ms, "mode": "flusso" if cfg.stream.enabled else "frase"})
         sinks.append(registry)
         print(tr("Registro della sessione: {path}", path=registry.path), flush=True)
         if a.stop_on_stdin:   # riga di servizio per l'interfaccia, uguale in ogni lingua
@@ -263,6 +274,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         raise SystemExit("--mic-only richiede --mic oppure --mic-file.")
     speech_sinks = []
     synth = None
+    voice_langs: list[str] = []   # lingue in cui la voce sintetica parlera': per preparare le frasi del frasario
     if sp.enabled or mic_on:
         from .speech import DeviceOutput, GatedSource, SpeechSink, WavOutput, engine_for_languages
         from .tts import Synthesizer
@@ -280,6 +292,7 @@ def cmd_run(a: argparse.Namespace) -> int:
                            on_outcome=registry.voice if registry else None)
         speech_sinks.append(voice)
         sinks.append(voice)
+        voice_langs.append(cfg.translate.target)
         print(tr("Voce tradotta su: {name}", name=out.name), flush=True)
         dev = getattr(source, "device", None)
         if not a.speak_wav and dev is not None and getattr(dev, "isloopback", False) and dev.name == out.name:
@@ -374,6 +387,7 @@ def cmd_run(a: argparse.Namespace) -> int:
                 raise SystemExit(tr("Kokoro non ha una voce per '{lang}'. Voci: {voices}", lang=sp.mic_target,
                                     voices=", ".join(sorted(sp.voices))))
             engine.translator.preload([sp.mic_language], sp.mic_target)
+        voice_langs += candidates if sp.mic_target == "auto" else [sp.mic_target]
         mic_registry = registry.for_direction("microfono") if registry else None
         mic_voice = SpeechSink(synth, mic_out, sp, mic_lang, sp.mic_csv or None, label="microfono",
                                on_outcome=mic_registry.voice if mic_registry else None)
@@ -387,6 +401,16 @@ def cmd_run(a: argparse.Namespace) -> int:
                  target=sp.mic_target, out=mic_out.name), flush=True)
         if sp.mic_target == "auto":
             print(tr("Ti sentono in: {lang}", lang=mic_lang.upper()), flush=True)
+    if cfg.stream.enabled:
+        print(tr("Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).",
+                 ms=cfg.stream.interval_ms), flush=True)
+    voice_langs = list(dict.fromkeys(voice_langs))
+    if synth is not None and sp.prewarm_phrasebook and voice_langs and len(engine.phrasebook):
+        # In sottofondo: le rese del frasario vengono sintetizzate (o lette dal disco) prima che servano.
+        synth.prewarm_async(
+            [(engine.phrasebook.renders(lang), lang) for lang in voice_langs],
+            on_done=lambda: print(tr("Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre "
+                                     "lette dal disco).", n=synth.prewarmed, new=synth.prewarm_new), flush=True))
     for p in pipelines:
         p.start()
     stop_asked = threading.Event()
@@ -416,6 +440,8 @@ def cmd_run(a: argparse.Namespace) -> int:
         pass
     for p in pipelines:
         p.stop()
+    if synth is not None:
+        synth.stop_prewarm()
     if a.file or a.mic_file:
         for p in pipelines:
             p.done.wait(60)
@@ -433,6 +459,12 @@ def cmd_run(a: argparse.Namespace) -> int:
     if used or wasted:
         print(tr("Riconoscimento anticipato: {used} frasi pronte in anticipo, {wasted} tentativi buttati "
                  "(qualcuno ha ripreso a parlare).", used=used, wasted=wasted))
+    early = sum(p.early_used for p in pipelines)
+    if early:
+        print(tr("Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.", n=early))
+    chunks = sum(p.stream.chunks for p in pipelines if p.stream is not None)
+    if chunks:
+        print(tr("Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.", n=chunks))
     if synth is not None and synth.cache_hits:
         print(tr("Voce: {n} pezzi presi dalla memoria invece di essere sintetizzati.", n=synth.cache_hits))
     if passthrough is not None:

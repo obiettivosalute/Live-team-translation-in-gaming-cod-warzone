@@ -92,6 +92,28 @@ class Segmenter:
         self._t_speech_end = 0.0
         self._since_partial = 0
         self._uid = 0
+        self._spec_speech = 0
+        self._cut: tuple[int, int] | None = None   # (uid, blocchi) da togliere: frase emessa in anticipo
+
+    def commit(self, uid: int, samples: int) -> None:
+        """Chiamata dal thread di lavoro: i primi `samples` della frase `uid` sono gia' stati emessi (frase del
+        frasario riconosciuta dal tentativo anticipato). Se qualcuno riprende a parlare e' una frase nuova."""
+        self._cut = (uid, samples // FRAME)
+
+    def _apply_cut(self, keep: int, t: float) -> Iterator[Utterance]:
+        yield Utterance(np.zeros(0, dtype="float32"), self._t_speech_end, t, final=True, uid=self._uid, committed=True)
+        if self._last_speech_idx <= keep:      # dopo la frase emessa c'e' solo silenzio: finisce qui
+            self._in_speech = False
+            self._frames = []
+            self.pre_roll.clear()
+            self.vad.reset()
+            return
+        self._uid += 1                         # qualcuno ha ripreso: il resto e' un'altra frase
+        self._frames = self._frames[keep:]
+        self._last_speech_idx -= keep
+        self._speech_frames = max(1, self._speech_frames - self._spec_speech)
+        self._since_partial = 0
+        self._probed = False
 
     def feed(self, chunk: np.ndarray, t_arrival: float) -> Iterator[Utterance]:
         self._pending = np.concatenate([self._pending, chunk.astype("float32", copy=False)])
@@ -104,6 +126,11 @@ class Segmenter:
             yield from self._close(t_now)
 
     def _frame(self, frame: np.ndarray, t: float) -> Iterator[Utterance]:
+        cut = self._cut
+        if cut is not None:
+            self._cut = None
+            if self._in_speech and cut[0] == self._uid:
+                yield from self._apply_cut(cut[1], t)
         prob = self.vad(frame)
         if not self._in_speech:
             if prob >= self.cfg.threshold:
@@ -133,6 +160,7 @@ class Segmenter:
         elif self.spec_frames and self._silence_run == self.spec_frames and self._speech_frames >= self.min_frames:
             # stesso audio che _close consegnerebbe adesso: se la frase finisce qui il lavoro e' gia' fatto
             keep = min(len(self._frames), self._last_speech_idx + 3)
+            self._spec_speech = self._speech_frames
             yield Utterance(np.concatenate(self._frames[:keep]), self._t_speech_end, t, final=False,
                             uid=self._uid, spec=True)
         elif self.probe_frames and not self._probed and self._speech_frames >= self.probe_frames:

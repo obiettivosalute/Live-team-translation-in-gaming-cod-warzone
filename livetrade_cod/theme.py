@@ -1,8 +1,9 @@
-"""Aspetto dell'interfaccia: una radio da campo degli anni Quaranta. Lamiera verde oliva, targhette a
-stampino, interruttori a levetta, strumento a lancetta, spia.
+"""Aspetto dell'interfaccia: sala operativa moderna. Fondo scuro, sfumature arancio e ciano, due illustrazioni
+(un operatore con le cuffie in testata, l'equipaggiamento sul fondo) ed elementi che si muovono: scintille
+nella testata, barre dell'equalizzatore, spia che pulsa.
 
-Tutto e' disegnato a codice ed e' originale del progetto: nessun logo, personaggio, carattere o
-grafica di giochi esistenti.
+Le due illustrazioni in `assets/` sono originali del progetto (generate apposta, figure generiche): nessun logo,
+personaggio, carattere o grafica di giochi esistenti. Tutto il resto e' disegnato a codice.
 """
 from __future__ import annotations
 
@@ -10,145 +11,167 @@ import math
 import os
 import random
 import tempfile
+from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-OLIVE, OLIVE_DARK, PLATE, FIELD = "#4d5535", "#363c25", "#2a2f1d", "#1d2115"
-EDGE, CREAM, MUTED, BRASS = "#6f7754", "#ece3c6", "#b9b292", "#d9a53c"
-LAMP, RED, WARN, INK = "#8be24f", "#cc432c", "#e8a23a", "#1a1c12"
-TEXT, ACCENT, ACCENT_DARK, DANGER = CREAM, BRASS, INK, RED
+ASSETS = Path(__file__).parent / "assets"
+
+BG, BG_DEEP, PANEL, FIELD = "#0d1117", "#07090d", "#141b25", "#0c1118"
+EDGE, TEXT, MUTED = "#27323f", "#e8eef6", "#8d9aab"
+ORANGE, AMBER, CYAN = "#ff7a1a", "#ffc24d", "#2fd3ff"
+LAMP, RED, WARN, INK = "#35e39b", "#ff4d5a", "#ffb02e", "#0a0c10"
+ACCENT, ACCENT_DARK, DANGER = ORANGE, INK, RED
 
 
 def head_font() -> str:
-    """Carattere a stampino se il PC ce l'ha, altrimenti un condensato di sistema."""
-    families = set(QtGui.QFontDatabase.families())
-    return "'Stencil'" if "Stencil" in families else "'Bahnschrift SemiCondensed', 'Bahnschrift', 'Segoe UI Semibold'"
+    return "'Bahnschrift SemiCondensed', 'Bahnschrift', 'Segoe UI Semibold', 'Segoe UI'"
 
 
 def qss() -> str:
     head = head_font()
-    label = "'Bahnschrift SemiCondensed', 'Bahnschrift', 'Segoe UI Semibold', 'Segoe UI'"
+    warm = f"qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {ORANGE}, stop:1 {AMBER})"
     return f"""
-* {{ font-family: 'Segoe UI'; font-size: 13px; color: {CREAM}; }}
-QMainWindow, QDialog {{ background: {OLIVE_DARK}; }}
+* {{ font-family: 'Segoe UI'; font-size: 13px; color: {TEXT}; }}
+QMainWindow, QDialog {{ background: {BG}; }}
 QWidget#page {{ background: transparent; }}
 QLabel {{ background: transparent; }}
-QLabel#brand {{ font-family: {head}; font-size: 28px; letter-spacing: 3px; color: {CREAM}; }}
-QLabel#tagline {{ font-family: {label}; font-size: 12px; letter-spacing: 3px; color: {BRASS}; }}
+QLabel#brand {{ font-family: {head}; font-size: 30px; font-weight: 700; letter-spacing: 4px; color: {TEXT}; }}
+QLabel#tagline {{ font-family: {head}; font-size: 12px; letter-spacing: 3px; color: {AMBER}; }}
 QLabel#note {{ color: {MUTED}; font-size: 12px; }}
-QLabel#status {{ font-family: {label}; font-size: 14px; letter-spacing: 2px; color: {MUTED}; }}
+QLabel#status {{ font-family: {head}; font-size: 14px; letter-spacing: 2px; color: {MUTED}; }}
 QLabel#status[state="live"] {{ color: {LAMP}; }}
 QLabel#status[state="busy"] {{ color: {WARN}; }}
-QFrame#banner {{ background: {CREAM}; border: 2px solid {INK}; border-radius: 4px; }}
-QFrame#banner QLabel {{ color: {INK}; font-weight: 600; }}
-QFrame#header {{ background: {PLATE}; border: 1px solid {INK}; border-bottom: 3px solid {BRASS}; }}
-QGroupBox {{ background: rgba(26, 29, 18, 150); border: 1px solid {INK}; border-top: 1px solid {EDGE};
-            border-radius: 4px; margin-top: 24px; padding: 10px 10px 8px 10px; }}
-QGroupBox::title {{ subcontrol-origin: margin; left: 2px; top: 3px; padding: 1px 8px; font-family: {head};
-                   font-size: 13px; letter-spacing: 2px; color: {INK}; background: {CREAM}; border-radius: 2px; }}
-QCheckBox::indicator, QGroupBox::indicator {{ width: 34px; height: 18px; image: url(:off); }}
+QFrame#banner {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 rgba(255,122,26,60), stop:1 rgba(47,211,255,40));
+                border: 1px solid {ORANGE}; border-radius: 10px; }}
+QFrame#banner QLabel {{ color: {TEXT}; font-weight: 600; }}
+QFrame#footer {{ background: rgba(10, 13, 18, 205); border: 1px solid {EDGE}; border-radius: 12px; }}
+QFrame#footer QLabel {{ color: {TEXT}; }}
+QGroupBox {{ background: rgba(18, 24, 33, 205); border: 1px solid {EDGE}; border-radius: 12px; margin-top: 19px;
+            padding: 8px 10px 6px 10px; }}
+QGroupBox::title {{ subcontrol-origin: margin; left: 12px; top: 2px; padding: 0 4px; font-family: {head};
+                   font-size: 13px; font-weight: 600; letter-spacing: 2px; color: {AMBER}; }}
+QCheckBox::indicator, QGroupBox::indicator {{ width: 36px; height: 20px; image: url(:off); }}
 QCheckBox::indicator:checked, QGroupBox::indicator:checked {{ image: url(:on); }}
 QCheckBox::indicator:disabled {{ image: url(:dis); }}
-QRadioButton::indicator {{ width: 14px; height: 14px; border-radius: 9px; border: 2px solid {INK}; background: {FIELD}; }}
-QRadioButton::indicator:checked {{ background: {BRASS}; border: 2px solid {CREAM}; }}
-QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {{ color: #7c7f66; }}
-QComboBox, QSpinBox, QPlainTextEdit, QTextBrowser, QListWidget, QTableWidget {{ background: {FIELD};
-            border: 1px solid {INK}; border-bottom: 1px solid {EDGE}; border-radius: 3px; padding: 4px 6px;
-            selection-background-color: {BRASS}; selection-color: {INK}; }}
-QComboBox:hover, QSpinBox:hover {{ border-color: {BRASS}; }}
-QComboBox:disabled, QSpinBox:disabled {{ color: #7c7f66; background: #2a2e1f; }}
+QRadioButton::indicator {{ width: 14px; height: 14px; border-radius: 9px; border: 2px solid {EDGE}; background: {FIELD}; }}
+QRadioButton::indicator:checked {{ background: {ORANGE}; border: 2px solid {AMBER}; }}
+QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {{ color: #5d6978; }}
+QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit, QPlainTextEdit, QTextBrowser, QListWidget, QTableWidget {{
+            background: {FIELD}; border: 1px solid {EDGE}; border-radius: 8px; padding: 3px 8px;
+            selection-background-color: {ORANGE}; selection-color: {INK}; }}
+QComboBox, QSpinBox, QDoubleSpinBox {{ min-height: 22px; }}
+QComboBox:hover, QSpinBox:hover, QComboBox:focus, QSpinBox:focus {{ border-color: {ORANGE}; }}
+QComboBox:disabled, QSpinBox:disabled {{ color: #5d6978; background: #10151c; }}
 QComboBox::drop-down {{ border: none; width: 22px; }}
-QComboBox QAbstractItemView {{ background: {FIELD}; border: 1px solid {BRASS}; outline: none; }}
-QPushButton {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #5b6340, stop:1 #3a4027);
-              border: 1px solid {INK}; border-top: 1px solid {EDGE}; border-radius: 4px; padding: 7px 14px;
-              font-family: {label}; font-size: 13px; letter-spacing: 1px; }}
-QPushButton:hover {{ border-color: {BRASS}; color: {BRASS}; }}
-QPushButton:pressed {{ background: #2f3420; }}
-QPushButton:disabled {{ color: #7c7f66; }}
-QPushButton#go {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ecbb55, stop:1 #b9831f);
-                 color: {INK}; border: 2px solid {INK}; border-radius: 6px; font-family: {head}; font-size: 20px;
-                 letter-spacing: 6px; padding: 10px; }}
-QPushButton#go:hover {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #f6cf78, stop:1 #c8922a); color: {INK}; }}
-QPushButton#go[running="true"] {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #de5a43, stop:1 #9c2a18);
-                 color: {CREAM}; }}
-QPushButton#go:disabled {{ background: #55593f; color: {MUTED}; }}
-QTabWidget::pane {{ border: none; border-top: 2px solid {INK}; background: transparent; }}
-QTabBar::tab {{ background: {PLATE}; color: {MUTED}; padding: 8px 22px; margin-right: 3px; font-family: {head};
-               font-size: 14px; letter-spacing: 2px; border: 1px solid {INK}; border-bottom: none;
-               border-top-left-radius: 5px; border-top-right-radius: 5px; }}
-QTabBar::tab:selected {{ background: {CREAM}; color: {INK}; }}
-QTabBar::tab:hover:!selected {{ color: {BRASS}; }}
-QPlainTextEdit#log {{ background: #10130b; color: #a9d67c; font-family: 'Cascadia Mono', 'Consolas'; font-size: 12px;
-                     border: 2px solid {INK}; }}
-QHeaderView::section {{ background: {PLATE}; color: {BRASS}; border: none; border-bottom: 1px solid {INK};
-                       padding: 6px; font-family: {label}; letter-spacing: 1px; }}
-QTableWidget {{ gridline-color: #3a3f2a; alternate-background-color: #252a1a; }}
-QListWidget::item {{ padding: 6px; }}
-QListWidget::item:selected {{ background: {BRASS}; color: {INK}; }}
-QScrollBar:vertical {{ background: {PLATE}; width: 10px; }}
-QScrollBar::handle:vertical {{ background: {EDGE}; min-height: 24px; border-radius: 3px; }}
-QScrollBar:horizontal {{ background: {PLATE}; height: 10px; }}
-QScrollBar::handle:horizontal {{ background: {EDGE}; min-width: 24px; border-radius: 3px; }}
+QComboBox QAbstractItemView {{ background: {PANEL}; border: 1px solid {ORANGE}; outline: none; }}
+QTextBrowser {{ background: rgba(12, 17, 24, 225); }}
+QPushButton {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #222c3a, stop:1 #161d27);
+              border: 1px solid {EDGE}; border-radius: 9px; padding: 7px 14px; font-family: {head}; font-size: 13px;
+              letter-spacing: 1px; }}
+QPushButton:hover {{ border-color: {ORANGE}; color: {AMBER}; }}
+QPushButton:pressed {{ background: #10151c; }}
+QPushButton:disabled {{ color: #5d6978; }}
+QPushButton#go {{ background: {warm}; color: {INK}; border: none; border-radius: 12px; font-family: {head};
+                 font-size: 20px; font-weight: 700; letter-spacing: 6px; padding: 10px; }}
+QPushButton#go:hover {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #ff9340, stop:1 #ffd67e); color: {INK}; }}
+QPushButton#go[running="true"] {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #ff3d57, stop:1 #ff7a1a);
+                 color: {TEXT}; }}
+QPushButton#go:disabled {{ background: #2a323d; color: {MUTED}; }}
+QPushButton#apply {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #12b5e6, stop:1 {LAMP}); color: {INK};
+                    border: none; font-weight: 700; letter-spacing: 2px; }}
+QPushButton#apply:hover {{ color: {INK}; background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #5fdcff, stop:1 #7ff0c0); }}
+QPushButton#donate {{ background: {warm}; color: {INK}; border: none; font-weight: 700; padding: 6px 14px; }}
+QPushButton#donate:hover {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #ff9340, stop:1 #ffd67e); color: {INK}; }}
+QTabWidget::pane {{ border: none; border-top: 1px solid {EDGE}; background: transparent; }}
+QTabBar::tab {{ background: transparent; color: {MUTED}; padding: 9px 20px; margin-right: 4px; font-family: {head};
+               font-size: 14px; font-weight: 600; letter-spacing: 2px; border: none; border-bottom: 3px solid transparent; }}
+QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 3px solid {ORANGE}; }}
+QTabBar::tab:hover:!selected {{ color: {AMBER}; }}
+QPlainTextEdit#log {{ background: rgba(6, 9, 13, 200); color: #9ff0c8; font-family: 'Cascadia Mono', 'Consolas';
+                     font-size: 12px; border: 1px solid {EDGE}; border-radius: 10px; }}
+QHeaderView::section {{ background: {PANEL}; color: {AMBER}; border: none; border-bottom: 1px solid {EDGE};
+                       padding: 6px; font-family: {head}; letter-spacing: 1px; }}
+QTableWidget {{ gridline-color: #1c2530; alternate-background-color: #111821; }}
+QListWidget::item {{ padding: 6px; border-radius: 6px; }}
+QListWidget::item:selected {{ background: {ORANGE}; color: {INK}; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; }}
+QScrollBar::handle:vertical {{ background: #33404f; min-height: 24px; border-radius: 4px; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; }}
+QScrollBar::handle:horizontal {{ background: #33404f; min-width: 24px; border-radius: 4px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
-QToolTip {{ background: {CREAM}; color: {INK}; border: 1px solid {INK}; }}
-QMessageBox {{ background: {OLIVE_DARK}; }}
+QToolTip {{ background: {PANEL}; color: {TEXT}; border: 1px solid {ORANGE}; }}
+QMenu {{ background: {PANEL}; border: 1px solid {EDGE}; padding: 4px; }}
+QMenu::item {{ padding: 6px 22px; border-radius: 6px; }}
+QMenu::item:selected {{ background: {ORANGE}; color: {INK}; }}
+QMessageBox, QInputDialog {{ background: {BG}; }}
 """
 
 
-def _painter(pm: QtGui.QPixmap) -> QtGui.QPainter:
+def _painter(pm: QtGui.QPaintDevice) -> QtGui.QPainter:
     p = QtGui.QPainter(pm)
     p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
     return p
 
 
 def _switch(on: bool, enabled: bool = True) -> QtGui.QPixmap:
-    """Interruttore a levetta, visto dall'alto."""
-    pm = QtGui.QPixmap(34, 18)
+    """Interruttore a scorrimento."""
+    pm = QtGui.QPixmap(36, 20)
     pm.fill(QtCore.Qt.GlobalColor.transparent)
     p = _painter(pm)
-    p.setPen(QtGui.QPen(QtGui.QColor(INK), 1.2))
-    p.setBrush(QtGui.QColor("#4f7a2c" if on and enabled else FIELD))
-    p.drawRoundedRect(QtCore.QRectF(1, 3, 32, 12), 6, 6)
-    knob = QtGui.QRadialGradient(QtCore.QPointF(24 if on else 10, 7), 9)
-    knob.setColorAt(0, QtGui.QColor("#fff7dc" if enabled else "#8d8f78"))
-    knob.setColorAt(1, QtGui.QColor((BRASS if on else "#a9a388") if enabled else "#66684f"))
-    p.setBrush(knob)
-    p.drawEllipse(QtCore.QPointF(25 if on else 9, 9), 7.5, 7.5)
+    track = QtGui.QLinearGradient(0, 0, 36, 0)
+    if on and enabled:
+        track.setColorAt(0, QtGui.QColor(ORANGE))
+        track.setColorAt(1, QtGui.QColor(AMBER))
+    else:
+        track.setColorAt(0, QtGui.QColor("#1b232e"))
+        track.setColorAt(1, QtGui.QColor("#1b232e"))
+    p.setPen(QtGui.QPen(QtGui.QColor(EDGE if not on or not enabled else ORANGE), 1))
+    p.setBrush(track)
+    p.drawRoundedRect(QtCore.QRectF(1, 2, 34, 16), 8, 8)
+    p.setPen(QtCore.Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor(("#ffffff" if on else "#9aa7b8") if enabled else "#4a5563"))
+    p.drawEllipse(QtCore.QPointF(26 if on else 10, 10), 6, 6)
     p.end()
     return pm
 
 
 def emblem(size: int = 96) -> QtGui.QPixmap:
-    """Stemma del programma: un marconista con elmetto e cuffie. Figura generica, disegnata a codice."""
+    """Stemma del programma: cuffie con microfono attorno a un'onda sonora. Disegnato a codice."""
     pm = QtGui.QPixmap(size, size)
     pm.fill(QtCore.Qt.GlobalColor.transparent)
     p = _painter(pm)
     p.scale(size / 100, size / 100)
-    badge = QtGui.QPainterPath()
-    badge.addEllipse(QtCore.QRectF(5, 5, 90, 90))
-    p.fillPath(badge, QtGui.QColor(PLATE))
-    p.setClipPath(badge)
-    p.setPen(QtCore.Qt.PenStyle.NoPen)
-    p.setBrush(QtGui.QColor(OLIVE))                                   # spalle
-    p.drawEllipse(QtCore.QRectF(14, 70, 72, 50))
-    p.setBrush(QtGui.QColor("#cdbf99"))                               # volto
-    p.drawRoundedRect(QtCore.QRectF(34, 40, 32, 34), 13, 13)
-    p.setBrush(QtGui.QColor(CREAM))                                   # elmetto
-    p.drawChord(QtCore.QRectF(25, 18, 50, 46), 0, 180 * 16)
-    p.drawRoundedRect(QtCore.QRectF(21, 39, 58, 6), 3, 3)
-    p.setBrush(QtGui.QColor(INK))                                     # ombra sotto la tesa
-    p.drawRect(QtCore.QRectF(34, 45, 32, 4))
-    p.setBrush(QtGui.QColor(BRASS))                                   # cuffie e microfono
-    p.drawRoundedRect(QtCore.QRectF(27, 47, 10, 19), 4, 4)
-    p.drawRoundedRect(QtCore.QRectF(63, 47, 10, 19), 4, 4)
-    p.setPen(QtGui.QPen(QtGui.QColor(BRASS), 2.6, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
-    p.drawLine(QtCore.QPointF(32, 65), QtCore.QPointF(44, 72))
-    p.setPen(QtCore.Qt.PenStyle.NoPen)
-    p.drawEllipse(QtCore.QPointF(47, 72), 3.6, 3.6)
-    p.setClipping(False)
+    body = QtGui.QLinearGradient(0, 0, 100, 100)
+    body.setColorAt(0, QtGui.QColor("#1d2735"))
+    body.setColorAt(1, QtGui.QColor(BG_DEEP))
+    ring = QtGui.QLinearGradient(0, 0, 100, 100)
+    ring.setColorAt(0, QtGui.QColor(ORANGE))
+    ring.setColorAt(1, QtGui.QColor(CYAN))
+    p.setPen(QtGui.QPen(QtGui.QBrush(ring), 4))
+    p.setBrush(body)
+    p.drawRoundedRect(QtCore.QRectF(4, 4, 92, 92), 24, 24)
+    round_cap = QtCore.Qt.PenCapStyle.RoundCap
     p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
-    p.setPen(QtGui.QPen(QtGui.QColor(BRASS), 4))
-    p.drawEllipse(QtCore.QRectF(5, 5, 90, 90))
+    p.setPen(QtGui.QPen(QtGui.QColor(TEXT), 6, QtCore.Qt.PenStyle.SolidLine, round_cap))
+    p.drawArc(QtCore.QRectF(24, 20, 52, 56), 0, 180 * 16)             # archetto
+    warm = QtGui.QLinearGradient(0, 44, 0, 72)
+    warm.setColorAt(0, QtGui.QColor(AMBER))
+    warm.setColorAt(1, QtGui.QColor(ORANGE))
+    p.setPen(QtCore.Qt.PenStyle.NoPen)
+    p.setBrush(warm)
+    p.drawRoundedRect(QtCore.QRectF(17, 44, 14, 26), 6, 6)            # padiglioni
+    p.drawRoundedRect(QtCore.QRectF(69, 44, 14, 26), 6, 6)
+    p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+    p.setPen(QtGui.QPen(QtGui.QColor(AMBER), 3.4, QtCore.Qt.PenStyle.SolidLine, round_cap))
+    p.drawArc(QtCore.QRectF(24, 52, 40, 30), 180 * 16, 80 * 16)       # braccetto del microfono
+    p.setPen(QtCore.Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor(AMBER))
+    p.drawEllipse(QtCore.QPointF(46, 81.5), 4, 4)
+    p.setPen(QtGui.QPen(QtGui.QColor(CYAN), 4.4, QtCore.Qt.PenStyle.SolidLine, round_cap))
+    for x, half in ((40, 5), (50, 11), (60, 7)):                      # onda sonora
+        p.drawLine(QtCore.QPointF(x, 55 - half), QtCore.QPointF(x, 55 + half))
     p.end()
     return pm
 
@@ -157,86 +180,222 @@ def app_icon(size: int = 128) -> QtGui.QIcon:
     return QtGui.QIcon(emblem(size))
 
 
+def _art(name: str) -> QtGui.QPixmap:
+    path = ASSETS / name
+    return QtGui.QPixmap(str(path)) if path.is_file() else QtGui.QPixmap()
+
+
+def _faded(art: QtGui.QPixmap, width: int, height: int, left: float, top: float) -> QtGui.QPixmap:
+    """L'illustrazione portata a `width` x `height`, che sfuma nel trasparente verso sinistra e verso l'alto
+    (`left` e `top`: frazione della larghezza e dell'altezza entro cui la sfumatura finisce)."""
+    pm = QtGui.QPixmap(max(1, width), max(1, height))
+    pm.fill(QtCore.Qt.GlobalColor.transparent)
+    if art.isNull():
+        return pm
+    p = _painter(pm)
+    p.drawPixmap(pm.rect(), art)
+    p.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_DestinationIn)
+    for grad, stop in ((QtGui.QLinearGradient(0, 0, width, 0), left), (QtGui.QLinearGradient(0, 0, 0, height), top)):
+        if stop <= 0:
+            continue
+        grad.setColorAt(0, QtGui.QColor(0, 0, 0, 0))
+        grad.setColorAt(stop, QtGui.QColor(0, 0, 0, 255))
+        grad.setColorAt(1, QtGui.QColor(0, 0, 0, 255))
+        p.fillRect(pm.rect(), grad)
+    p.end()
+    return pm
+
+
 class Chassis(QtWidgets.QWidget):
-    """Il telaio della radio: lamiera verniciata con una vite per angolo."""
+    """Lo sfondo della finestra: sfumatura scura, due aloni di colore e, in basso, l'equipaggiamento."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._art = _art("gear.jpg")
+        self._cache: QtGui.QPixmap | None = None
+
+    def resizeEvent(self, event) -> None:
+        self._cache = None
+        super().resizeEvent(event)
 
     def paintEvent(self, _event) -> None:
-        p = QtGui.QPainter(self)
-        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         w, h = self.width(), self.height()
-        grad = QtGui.QLinearGradient(0, 0, 0, h)
-        grad.setColorAt(0, QtGui.QColor(OLIVE))
-        grad.setColorAt(1, QtGui.QColor(OLIVE_DARK))
-        p.fillRect(self.rect(), grad)
-        p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 7), 1))      # vernice stesa a pennello
-        for y in range(0, h, 4):
-            p.drawLine(0, y, w, y)
-        p.setPen(QtGui.QPen(QtGui.QColor(INK), 2))
-        p.drawRect(1, 1, w - 2, h - 2)
-        for cx, cy in ((11, h - 11), (w - 11, h - 11)):
-            g = QtGui.QRadialGradient(cx - 1.5, cy - 1.5, 7)
-            g.setColorAt(0, QtGui.QColor("#c9c4a8"))
-            g.setColorAt(1, QtGui.QColor("#5c5d49"))
-            p.setPen(QtGui.QPen(QtGui.QColor(INK), 1))
-            p.setBrush(g)
-            p.drawEllipse(QtCore.QPointF(cx, cy), 5, 5)
-            p.setPen(QtGui.QPen(QtGui.QColor(INK), 1.4))
-            p.drawLine(QtCore.QPointF(cx - 3, cy + 2), QtCore.QPointF(cx + 3, cy - 2))
+        if self._cache is None or self._cache.size() != self.size():
+            self._cache = QtGui.QPixmap(self.size())
+            p = _painter(self._cache)
+            grad = QtGui.QLinearGradient(0, 0, 0, h)
+            grad.setColorAt(0, QtGui.QColor(BG))
+            grad.setColorAt(1, QtGui.QColor(BG_DEEP))
+            p.fillRect(self.rect(), grad)
+            if not self._art.isNull():
+                ah = round(w * self._art.height() / self._art.width())
+                p.setOpacity(0.62)
+                p.drawPixmap(0, h - ah, _faded(self._art, w, ah, 0.42, 0.45))
+                p.setOpacity(1.0)
+            for cx, cy, color in ((0, h * 0.25, ORANGE), (w, h * 0.7, CYAN)):
+                glow = QtGui.QRadialGradient(cx, cy, w * 0.55)
+                c = QtGui.QColor(color)
+                c.setAlpha(26)
+                glow.setColorAt(0, c)
+                glow.setColorAt(1, QtGui.QColor(0, 0, 0, 0))
+                p.fillRect(self.rect(), glow)
+            p.end()
+        QtGui.QPainter(self).drawPixmap(0, 0, self._cache)
+
+
+class Hero(QtWidgets.QFrame):
+    """Testata: l'operatore con le cuffie a destra, scintille che salgono, una luce che scorre mentre traduce."""
+
+    ART_SPACE = 250     # larghezza da lasciare libera a destra per la figura
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("header")
+        self.setFixedHeight(116)
+        self._art = _art("op.jpg")
+        self._cache: QtGui.QPixmap | None = None
+        self._active = False
+        self._phase = 0.0
+        rnd = random.Random(7)
+        self._sparks = [[rnd.random(), rnd.random(), 0.25 + rnd.random() * 0.75, rnd.random() * 6.28] for _ in range(22)]
+        self._timer = QtCore.QTimer(self)
+        self._timer.timeout.connect(self._tick)
+
+    def showEvent(self, event) -> None:
+        self._timer.start(50)
+        super().showEvent(event)
+
+    def hideEvent(self, event) -> None:
+        self._timer.stop()      # finestra nell'area di notifica: niente disegno, niente lavoro
+        super().hideEvent(event)
+
+    def set_active(self, active: bool) -> None:
+        self._active = active
+
+    def _tick(self) -> None:
+        self._phase += 0.05
+        for s in self._sparks:
+            s[1] -= 0.004 + 0.008 * s[2]
+            s[0] += math.sin(self._phase + s[3]) * 0.0012
+            if s[1] < -0.05:
+                s[0], s[1] = random.random(), 1.05
+        self.update()
+
+    def resizeEvent(self, event) -> None:
+        self._cache = None
+        super().resizeEvent(event)
+
+    def _background(self) -> QtGui.QPixmap:
+        w, h = self.width(), self.height()
+        pm = QtGui.QPixmap(self.size())
+        pm.fill(QtCore.Qt.GlobalColor.transparent)
+        p = _painter(pm)
+        clip = QtGui.QPainterPath()
+        clip.addRoundedRect(QtCore.QRectF(0, 0, w, h), 14, 14)
+        p.setClipPath(clip)
+        base = QtGui.QLinearGradient(0, 0, w, 0)
+        base.setColorAt(0, QtGui.QColor("#141c27"))
+        base.setColorAt(1, QtGui.QColor(BG_DEEP))
+        p.fillRect(self.rect(), base)
+        if not self._art.isNull():
+            ah = round(h * 1.85)                                      # figura dal casco al microfono
+            aw = round(ah * self._art.width() / self._art.height())
+            p.drawPixmap(w - aw, -round(ah * 0.02), _faded(self._art, aw, ah, 0.5, 0))
+        line = QtGui.QLinearGradient(0, 0, w, 0)
+        line.setColorAt(0, QtGui.QColor(ORANGE))
+        line.setColorAt(0.6, QtGui.QColor(AMBER))
+        line.setColorAt(1, QtGui.QColor(CYAN))
+        p.fillRect(QtCore.QRectF(0, h - 3, w, 3), line)
+        p.setClipping(False)
+        p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        p.setPen(QtGui.QPen(QtGui.QColor(EDGE), 1))
+        p.drawRoundedRect(QtCore.QRectF(0.5, 0.5, w - 1, h - 1), 14, 14)
+        p.end()
+        return pm
+
+    def paintEvent(self, _event) -> None:
+        if self._cache is None or self._cache.size() != self.size():
+            self._cache = self._background()
+        w, h = self.width(), self.height()
+        p = _painter(self)
+        p.drawPixmap(0, 0, self._cache)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        for x, y, size, seed in self._sparks:
+            c = QtGui.QColor(AMBER if seed > 3 else ORANGE)
+            c.setAlpha(int(150 * size * max(0.0, min(1.0, y * 1.6))))
+            p.setBrush(c)
+            p.drawEllipse(QtCore.QPointF(w * (0.35 + 0.65 * x), h * y), 0.8 + size, 0.8 + size)
+        if self._active:                                              # luce che scorre lungo la riga in basso
+            x = (self._phase * 0.22 % 1.3 - 0.15) * w
+            sweep = QtGui.QLinearGradient(x - 90, 0, x + 90, 0)
+            sweep.setColorAt(0, QtGui.QColor(255, 255, 255, 0))
+            sweep.setColorAt(0.5, QtGui.QColor(255, 255, 255, 230))
+            sweep.setColorAt(1, QtGui.QColor(255, 255, 255, 0))
+            p.fillRect(QtCore.QRectF(x - 90, h - 3, 180, 3), sweep)
 
 
 class Lamp(QtWidgets.QWidget):
-    """Spia: spenta, ambra (in preparazione), verde (in ascolto)."""
+    """Spia: spenta, ambra (in preparazione), verde (in ascolto). Accesa, pulsa."""
 
     def __init__(self) -> None:
         super().__init__()
         self.setFixedSize(26, 26)
         self._color = None
+        self._phase = 0.0
+        self._timer = QtCore.QTimer(self)
+        self._timer.timeout.connect(self._tick)
 
     def set_state(self, state: str) -> None:
         self._color = {"live": LAMP, "busy": WARN}.get(state)
+        if self._color:
+            self._timer.start(60)
+        else:
+            self._timer.stop()
         self.update()
 
+    def _tick(self) -> None:
+        self._phase += 0.16
+        if self.isVisible():
+            self.update()
+
     def paintEvent(self, _event) -> None:
-        p = QtGui.QPainter(self)
-        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        p = _painter(self)
         c = QtCore.QPointF(13, 13)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
         if self._color:
+            pulse = 0.5 + 0.5 * math.sin(self._phase)
             glow = QtGui.QRadialGradient(c, 13)
             halo = QtGui.QColor(self._color)
-            halo.setAlpha(120)
-            glow.setColorAt(0.3, halo)
+            halo.setAlpha(int(70 + 110 * pulse))
+            glow.setColorAt(0.25, halo)
             glow.setColorAt(1, QtGui.QColor(0, 0, 0, 0))
-            p.setPen(QtCore.Qt.PenStyle.NoPen)
             p.setBrush(glow)
             p.drawEllipse(c, 13, 13)
-        p.setPen(QtGui.QPen(QtGui.QColor(INK), 2))
-        p.setBrush(QtGui.QColor("#8a8d76"))
-        p.drawEllipse(c, 9, 9)                                        # ghiera
-        lens = QtGui.QRadialGradient(QtCore.QPointF(11, 10.5), 7)
-        lens.setColorAt(0, QtGui.QColor("#ffffff" if self._color else "#6c6e5c"))
-        lens.setColorAt(0.35, QtGui.QColor(self._color or "#3d3f33"))
-        lens.setColorAt(1, QtGui.QColor(self._color or "#26281f").darker(170 if self._color else 100))
-        p.setPen(QtGui.QPen(QtGui.QColor(INK), 1))
-        p.setBrush(lens)
-        p.drawEllipse(c, 6, 6)
+        p.setBrush(QtGui.QColor(self._color or "#2c3643"))
+        p.drawEllipse(c, 5.5, 5.5)
+        p.setBrush(QtGui.QColor(255, 255, 255, 150 if self._color else 40))
+        p.drawEllipse(QtCore.QPointF(11.5, 11.5), 1.8, 1.8)
 
 
 class VuMeter(QtWidgets.QWidget):
-    """Strumento a lancetta. Si muove quando arriva una frase: e' un indicatore di attivita', non una misura."""
+    """Equalizzatore a barre. Si muove quando arriva una frase: e' un indicatore di attivita', non una misura."""
+
+    BARS = 16
 
     def __init__(self) -> None:
         super().__init__()
-        self.setFixedSize(150, 62)
+        self.setFixedSize(150, 56)
         self._level = 0.0
         self._target = 0.0
         self._active = False
+        self._bars = [0.0] * self.BARS
         self._timer = QtCore.QTimer(self)
         self._timer.timeout.connect(self._tick)
 
     def set_active(self, active: bool) -> None:
         self._active = active
         if active:
-            self._timer.start(40)
+            self._timer.start(45)
         else:
             self._target = 0.0
 
@@ -244,43 +403,39 @@ class VuMeter(QtWidgets.QWidget):
         self._target = max(self._target, min(1.0, amount))
 
     def _tick(self) -> None:
-        floor = 0.08 + random.random() * 0.05 if self._active else 0.0
+        floor = 0.07 if self._active else 0.0
         self._target = max(floor, self._target * 0.93)
         self._level += (self._target - self._level) * 0.35
+        for i in range(self.BARS):
+            shape = 0.55 + 0.45 * math.sin(i * 0.9 + self._level * 3)
+            want = self._level * shape * (0.55 + random.random() * 0.6)
+            self._bars[i] += (want - self._bars[i]) * 0.45
         if not self._active and self._level < 0.005:
             self._level = 0.0
+            self._bars = [0.0] * self.BARS
             self._timer.stop()
-        self.update()
+        if self.isVisible():
+            self.update()
 
     def paintEvent(self, _event) -> None:
-        p = QtGui.QPainter(self)
-        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        p = _painter(self)
         w, h = self.width(), self.height()
-        p.setPen(QtGui.QPen(QtGui.QColor(INK), 2))
-        face = QtGui.QLinearGradient(0, 0, 0, h)
-        face.setColorAt(0, QtGui.QColor("#f3ebcf"))
-        face.setColorAt(1, QtGui.QColor("#d8cda6"))
-        p.setBrush(face)
-        p.drawRoundedRect(QtCore.QRectF(1, 1, w - 2, h - 2), 5, 5)
-        p.setClipRect(QtCore.QRectF(3, 3, w - 6, h - 6))
-        pivot = QtCore.QPointF(w / 2, h + 26)
-        radius = h + 6
-
-        def at(frac: float, r: float) -> QtCore.QPointF:
-            a = math.radians(-38 + 76 * frac)
-            return QtCore.QPointF(pivot.x() + r * math.sin(a), pivot.y() - r * math.cos(a))
-
-        for i in range(11):
-            frac = i / 10
-            p.setPen(QtGui.QPen(QtGui.QColor(RED if i >= 8 else INK), 2 if i % 5 == 0 else 1.2))
-            p.drawLine(at(frac, radius), at(frac, radius - (9 if i % 5 == 0 else 5)))
-        font = QtGui.QFont("Bahnschrift", 7)
-        font.setBold(True)
-        p.setFont(font)
-        p.setPen(QtGui.QColor(INK))
-        p.drawText(QtCore.QRectF(0, h - 19, w, 12), QtCore.Qt.AlignmentFlag.AlignHCenter, "VU")
-        p.setPen(QtGui.QPen(QtGui.QColor("#7a1d10"), 1.8, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
-        p.drawLine(at(self._level, 30), at(self._level, radius - 2))
+        p.setPen(QtGui.QPen(QtGui.QColor(EDGE), 1))
+        p.setBrush(QtGui.QColor(8, 11, 16, 190))
+        p.drawRoundedRect(QtCore.QRectF(0.5, 0.5, w - 1, h - 1), 10, 10)
+        grad = QtGui.QLinearGradient(0, h - 8, 0, 8)
+        grad.setColorAt(0, QtGui.QColor(CYAN))
+        grad.setColorAt(0.6, QtGui.QColor(AMBER))
+        grad.setColorAt(1, QtGui.QColor(ORANGE))
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        step = (w - 20) / self.BARS
+        for i, level in enumerate(self._bars):
+            x = 10 + i * step
+            p.setBrush(QtGui.QColor(255, 255, 255, 18))
+            p.drawRoundedRect(QtCore.QRectF(x, 8, step - 3, h - 16), 2, 2)
+            bar = max(2.0, (h - 16) * min(1.0, level))
+            p.setBrush(grad)
+            p.drawRoundedRect(QtCore.QRectF(x, h - 8 - bar, step - 3, bar), 2, 2)
 
 
 def apply(app) -> None:

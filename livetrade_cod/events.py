@@ -16,6 +16,7 @@ class Utterance:
     uid: int = 0
     spec: bool = False          # tentativo anticipato: stessa frase del finale se nessuno riprende a parlare
     probe: bool = False         # inizio di frase, solo per riconoscere la lingua
+    committed: bool = False     # frase gia' emessa in anticipo (frasario): questo segnale la chiude soltanto
 
 
 @dataclass
@@ -39,3 +40,5 @@ class Subtitle:
     tgt_lang: str = ""          # lingua in cui e' `text`
     detected: str = ""          # lingua sentita dal riconoscitore prima di ogni scelta (puo' essere fuori elenco)
     detected_prob: float = 0.0
+    part: int = 0               # modo a flusso: numero del pezzo di questa frase (0 = frase intera, come sempre)
+    chunk: str = ""             # modo a flusso: solo il pezzo nuovo, quello che la voce deve ancora dire

@@ -18,3 +18,5 @@ server/wrangler.deploy.toml
 frasari/personale.toml
 # compilato sul PC dell'utente da install.bat
 *.exe
+# voci del frasario gia sintetizzate
+voce_cache/

@@ -90,6 +90,30 @@ class Engine:
         with self._lock:
             return self.recognizer.detect(audio)
 
+    def transcribe_partial(self, audio):
+        """Modo a flusso: trascrizione della frase in corso, senza confidenze per parola."""
+        with self._lock:
+            return self.recognizer.transcribe(audio, final=False)
+
+    def translate_text(self, src_text: str, language: str, target: str) -> tuple[str, bool, str]:
+        """Modo a flusso: resa di un pezzo di frase. Restituisce (testo, tradotto, percorso)."""
+        if language == target:
+            return src_text, False, ""
+        with self._lock:
+            known = self.phrasebook.lookup(self.repairer.strip_fillers(src_text), language, target)
+            if known:
+                return known, True, "frasario"
+            if not self._can_translate_now(language, target):
+                return src_text, False, ""
+            protected, restored = self.repairer.protect(src_text, target)
+            out = self.repairer.restore(self.translator.translate(protected, language, target), restored)
+            if out is None:
+                out = self.translator.translate(src_text, language, target)
+        a, b = normalize(src_text), normalize(out)
+        if len(a) >= 8 and fuzz.ratio(a, b) >= self.cfg.translate.same_text:
+            return src_text, False, "uguale"   # era gia' nella lingua d'arrivo: non va detta
+        return out, True, "mt"
+
     def process(self, utt: Utterance, target: str) -> Subtitle | None:
         t0 = time.perf_counter()
         with self._lock:
@@ -153,6 +177,13 @@ class Engine:
 
 
 class Pipeline:
+    # valori di classe: una pipeline costruita a mano (prove) lavora nel modo a frase intera
+    stream = None
+    segmenter = None
+    early_phrasebook = False
+    early_used = 0
+    _early: tuple[int, int] | None = None   # (uid, campioni) della frase gia' emessa in anticipo
+
     def __init__(self, engine: Engine, source: AudioSource, sinks: list[Sink], timing: TimingLog | None = None,
                  target: str | Callable[[], str] | None = None, on_language: Callable[[int, str], None] | None = None,
                  on_end: Callable[[int], None] | None = None) -> None:
@@ -164,7 +195,15 @@ class Pipeline:
         self.target = target or engine.cfg.translate.target
         self.on_language = on_language   # (uid, lingua) a frase in corso
         self.on_end = on_end             # (uid) quando la frase si chiude
-        self.segmenter = Segmenter(engine.cfg.vad, probe=on_language is not None)
+        vad_cfg = engine.cfg.vad
+        if engine.cfg.stream.enabled:
+            from .stream import Streamer
+
+            self.stream = Streamer(engine.cfg.stream)
+            if vad_cfg.partial_interval_ms <= 0:   # il modo a flusso vive dei parziali
+                vad_cfg = dataclasses.replace(vad_cfg, partial_interval_ms=engine.cfg.stream.interval_ms)
+        self.early_phrasebook = vad_cfg.early_phrasebook
+        self.segmenter = Segmenter(vad_cfg, probe=on_language is not None)
         self._spec: tuple[int, int, Subtitle | None] | None = None   # uid, campioni, risultato anticipato
         self.spec_used = 0
         self.spec_wasted = 0
@@ -213,12 +252,36 @@ class Pipeline:
         finally:
             self._queue.put(None)
 
+    def _process(self, utt: Utterance, target: str) -> Subtitle | None:
+        sub = self.engine.process(utt, target)
+        if sub is not None and utt.final and self.stream is not None:
+            self.stream.finish(sub, self.engine, target)   # pezzi gia' usciti: alla voce resta la coda
+        return sub
+
+    def _emit(self, sub: Subtitle) -> None:
+        if sub.final and self.timing:
+            self.timing.add(sub.uid, sub.src_lang, sub.text, sub.timings)
+        for sink in self.sinks:
+            sink.emit(sub)
+
     def _work(self) -> None:
         try:
             while True:
                 utt = self._queue.get()
                 if utt is None:
                     break
+                early = self._early
+                if early is not None and utt.uid == early[0]:
+                    # frase del frasario gia' emessa dal tentativo anticipato
+                    if utt.committed or not utt.final:
+                        if utt.committed:
+                            self._early = None
+                        continue
+                    self._early = None
+                    if len(utt.audio) == early[1]:
+                        continue   # chiusa senza che nessuno riprendesse: non c'e' altro da dire
+                elif utt.committed:
+                    continue
                 if not utt.final and not self._queue.empty():
                     continue  # un parziale superato da audio piu' recente non vale il tempo di GPU
                 if utt.probe:
@@ -230,8 +293,23 @@ class Pipeline:
                     # Tentativo anticipato: si lavora durante il silenzio che il VAD sta ancora aspettando.
                     if self._spec is not None:
                         self.spec_wasted += 1
-                    self._spec = (utt.uid, len(utt.audio),
-                                  self.engine.process(dataclasses.replace(utt, final=True, spec=False), target))
+                    sub = self._process(dataclasses.replace(utt, final=True, spec=False), target)
+                    if sub is not None and sub.via == "frasario" and self.early_phrasebook and not sub.part:
+                        # Una frase del frasario e' completa per definizione: esce adesso, senza aspettare
+                        # il resto del silenzio. Se qualcuno riprende a parlare e' una frase nuova.
+                        self._spec, self._early = None, (utt.uid, len(utt.audio))
+                        self.spec_used += 1
+                        self.early_used += 1
+                        if self.segmenter is not None:
+                            self.segmenter.commit(utt.uid, len(utt.audio))
+                        self._emit(sub)
+                    else:
+                        self._spec = (utt.uid, len(utt.audio), sub)
+                    continue
+                if not utt.final and self.stream is not None:
+                    sub = self.stream.partial(utt, self.engine, target)   # modo a flusso: un pezzo stabile, se c'e'
+                    if sub is not None:
+                        self._emit(sub)
                     continue
                 spec, self._spec = self._spec, None
                 if utt.final and spec is not None and spec[:2] == (utt.uid, len(utt.audio)) \
@@ -246,13 +324,10 @@ class Pipeline:
                 else:
                     if spec is not None:
                         self.spec_wasted += 1
-                    sub = self.engine.process(utt, target)
+                    sub = self._process(utt, target)
                 if sub is None:
                     continue
-                if sub.final and self.timing:
-                    self.timing.add(sub.uid, sub.src_lang, sub.text, sub.timings)
-                for sink in self.sinks:
-                    sink.emit(sub)
+                self._emit(sub)
         except BaseException as exc:
             self.error = exc
         finally:

@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0",
+  "version": "0.10.0",
   "data_version": "2026-12-01",
-  "notes": "Smoother live original voice, languages outside your list are recognized, clearer errors for the reverse direction, guided VB-CABLE setup. / Voce originale in diretta senza scatti, lingue fuori elenco riconosciute, niente più blocco sul senso inverso, installazione guidata di VB-CABLE."
+  "notes": "New look; the program can stay in the notification area; settings changed while translating are applied with one button; installer, in-app manual and FAQ; faster phrasebook phrases; optional streaming mode. / Nuova grafica; il programma può restare nell'area di notifica; le modifiche a traduzione in corso si applicano con un pulsante; programma di installazione, manuale e domande frequenti; frasi del frasario più rapide; modo a flusso a scelta."
 }

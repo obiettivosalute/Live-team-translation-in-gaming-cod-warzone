@@ -1,0 +1,118 @@
+{
+  "tab": "DESTEK",
+  "wizard_title": "Oyunda neler ayarlanmalı",
+  "game_title": "Warzone'da neler ayarlanmalı",
+  "game_intro": "Ayar adları oyunun sürümüne göre biraz değişebilir. Ayarlar › Ses › Sesli sohbet ve Ayarlar › Grafik bölümlerinde bulunurlar.",
+  "game_window": "<b>Ekran.</b> Görüntü modu = <b>Kenarlıksız pencere</b>. Özel tam ekranda altyazılar görünmez.",
+  "game_line_dedicated": "<b>Takım arkadaşlarının sesleri (yakalama).</b> Sesli sohbet çıkış aygıtı = <b>“{line}”</b>. Oyun sesi (silah sesleri, adımlar, müzik) kulaklığında kalır: programa yalnızca sesler ulaşır.",
+  "game_line_general": "<b>Takım arkadaşlarının sesleri (yakalama).</b> Hiçbir şeyi değiştirme: sesli sohbet çıkış aygıtı varsayılan aygıt (kulaklığın) olarak kalır. Program kulaklıkta çalan her şeyi dinler.",
+  "game_mic_on": "<b>Mikrofonun.</b> Sesli sohbet mikrofon aygıtı = <b>“{cable_out}”</b>. Çevrilmiş sesin oradan çıkar. Programda ise “Mikrofon” gerçek mikrofonun olarak kalır.",
+  "game_mic_off": "<b>Mikrofonun.</b> Normal mikrofonunu bırak. Yalnızca “Senin sesin takım arkadaşların için çevrilir” seçeneğini açarsan değiştirilir: o durumda oyunda “{cable_out}” seçilir.",
+  "game_open_mic": "<b>Mikrofon modu.</b> Çevrilmiş sesinle <b>Açık mikrofon</b> kullan. “Bas konuş” ile çeviri söylenmeden tuşu bırakırsın ve takım arkadaşların hiçbir şey duymaz.",
+  "game_windows": "<b>Windows.</b> Windows'un varsayılan mikrofonunu değiştirme: program gerçek mikrofonunu dinlemeye devam etmelidir.",
+  "mic_note": "Oyunda: Ayarlar › Ses › Sesli sohbet › Mikrofon aygıtı = “{cable_out}”, mod “Açık mikrofon”. Takım arkadaşların yalnızca çevrilmiş sesi duyar, seninkini değil. Windows'un varsayılan mikrofonunu değiştirme.",
+  "manual_title": "Kullanım kılavuzu",
+  "manual": [
+    [
+      "Ne işe yarar",
+      "Program takım arkadaşlarının sesli sohbetini dinler, senin diline çevirir ve oyunun üzerinde altyazı olarak gösterir. İstersen çeviri kulaklığında da söylenir. Tersi de çalışır: sen kendi dilinde konuşursun, takım arkadaşların kendi dillerinde bir ses duyar. Her şey kendi bilgisayarında gerçekleşir."
+    ],
+    [
+      "İlk başlatma",
+      "Kılavuzlu kurulum üç şey sorar: senin dilin, takım arkadaşlarının dilleri ve sesli sohbetin nereden dinleneceği. Sonunda oyunda neleri ayarlaman gerektiğini söyler. “Kılavuzlu kurulum” düğmesiyle istediğin zaman yeniden yapabilirsin."
+    ],
+    [
+      "Başlatma ve durdurma",
+      "Maça girmeden önce BAŞLAT'a bas. İlk seferde modelleri indirir ve birkaç dakika sürebilir. Lamba DİNLİYOR dediğinde program çalışıyordur: çevrilen cümleler ekranın altında ve Çeviri sekmesindeki kutuda görünür. Aynı düğme her şeyi durdurur."
+    ],
+    [
+      "Çeviriyi duymak",
+      "“Kulaklıkta sesli çeviri” bir sesin çeviriyi okumasını sağlar. “Özgün ses canlı” takım arkadaşlarını kendi sesleriyle de duymanı sağlar: senin dilini konuşan tam seste kalır, başka dil konuşan ise çeviri gelirken kısılır."
+    ],
+    [
+      "Kendini anlatmak",
+      "“Senin sesin takım arkadaşların için çevrilir” seçeneğini aç, mikrofonunu ve seni hangi dilde duyacaklarını seç (“Otomatik” en son konuşan takım arkadaşını izler). Bunun için ücretsiz bir sanal ses kablosu olan VB-CABLE gerekir: yoksa program kurmayı önerir. Sonra oyundaki mikrofonu yukarıda belirtildiği gibi ayarla."
+    ],
+    [
+      "Hız ve doğruluk",
+      "“Cümle sonu” programın çevirmeden önce beklediği sessizliktir: düşük değer daha hızlıdır ama cümleleri duraklarda böler. “Mod”: tam cümle, konuşan durunca çevirir; akış, kişi hâlâ konuşurken çevirmeye başlar, uzun cümle kuranlarla yararlıdır. “Tanıyıcı”: Whisper daha doğrudur ve ekran kartını kullanır; Parakeet daha hafiftir ve ekran kartını oyuna bırakır."
+    ],
+    [
+      "Kayıt defteri ve paylaşım",
+      "Kayıt sekmesi geçmiş oturumların cümlelerini gösterir: yalnızca metin, asla ses değil, ve bilgisayarında kalır. Paylaşım sekmesi, cümlelerin projeyi sürdürenlere isteğe bağlı gönderimini açıklar: kutuyu sen işaretleyene kadar kapalıdır."
+    ],
+    [
+      "Güncellemeler ve kaldırma",
+      "Program açılırken yeni sürüm olup olmadığını denetler ve üstteki bir şeritle bildirir: kurmak için GÜNCELLE'ye bas. Çeviri düzeltmeleri kendiliğinden gelir. Programı kaldırmak için: Windows Ayarları › Uygulamalar › livetrade-cod › Kaldır."
+    ]
+  ],
+  "faq_title": "Sık sorulan sorular",
+  "faq": [
+    [
+      "Altyazıları göremiyorum.",
+      "Oyunu “Kenarlıksız pencere” yap ve “Oyunun üzerinde altyazı” seçeneğinin işaretli olduğunu denetle. Özel tam ekranda Windows oyunun üzerine hiçbir şey çizemez."
+    ],
+    [
+      "Program dinliyor ama hiçbir şey çevirmiyor.",
+      "Genellikle sesler programa ulaşmıyordur. Oyunda sesli sohbet çıkış aygıtı, programda seçilen hatla aynı olmalıdır. Takım arkadaşlarının dillerinin işaretli olduğunu ve oyunda sesli sohbetin açık olduğunu da denetle."
+    ],
+    [
+      "Takım arkadaşlarım beni duymuyor.",
+      "Oyunda mikrofon “{cable_out}”, mod ise “Açık mikrofon” olmalıdır. Programda “Senin sesin çevrilir” kutusu açık ve çeviri başlatılmış olmalıdır."
+    ],
+    [
+      "Takım arkadaşlarım çeviriyi değil gerçek sesimi duyuyor.",
+      "Oyunda hâlâ gerçek mikrofonun seçili: oraya “{cable_out}” koy."
+    ],
+    [
+      "Benim dilimi konuşanlar yine de çevriliyor ya da dil yanlış.",
+      "Takımda kimsenin konuşmadığı dillerin işaretini kaldır: ne kadar az dil olursa program o kadar az karıştırır. Bir iki kelimelik cümleler tanınması en zor olanlardır."
+    ],
+    [
+      "Çeviri geç geliyor.",
+      "“Cümle sonu” değerini düşür (örneğin 250 ms). Uzun cümle kuran takım arkadaşlarıyla akış modunu dene. Oyun ekran kartını çok zorluyorsa Parakeet tanıyıcısını dene."
+    ],
+    [
+      "Programı kullanmaya başladığımdan beri oyun takılıyor.",
+      "Parakeet tanıyıcısını seç: işlemcide çalışır ve ekran kartını oyuna bırakır. En hafifi olan tam cümle modunda kal."
+    ],
+    [
+      "Benim dilim için ses yok.",
+      "Yapay ses İtalyanca, İngilizce, İspanyolca, Fransızca ve Portekizce için vardır. Diğer diller için altyazılar kalır."
+    ],
+    [
+      "Dinlemek ve konuşmak için aynı sanal kabloyu kullanabilir miyim?",
+      "Hayır. Bir kablo tek bir iş yapar: “CABLE Input” çevrilmiş sesini oyuna taşıyorsa, takım arkadaşlarını dinlemek için başka bir hat (örneğin boş bir dijital çıkış) ya da genel hat gerekir."
+    ],
+    [
+      "Oyun bunu hile sayabilir mi?",
+      "Program oyuna dokunmaz: belleğini okumaz ve içine hiçbir şey yerleştirmez. Bir kayıt programı gibi yalnızca Windows sesini kullanır ve ekranın üzerinde bir pencere gösterir. Yine de her hile önleme sisteminin bunu nasıl değerlendireceğini garanti edemeyiz."
+    ],
+    [
+      "İnternete ne gönderiliyor?",
+      "Paylaşım sekmesindeki kutuyu işaretlemediğin sürece hiçbir şey. Program yalnızca ilk seferde modelleri indirmek ve güncellemeleri denetlemek için bağlanır."
+    ],
+    [
+      "İlk başlatma çok uzun sürüyor.",
+      "Bu normaldir: tanıma, çeviri ve ses modellerini indirir (birkaç gigabayt). Yalnızca bir kez olur."
+    ]
+  ],
+  "btn_update": "Güncellemeleri denetle",
+  "btn_folder": "Program klasörünü aç",
+  "btn_issue": "Sorun bildir",
+  "version": "Sürüm {v}",
+  "checking": "Denetleniyor…",
+  "up_to_date": "Zaten en son sürüme sahipsin ({v}).",
+  "update_available": "{v} sürümü mevcut: üstteki şeritte GÜNCELLE'ye bas.",
+  "offline": "Denetlenemiyor: proje sitesi yanıt vermiyor. Daha sonra yeniden dene.",
+  "apply": "DEĞİŞİKLİKLERİ UYGULA",
+  "apply_hint": "Bazı ayarları değiştirdin: “Değişiklikleri uygula”ya bas, çeviri birkaç saniye içinde yeni seçimlerle kendiliğinden yeniden başlar.",
+  "tray_open": "livetrade-cod'u aç",
+  "tray_quit": "Çık",
+  "tray_keep": "Pencere kapatılınca program bildirim alanında (saatin yanında) çalışmaya devam eder",
+  "tray_hint": "livetrade-cod burada çalışmaya devam ediyor. Yeniden açmak için simgeye tıkla; tamamen kapatmak için sağ tık › Çık.",
+  "donate_text": "livetrade-cod hoşuna gitti mi? Bir bağış projenin büyümesine yardım eder.",
+  "donate_btn": "BAĞIŞ YAP",
+  "donate_title": "PayPal ile bağış",
+  "donate_ask": "Euro cinsinden bağış tutarı:"
+}

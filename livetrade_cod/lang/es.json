@@ -164,6 +164,14 @@
   "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "VB-CABLE no está instalado: sin micrófono virtual los compañeros no pueden oír tu voz traducida.",
   "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Contribuciones recibidas: {n} nuevas, guardadas en {dir}.",
   "Contributi: nessuno nuovo.": "Contribuciones: ninguna nueva.",
-  "Contributi non scaricati ({error}).": "Contribuciones no descargadas ({error})."
+  "Contributi non scaricati ({error}).": "Contribuciones no descargadas ({error}).",
+  "Modo:": "Modo:",
+  "A frase intera — traduce quando chi parla si ferma": "Frase completa — traduce cuando quien habla se detiene",
+  "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "En flujo — traduce por trozos mientras habla (usa más la tarjeta gráfica)",
+  "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "En flujo: la traducción de una frase larga empieza antes de que termine. Los trozos son más cortos, así que se traducen con menos contexto.",
+  "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Modo en flujo: la traducción sale por trozos mientras alguien habla (una transcripción cada {ms} ms).",
+  "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Voz: {n} frases del frasario listas en memoria ({new} sintetizadas ahora, las demás leídas del disco).",
+  "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Frasario: {n} frases emitidas por adelantado, sin esperar al final del silencio.",
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Modo en flujo: {n} trozos traducidos mientras la frase seguía en curso."
  }
 }

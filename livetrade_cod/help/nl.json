@@ -1,0 +1,118 @@
+{
+  "tab": "HULP",
+  "wizard_title": "Wat je in het spel instelt",
+  "game_title": "Wat je in Warzone instelt",
+  "game_intro": "De namen van de instellingen kunnen per spelversie iets verschillen. Je vindt ze onder Instellingen › Audio › Voicechat en Instellingen › Graphics.",
+  "game_window": "<b>Scherm.</b> Weergavemodus = <b>Randloos venster</b>. In exclusief volledig scherm zijn de ondertitels niet zichtbaar.",
+  "game_line_dedicated": "<b>Stemmen van teamgenoten (opname).</b> Uitvoerapparaat van de voicechat = <b>“{line}”</b>. Het spelgeluid (schoten, voetstappen, muziek) blijft op je headset: het programma krijgt alleen de stemmen.",
+  "game_line_general": "<b>Stemmen van teamgenoten (opname).</b> Verander niets: het uitvoerapparaat van de voicechat blijft het standaardapparaat (je headset). Het programma luistert naar alles wat in je headset klinkt.",
+  "game_mic_on": "<b>Je microfoon.</b> Microfoonapparaat van de voicechat = <b>“{cable_out}”</b>. Daar komt je vertaalde stem uit. In het programma blijft “Microfoon” daarentegen je echte microfoon.",
+  "game_mic_off": "<b>Je microfoon.</b> Laat je gewone microfoon staan. Die verander je alleen als je “Jouw stem vertaald voor je teamgenoten” aanzet: zet dan in het spel “{cable_out}”.",
+  "game_open_mic": "<b>Microfoonmodus.</b> Gebruik met je vertaalde stem <b>Open microfoon</b>. Met “Push-to-talk” zou je de toets loslaten voordat de vertaling is uitgesproken, en teamgenoten zouden niets horen.",
+  "game_windows": "<b>Windows.</b> Verander de standaardmicrofoon van Windows niet: het programma moet naar je echte microfoon blijven luisteren.",
+  "mic_note": "In het spel: Instellingen › Audio › Voicechat › Microfoonapparaat = “{cable_out}”, modus “Open microfoon”. Teamgenoten horen alleen de vertaalde stem, niet de jouwe. Verander de standaardmicrofoon van Windows niet.",
+  "manual_title": "Gebruiksaanwijzing",
+  "manual": [
+    [
+      "Waar het voor dient",
+      "Het programma luistert naar de voicechat van je teamgenoten, vertaalt die naar jouw taal en toont die als ondertitels boven het spel. Als je wilt, wordt de vertaling ook in je headset uitgesproken. Het werkt ook andersom: jij spreekt je eigen taal en teamgenoten horen een stem in de hunne. Alles gebeurt op je pc."
+    ],
+    [
+      "Eerste start",
+      "De instelwizard vraagt drie dingen: jouw taal, de talen van je teamgenoten en waar de voicechat beluisterd wordt. Aan het eind vertelt hij wat je in het spel instelt. Je kunt hem altijd opnieuw doen met de knop “Instelwizard”."
+    ],
+    [
+      "Starten en stoppen",
+      "Druk op START voordat je een potje ingaat. De eerste keer worden de modellen gedownload, dat kan enkele minuten duren. Als de lamp LUISTERT aangeeft, is het programma bezig: vertaalde zinnen verschijnen onderaan het scherm en in het vak op het tabblad Vertaling. Dezelfde knop stopt alles."
+    ],
+    [
+      "De vertaling horen",
+      "“Vertaling uitgesproken in je headset” laat een stem de vertaling voorlezen. “Originele stem live” laat je ook de eigen stemmen van teamgenoten horen: wie jouw taal spreekt blijft op vol volume, wie een andere taal spreekt wordt zachter terwijl de vertaling binnenkomt."
+    ],
+    [
+      "Begrepen worden door teamgenoten",
+      "Zet “Jouw stem vertaald voor je teamgenoten” aan, kies je microfoon en de taal waarin ze je moeten horen (“Auto” volgt de teamgenoot die het laatst sprak). Daarvoor is VB-CABLE nodig, een gratis virtuele audiokabel: ontbreekt die, dan biedt het programma aan om hem te installeren. Stel daarna de microfoon in het spel in zoals hierboven staat."
+    ],
+    [
+      "Snelheid en nauwkeurigheid",
+      "“Zinseinde na” is de stilte waarop het programma wacht voor het vertaalt: lager is sneller, maar knipt zinnen bij pauzes. “Modus”: hele zin vertaalt wanneer de spreker stopt; doorlopend begint te vertalen terwijl er nog gesproken wordt, handig bij lange zinnen. “Herkenner”: Whisper is nauwkeuriger en gebruikt de videokaart; Parakeet is lichter en laat de videokaart aan het spel."
+    ],
+    [
+      "Logboek en delen",
+      "Het tabblad Logboek toont de zinnen van eerdere sessies: alleen tekst, nooit audio, en het blijft op je pc. Het tabblad Delen legt het optionele versturen van zinnen naar de beheerders van het project uit: het staat uit tot je zelf het vakje aanvinkt."
+    ],
+    [
+      "Updates en verwijderen",
+      "Bij het openen controleert het programma of er een nieuwe versie is en meldt dat met een balk bovenaan: druk op UPDATE om die te installeren. Verbeteringen van de vertalingen komen vanzelf. Programma verwijderen: Windows-instellingen › Apps › livetrade-cod › Verwijderen."
+    ]
+  ],
+  "faq_title": "Veelgestelde vragen",
+  "faq": [
+    [
+      "Ik zie de ondertitels niet.",
+      "Zet het spel op “Randloos venster” en controleer of “Ondertitels over het spel” is aangevinkt. In exclusief volledig scherm kan Windows niets boven het spel tekenen."
+    ],
+    [
+      "Het programma luistert maar vertaalt niets.",
+      "Meestal komen de stemmen niet aan. In het spel moet het uitvoerapparaat van de voicechat dezelfde lijn zijn als in het programma gekozen is. Controleer ook of de talen van je teamgenoten zijn aangevinkt en of voicechat in het spel aanstaat."
+    ],
+    [
+      "Teamgenoten horen mij niet.",
+      "In het spel moet de microfoon “{cable_out}” zijn en de modus “Open microfoon”. In het programma moet het vak “Jouw stem vertaald” aanstaan en de vertaling gestart zijn."
+    ],
+    [
+      "Teamgenoten horen mijn echte stem, niet de vertaling.",
+      "In het spel is nog je echte microfoon gekozen: zet daar “{cable_out}”."
+    ],
+    [
+      "Wie mijn taal spreekt wordt toch vertaald, of de taal klopt niet.",
+      "Vink de talen uit die niemand in je team spreekt: hoe minder talen, hoe minder het programma zich vergist. Zinnen van één of twee woorden zijn het moeilijkst te herkennen."
+    ],
+    [
+      "De vertaling komt laat.",
+      "Verlaag “Zinseinde na” (bijvoorbeeld naar 250 ms). Probeer bij teamgenoten met lange zinnen de doorlopende modus. Als het spel de videokaart zwaar belast, probeer dan de herkenner Parakeet."
+    ],
+    [
+      "Het spel hapert sinds ik het programma gebruik.",
+      "Kies de herkenner Parakeet: die draait op de processor en laat de videokaart aan het spel. Houd de modus hele zin aan, die is het lichtst."
+    ],
+    [
+      "Er is geen stem voor mijn taal.",
+      "De synthetische stem bestaat voor Italiaans, Engels, Spaans, Frans en Portugees. Voor andere talen blijven de ondertitels."
+    ],
+    [
+      "Kan ik dezelfde virtuele kabel gebruiken om te luisteren en om te spreken?",
+      "Nee. Eén kabel doet één taak: als “CABLE Input” je vertaalde stem naar het spel brengt, heb je voor het beluisteren van teamgenoten een andere lijn nodig (een vrije digitale uitgang bijvoorbeeld) of de algemene lijn."
+    ],
+    [
+      "Kan het spel dit als valsspelen zien?",
+      "Het programma raakt het spel niet aan: het leest het geheugen niet en injecteert niets. Het gebruikt alleen de audio van Windows, zoals een opnameprogramma, en toont een venster boven het scherm. We kunnen echter niet garanderen hoe elk anti-cheatsysteem dit beoordeelt."
+    ],
+    [
+      "Wat wordt er over internet verstuurd?",
+      "Niets, tenzij je het vakje op het tabblad Delen aanvinkt. Het programma maakt alleen verbinding om de eerste keer de modellen te downloaden en om op updates te controleren."
+    ],
+    [
+      "De eerste start duurt heel lang.",
+      "Dat is normaal: het downloadt de modellen voor herkenning, vertaling en stem (enkele gigabytes). Dat gebeurt maar één keer."
+    ]
+  ],
+  "btn_update": "Controleren op updates",
+  "btn_folder": "Programmamap openen",
+  "btn_issue": "Een probleem melden",
+  "version": "Versie {v}",
+  "checking": "Bezig met controleren…",
+  "up_to_date": "Je hebt al de nieuwste versie ({v}).",
+  "update_available": "Versie {v} is beschikbaar: druk op UPDATE in de balk bovenaan.",
+  "offline": "Controleren lukt niet: de projectsite reageert niet. Probeer het later opnieuw.",
+  "apply": "WIJZIGINGEN TOEPASSEN",
+  "apply_hint": "Je hebt instellingen gewijzigd: druk op “Wijzigingen toepassen” en de vertaling start binnen enkele seconden vanzelf opnieuw met de nieuwe keuzes.",
+  "tray_open": "livetrade-cod openen",
+  "tray_quit": "Afsluiten",
+  "tray_keep": "Bij het sluiten van het venster blijft het programma actief in het systeemvak (naast de klok)",
+  "tray_hint": "livetrade-cod blijft hier actief. Klik op het pictogram om het weer te openen; rechtsklik › Afsluiten sluit het helemaal.",
+  "donate_text": "Vind je livetrade-cod fijn? Een donatie helpt het project groeien.",
+  "donate_btn": "DONEREN",
+  "donate_title": "Doneren met PayPal",
+  "donate_ask": "Donatiebedrag in euro:"
+}

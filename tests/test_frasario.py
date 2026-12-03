@@ -615,3 +615,232 @@ def test_speech_sink_speaks_in_the_subtitle_language_and_pipeline_follows_target
     p._queue.put(Utterance(a, 2.0, 2.2, uid=2)); p._queue.put(None)
     worker.join(5)
     assert p.engine.targets == ["en", "es"]
+
+
+# ---- 0.8.0: frasario in anticipo, voci preparate, modo a flusso ------------------------------------
+
+def test_segmenter_cuts_a_phrase_already_emitted():
+    """Frase emessa in anticipo: se segue solo silenzio la frase finisce li' (nessun finale doppio); se
+    qualcuno riprende a parlare, il resto e' una frase nuova che non contiene quella gia' emessa."""
+    from livetrade_cod.config import VadConfig
+    from livetrade_cod.vad import FRAME, Segmenter
+    from tests.test_core import ScriptedVad
+
+    def run(pattern, cut_at):
+        seg, out = Segmenter(VadConfig(end_silence_ms=320, min_speech_ms=96, speculative_ms=160), frame_vad=ScriptedVad()), []
+        for i, ch in enumerate(pattern):
+            if i == cut_at:
+                spec = [u for u in out if u.spec][-1]
+                seg.commit(spec.uid, len(spec.audio))
+            out += list(seg.feed(np.full(FRAME, 0.1 if ch == "s" else 0.0, dtype="float32"), i * 0.032))
+        return out
+
+    out = run("ssssss" + "." * 14, cut_at=12)
+    assert [(u.spec, u.committed, u.final) for u in out] == [(True, False, False), (False, True, True)]
+
+    out = run("ssssss" + "......" + "ssssssss" + "." * 14, cut_at=14)   # ripresa prima che arrivi il taglio
+    spec, mark, spec2, final = out
+    assert mark.committed and mark.uid == spec.uid and final.uid == spec.uid + 1 and not final.committed
+    assert len(final.audio) == 14 * FRAME         # 3 di silenzio + 8 di ripresa + 3 di coda: senza la prima frase (9)
+
+    out = run("ssssss" + "." * 14, cut_at=99)      # nessun taglio: tutto come prima
+    assert [(u.spec, u.final, u.committed) for u in out] == [(True, False, False), (False, True, False)]
+
+
+def test_pipeline_emits_phrasebook_hit_before_the_silence_ends():
+    from livetrade_cod.pipeline import Pipeline
+    import queue, threading
+
+    class Eng:
+        def __init__(self, via): self.via, self.calls = via, 0
+        def process(self, utt, target):
+            self.calls += 1
+            return Subtitle(utt.uid, True, "en", "res me", "Rianimami", True, [], {"total_ms": 200.0}, self.via)
+
+    class Seg:
+        def __init__(self): self.cuts = []
+        def commit(self, uid, samples): self.cuts.append((uid, samples))
+
+    def run(via, utts, early=True):
+        got = []
+        p = Pipeline.__new__(Pipeline)
+        p.engine, p.sinks, p.timing, p.target, p.on_language = Eng(via), [type("S", (), {"emit": lambda self, s: got.append(s)})()], None, "it", None
+        p._spec, p.spec_used, p.spec_wasted, p.error = None, 0, 0, None
+        p.early_phrasebook, p.segmenter = early, Seg()
+        p._queue, p.done = queue.Queue(), threading.Event()
+        worker = threading.Thread(target=p._work)
+        worker.start()
+        for u in utts:
+            p._queue.put(u)
+            time.sleep(0.05)
+        p._queue.put(None)
+        worker.join(5)
+        return p, got
+
+    a, longer = np.zeros(1000, dtype="float32"), np.zeros(3000, dtype="float32")
+    spec = Utterance(a, 1.0, 1.2, final=False, uid=1, spec=True)
+    p, got = run("frasario", [spec])
+    assert len(got) == 1 and got[0].final and p.segmenter.cuts == [(1, 1000)] and p.early_used == 1   # prima del finale
+    p, got = run("frasario", [spec, Utterance(a, 1.0, 1.4, uid=1)])                                    # finale uguale: niente doppione
+    assert len(got) == 1 and p.engine.calls == 1
+    p, got = run("frasario", [spec, Utterance(np.zeros(0, dtype="float32"), 1.0, 1.3, uid=1, committed=True),
+                              Utterance(longer, 2.0, 2.4, uid=2)])                                     # taglio fatto, poi frase nuova
+    assert len(got) == 2 and p.engine.calls == 2 and p._early is None
+    p, got = run("mt", [spec, Utterance(a, 1.0, 1.4, uid=1)])                                          # non del frasario: aspetta
+    assert len(got) == 1 and p.segmenter.cuts == [] and p.early_used == 0
+    p, got = run("frasario", [spec, Utterance(a, 1.0, 1.4, uid=1)], early=False)                       # spento da configurazione
+    assert len(got) == 1 and p.segmenter.cuts == []
+
+
+def test_streamer_commits_only_stable_closed_clauses():
+    from livetrade_cod.config import StreamConfig
+    from livetrade_cod.stream import Streamer, align
+
+    s = Streamer(StreamConfig(min_words=3, max_words=6))
+    f = lambda text, lang="en": s.feed(1, text.split(), lang)
+    assert f("They are pushing.") is None                                   # prima trascrizione: niente di stabile
+    assert f("They are pushing from the left,") is None                     # concordano solo due parole e il punto no
+    assert f("They are pushing from the left, I need") is None              # la virgola e' vista una volta sola
+    assert f("They are pushing from the left, I need help") == "They are pushing from the left,".split()
+    assert f("They are pushing from the left, I need help now.") is None    # coda senza clausola chiusa
+    assert s.n == 6 and s.src == ["They are pushing from the left,"]
+    assert s.feed(2, "one two".split(), "en") is None and s.n == 0 and s.src == []   # frase nuova: si riparte
+
+    s = Streamer(StreamConfig(min_words=3, max_words=6))                     # senza punteggiatura: esce a max_words
+    s.feed(1, "uno due tre quattro cinque sei sette otto".split(), "it")
+    assert s.feed(1, "uno due tre quattro cinque sei sette otto nove".split(), "it") == "uno due tre quattro cinque sei sette".split()
+    s = Streamer(StreamConfig())                                             # lingua diversa tra due trascrizioni: niente
+    s.feed(1, "vamos por la izquierda, ya".split(), "es")
+    assert s.feed(1, "vamos por la izquierda, ya voy".split(), "it") is None
+
+    assert align("they're pushing from the left, I need".split(), "they are pushing from the left", 6) == 5
+
+
+def test_streamer_translates_chunks_and_leaves_the_tail_to_the_final():
+    from livetrade_cod.config import StreamConfig
+    from livetrade_cod.asr import AsrResult
+    from livetrade_cod.stream import Streamer
+    from livetrade_cod.speech import SpeechSink
+    from livetrade_cod.config import SpeechConfig
+    from tests.test_speech import FakeOutput, FakeSynth
+
+    class Eng:
+        def __init__(self): self.texts, self.mt = [], []
+        def transcribe_partial(self, audio): return AsrResult("en", self.texts.pop(0), [], False)
+        def translate_text(self, text, language, target):
+            self.mt.append(text)
+            return f"tr {text}", True, "mt"
+
+    eng, s, a = Eng(), Streamer(StreamConfig()), np.zeros(16000, dtype="float32")
+    eng.texts = ["They are pushing from the left, I", "They are pushing from the left, I need"]
+    part = lambda: s.partial(Utterance(a, time.perf_counter(), time.perf_counter(), final=False, uid=4), eng, "it")
+    assert part() is None
+    chunk = part()
+    assert (chunk.final, chunk.part, chunk.chunk, chunk.translated) == (False, 1, "tr They are pushing from the left,", True)
+    assert chunk.text.endswith("…") and s.chunks == 1
+
+    final = Subtitle(4, True, "en", "They are pushing from the left, I need help now.", "Spingono da sinistra, mi serve aiuto ora.",
+                     True, [], {"mt_ms": 10.0, "total_ms": 300.0}, "mt")
+    s.finish(final, eng, "it")
+    assert (final.part, final.chunk) == (2, "tr I need help now.") and final.text.startswith("Spingono")   # sottotitolo intero
+    other = Subtitle(5, True, "en", "Another phrase.", "Un'altra frase.", True, [], {}, "mt")
+    s.finish(other, eng, "it")
+    assert other.part == 0 and other.chunk == ""          # frase senza pezzi: resta com'era
+
+    synth, out = FakeSynth(), FakeOutput()
+    sink = SpeechSink(synth, out, SpeechConfig(), "it")
+    for sub in (chunk, final, other):
+        sink.emit(sub)
+    sink.close(5)
+    said = " ".join(t for t, _ in synth.calls)
+    assert "tr They are pushing from the left," in said and "tr I need help now." in said and "Un'altra frase." in said
+    assert "Spingono" not in said                         # la frase intera non viene ridetta
+
+
+def test_phrasebook_voices_are_prepared_once_and_kept_on_disk(tmp_path):
+    from livetrade_cod.config import SpeechConfig
+    from livetrade_cod.tts import Synthesizer
+    import collections, threading
+
+    class K:
+        n = 0
+        def create(self, text, voice, speed, lang):
+            K.n += 1
+            return np.full(100, 0.5, dtype="float32"), 24000
+
+    def synth():
+        s = Synthesizer.__new__(Synthesizer)
+        s.cfg, s.kokoro, s._known = SpeechConfig(cache_dir=str(tmp_path), cache_phrases=2), K(), {"im_nicola"}
+        s._cache, s._pinned, s.cache_hits, s._stop = collections.OrderedDict(), {}, 0, threading.Event()
+        return s
+
+    pb = Phrasebook([{"en": ["res me"], "it": ["rianimami", "tirami su"]}, {"en": ["push"], "it": ["spingi"]}, {"en": ["x"]}])
+    assert pb.renders("it") == ["Rianimami", "Spingi"]
+    s = synth()
+    assert s.prewarm(pb.renders("it"), "it") == 2 and K.n == 2 and s.prewarm_new == 2
+    s.synthesize("Rianimami", "it")
+    assert K.n == 2 and s.cache_hits == 1                 # gia' pronta: nessuna sintesi
+    for i in range(5):
+        s.synthesize(f"altra {i}", "it")
+    s.synthesize("Spingi", "it")
+    assert K.n == 7                                       # le frasi del frasario non escono dalla memoria
+    s2 = synth()                                          # sessione dopo: si legge dal disco
+    assert s2.prewarm(pb.renders("it") + ["Nuova"], "it") == 3 and K.n == 8 and s2.prewarm_new == 1
+    assert abs(float(s2.synthesize("Spingi", "it")[0]) - 0.5) < 1e-3
+    assert s.prewarm(["x"], "de") == 0                    # lingua senza voce
+
+
+# ---- 0.9.0: supporto (gioco, manuale, domande frequenti) --------------------------------------------
+
+def test_help_texts_exist_in_every_interface_language_with_the_same_shape():
+    import re
+    from livetrade_cod import helptext
+    from livetrade_cod.gui import LANG_CODES
+
+    assert set(helptext.available()) == set(LANG_CODES)
+    ref = json.loads((helptext.HELP_DIR / "it.json").read_text(encoding="utf-8"))
+    holes = lambda text: sorted(re.findall(r"\{(\w+)\}", text))
+    for code in LANG_CODES:
+        own = json.loads((helptext.HELP_DIR / f"{code}.json").read_text(encoding="utf-8"))
+        assert set(own) == set(ref), code                       # niente che ripieghi sull'inglese senza volerlo
+        for key, value in ref.items():
+            if isinstance(value, str):
+                assert own[key].strip() and holes(own[key]) == holes(value), (code, key)
+            else:
+                assert len(own[key]) == len(value), (code, key)
+                for (a, b), (ra, rb) in zip(own[key], value):
+                    assert a.strip() and b.strip() and holes(a + b) == holes(ra + rb), (code, key, a)
+        h = helptext.load(code)
+        page = helptext.support_html(h, {"mode": "dedicata", "capture": "S/PDIF <x>", "mic_on": True})
+        assert "{" not in page and "S/PDIF &lt;x&gt;" in page and helptext.CABLE_OUT in page
+
+
+def test_game_instructions_follow_the_chosen_line_and_microphone():
+    from livetrade_cod import helptext
+
+    h = helptext.load("it")
+    steps = helptext.game_steps(h, {"mode": "dedicata", "capture": "CABLE Input", "mic_on": True})
+    assert len(steps) == 5 and "«CABLE Input»" in steps[1] and helptext.CABLE_OUT in steps[2] and "Microfono aperto" in steps[3]
+    steps = helptext.game_steps(h, {"mode": "generale", "capture": "CABLE Input", "mic_on": False})
+    assert len(steps) == 3 and "Non cambiare niente" in steps[1] and "microfono normale" in steps[2]
+
+
+def test_installed_version_shown_by_windows_is_only_touched_for_this_copy(tmp_path):
+    from livetrade_cod import update
+
+    (tmp_path / "version.json").write_text('{"version": "9.9.9"}', encoding="utf-8")
+    assert update.register_version(str(tmp_path)) is False      # nessuna installazione registrata per questa cartella
+
+
+# ---- 0.10.0: donazioni --------------------------------------------------------------------------------
+
+def test_donation_link_carries_recipient_amount_and_currency():
+    from urllib.parse import parse_qs, urlparse
+    from livetrade_cod import helptext
+
+    url = urlparse(helptext.donate_url(5))
+    q = parse_qs(url.query)
+    assert url.netloc == "www.paypal.com" and url.path == "/donate/"
+    assert q["business"] == [helptext.DONATE_EMAIL] and q["amount"] == ["5.00"] and q["currency_code"] == ["EUR"]
+    assert parse_qs(urlparse(helptext.donate_url(0.2)).query)["amount"] == ["1.00"]      # mai sotto 1 euro
+    assert parse_qs(urlparse(helptext.donate_url(12.5)).query)["amount"] == ["12.50"]

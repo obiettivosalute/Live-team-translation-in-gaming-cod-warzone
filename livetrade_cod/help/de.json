@@ -1,0 +1,118 @@
+{
+  "tab": "HILFE",
+  "wizard_title": "Was im Spiel einzustellen ist",
+  "game_title": "Was in Warzone einzustellen ist",
+  "game_intro": "Die Namen der Einstellungen können sich je nach Spielversion leicht unterscheiden. Du findest sie unter Einstellungen › Audio › Sprachchat und Einstellungen › Grafik.",
+  "game_window": "<b>Anzeige.</b> Anzeigemodus = <b>Randloses Fenster</b>. Im exklusiven Vollbild sind die Untertitel nicht sichtbar.",
+  "game_line_dedicated": "<b>Stimmen der Mitspieler (Aufnahme).</b> Ausgabegerät des Sprachchats = <b>„{line}“</b>. Der Spielton (Schüsse, Schritte, Musik) bleibt auf deinem Headset: Das Programm erhält nur die Stimmen.",
+  "game_line_general": "<b>Stimmen der Mitspieler (Aufnahme).</b> Nichts ändern: Das Ausgabegerät des Sprachchats bleibt das Standardgerät (dein Headset). Das Programm hört alles, was im Headset läuft.",
+  "game_mic_on": "<b>Dein Mikrofon.</b> Mikrofongerät des Sprachchats = <b>„{cable_out}“</b>. Dort kommt deine übersetzte Stimme heraus. Im Programm bleibt „Mikrofon“ dagegen dein echtes Mikrofon.",
+  "game_mic_off": "<b>Dein Mikrofon.</b> Lass dein normales Mikrofon. Es wird nur geändert, wenn du „Deine Stimme übersetzt für die Teammates“ einschaltest: Dann stellst du im Spiel „{cable_out}“ ein.",
+  "game_open_mic": "<b>Mikrofonmodus.</b> Mit deiner übersetzten Stimme nutze <b>Offenes Mikrofon</b>. Bei „Push-to-Talk“ würdest du die Taste loslassen, bevor die Übersetzung gesprochen ist, und die Mitspieler würden nichts hören.",
+  "game_windows": "<b>Windows.</b> Ändere das Standardmikrofon von Windows nicht: Das Programm muss weiter dein echtes Mikrofon hören.",
+  "mic_note": "Im Spiel: Einstellungen › Audio › Sprachchat › Mikrofongerät = „{cable_out}“, Modus „Offenes Mikrofon“. Die Mitspieler hören nur die übersetzte Stimme, nicht deine. Ändere das Standardmikrofon von Windows nicht.",
+  "manual_title": "Bedienungsanleitung",
+  "manual": [
+    [
+      "Wozu es dient",
+      "Das Programm hört den Sprachchat deiner Mitspieler, übersetzt ihn in deine Sprache und zeigt ihn als Untertitel über dem Spiel. Auf Wunsch wird die Übersetzung auch im Headset gesprochen. Es geht auch umgekehrt: Du sprichst deine Sprache und die Mitspieler hören eine Stimme in ihrer. Alles läuft auf deinem PC."
+    ],
+    [
+      "Erster Start",
+      "Die geführte Einrichtung fragt drei Dinge: deine Sprache, die Sprachen der Mitspieler und woher der Sprachchat gehört werden soll. Am Ende sagt sie dir, was im Spiel einzustellen ist. Du kannst sie jederzeit über die Schaltfläche „Einrichtungsassistent“ wiederholen."
+    ],
+    [
+      "Starten und Stoppen",
+      "Drücke START, bevor du ein Match betrittst. Beim ersten Mal werden die Modelle heruntergeladen, das kann einige Minuten dauern. Wenn die Lampe HÖRT ZU anzeigt, arbeitet das Programm: Übersetzte Sätze erscheinen unten auf dem Bildschirm und im Feld des Tabs Übersetzung. Dieselbe Schaltfläche stoppt alles."
+    ],
+    [
+      "Die Übersetzung hören",
+      "„Übersetzung per Sprache im Headset“ lässt eine Stimme die Übersetzung vorlesen. „Originalstimme live“ lässt dich auch die eigenen Stimmen der Mitspieler hören: Wer deine Sprache spricht, bleibt in voller Lautstärke, wer eine andere spricht, wird leiser, während die Übersetzung kommt."
+    ],
+    [
+      "Von Mitspielern verstanden werden",
+      "Schalte „Deine Stimme übersetzt für die Teammates“ ein, wähle dein Mikrofon und die Sprache, in der sie dich hören sollen („Auto“ folgt dem Mitspieler, der zuletzt gesprochen hat). Dafür wird VB-CABLE gebraucht, ein kostenloses virtuelles Audiokabel: Fehlt es, bietet das Programm die Installation an. Stelle danach das Mikrofon im Spiel wie oben beschrieben ein."
+    ],
+    [
+      "Geschwindigkeit und Genauigkeit",
+      "„Satzende nach“ ist die Stille, auf die das Programm vor dem Übersetzen wartet: niedriger ist schneller, zerteilt aber Sätze an Pausen. „Modus“: Ganzer Satz übersetzt, wenn der Sprecher aufhört; Fortlaufend beginnt zu übersetzen, während noch gesprochen wird, nützlich bei langen Sätzen. „Erkennung“: Whisper ist genauer und nutzt die Grafikkarte; Parakeet ist leichter und lässt die Grafikkarte dem Spiel."
+    ],
+    [
+      "Funkbuch und Teilen",
+      "Der Tab Funkbuch zeigt die Sätze vergangener Sitzungen: nur Text, nie Audio, und es bleibt auf deinem PC. Der Tab Teilen erklärt das freiwillige Senden von Sätzen an die Betreuer des Projekts: Es ist aus, bis du selbst das Häkchen setzt."
+    ],
+    [
+      "Updates und Deinstallation",
+      "Beim Öffnen prüft das Programm, ob es eine neue Version gibt, und meldet es mit einer Leiste oben: Drücke UPDATE, um sie zu installieren. Korrekturen der Übersetzungen kommen von selbst. Programm entfernen: Windows-Einstellungen › Apps › livetrade-cod › Deinstallieren."
+    ]
+  ],
+  "faq_title": "Häufige Fragen",
+  "faq": [
+    [
+      "Ich sehe die Untertitel nicht.",
+      "Stelle das Spiel auf „Randloses Fenster“ und prüfe, ob „Untertitel über dem Spiel“ angehakt ist. Im exklusiven Vollbild kann Windows nichts über das Spiel zeichnen."
+    ],
+    [
+      "Das Programm hört zu, übersetzt aber nichts.",
+      "Meist kommen die Stimmen nicht an. Im Spiel muss das Ausgabegerät des Sprachchats dieselbe Leitung sein, die im Programm gewählt ist. Prüfe auch, ob die Sprachen der Mitspieler angehakt sind und der Sprachchat im Spiel aktiviert ist."
+    ],
+    [
+      "Die Mitspieler hören mich nicht.",
+      "Im Spiel muss das Mikrofon „{cable_out}“ und der Modus „Offenes Mikrofon“ sein. Im Programm muss das Feld „Deine Stimme übersetzt“ eingeschaltet und die Übersetzung gestartet sein."
+    ],
+    [
+      "Die Mitspieler hören meine echte Stimme, nicht die Übersetzung.",
+      "Im Spiel ist noch dein echtes Mikrofon ausgewählt: Stelle dort „{cable_out}“ ein."
+    ],
+    [
+      "Wer meine Sprache spricht, wird trotzdem übersetzt, oder die Sprache ist falsch.",
+      "Entferne das Häkchen bei Sprachen, die niemand im Team spricht: Je weniger Sprachen, desto seltener irrt sich das Programm. Sätze aus ein oder zwei Wörtern sind am schwersten zu erkennen."
+    ],
+    [
+      "Die Übersetzung kommt spät.",
+      "Senke „Satzende nach“ (zum Beispiel auf 250 ms). Bei Mitspielern mit langen Sätzen probiere den fortlaufenden Modus. Wenn das Spiel die Grafikkarte stark belastet, probiere die Erkennung Parakeet."
+    ],
+    [
+      "Das Spiel ruckelt, seit ich das Programm nutze.",
+      "Wähle die Erkennung Parakeet: Sie läuft auf dem Prozessor und lässt die Grafikkarte dem Spiel. Bleibe beim Modus Ganzer Satz, er ist der leichteste."
+    ],
+    [
+      "Für meine Sprache gibt es keine Stimme.",
+      "Die synthetische Stimme gibt es für Italienisch, Englisch, Spanisch, Französisch und Portugiesisch. Für andere Sprachen bleiben die Untertitel."
+    ],
+    [
+      "Kann ich dasselbe virtuelle Kabel zum Hören und zum Sprechen nutzen?",
+      "Nein. Ein Kabel erledigt nur eine Aufgabe: Wenn „CABLE Input“ deine übersetzte Stimme ins Spiel trägt, brauchst du zum Hören der Mitspieler eine andere Leitung (zum Beispiel einen freien Digitalausgang) oder die allgemeine Leitung."
+    ],
+    [
+      "Kann das Spiel es als Cheat werten?",
+      "Das Programm fasst das Spiel nicht an: Es liest dessen Speicher nicht und schleust nichts ein. Es nutzt nur das Windows-Audio, wie ein Aufnahmeprogramm, und zeigt ein Fenster über dem Bildschirm. Wir können jedoch nicht garantieren, wie jedes Anti-Cheat-System das bewertet."
+    ],
+    [
+      "Was wird ins Internet gesendet?",
+      "Nichts, solange du im Tab Teilen kein Häkchen setzt. Das Programm verbindet sich nur, um beim ersten Mal die Modelle herunterzuladen und nach Updates zu suchen."
+    ],
+    [
+      "Der erste Start dauert ewig.",
+      "Das ist normal: Es lädt die Modelle für Erkennung, Übersetzung und Stimme herunter (einige Gigabyte). Das passiert nur einmal."
+    ]
+  ],
+  "btn_update": "Nach Updates suchen",
+  "btn_folder": "Programmordner öffnen",
+  "btn_issue": "Problem melden",
+  "version": "Version {v}",
+  "checking": "Prüfe…",
+  "up_to_date": "Du hast bereits die neueste Version ({v}).",
+  "update_available": "Version {v} ist verfügbar: Drücke UPDATE in der Leiste oben.",
+  "offline": "Prüfung nicht möglich: Die Projektseite antwortet nicht. Versuche es später erneut.",
+  "apply": "ÄNDERUNGEN ANWENDEN",
+  "apply_hint": "Du hast Einstellungen geändert: Drücke „Änderungen anwenden“, dann startet die Übersetzung in wenigen Sekunden von selbst mit der neuen Auswahl neu.",
+  "tray_open": "livetrade-cod öffnen",
+  "tray_quit": "Beenden",
+  "tray_keep": "Beim Schließen des Fensters läuft das Programm im Infobereich (neben der Uhr) weiter",
+  "tray_hint": "livetrade-cod läuft hier weiter. Klicke auf das Symbol, um es wieder zu öffnen; Rechtsklick › Beenden schließt es ganz.",
+  "donate_text": "Gefällt dir livetrade-cod? Eine Spende hilft dem Projekt zu wachsen.",
+  "donate_btn": "SPENDEN",
+  "donate_title": "Spende mit PayPal",
+  "donate_ask": "Spendenbetrag in Euro:"
+}

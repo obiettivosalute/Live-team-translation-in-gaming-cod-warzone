@@ -184,11 +184,14 @@ class SpeechSink:
     # --- lato pipeline -------------------------------------------------------------------------
 
     def emit(self, sub: Subtitle) -> None:
-        if not sub.final:
+        if sub.part:
+            text = clean_text(sub.chunk)   # modo a flusso: si dice solo il pezzo nuovo, il resto e' gia' stato detto
+        elif not sub.final:
             return
-        if not sub.translated and not self.cfg.speak_untranslated:
+        elif not sub.translated and not self.cfg.speak_untranslated:
             return  # frase gia' nella lingua d'arrivo: la voce originale e' gia' comprensibile
-        text = clean_text(sub.text)
+        else:
+            text = clean_text(sub.text)
         if not text:
             return
         if sub.words:

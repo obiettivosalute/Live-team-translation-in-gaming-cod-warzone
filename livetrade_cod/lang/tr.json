@@ -164,6 +164,14 @@
   "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "VB-CABLE kurulu değil: sanal mikrofon olmadan takım arkadaşların çevrilmiş sesini duyamaz.",
   "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Alınan katkılar: {n} yeni, {dir} içine kaydedildi.",
   "Contributi: nessuno nuovo.": "Katkılar: yeni yok.",
-  "Contributi non scaricati ({error}).": "Katkılar indirilemedi ({error})."
+  "Contributi non scaricati ({error}).": "Katkılar indirilemedi ({error}).",
+  "Modo:": "Mod:",
+  "A frase intera — traduce quando chi parla si ferma": "Tam cümle — konuşan durunca çevirir",
+  "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "Akış — konuşurken parça parça çevirir (ekran kartını daha çok kullanır)",
+  "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "Akış: uzun bir cümlenin çevirisi cümle bitmeden başlar. Parçalar daha kısadır, bu yüzden daha az bağlamla çevrilir.",
+  "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Akış modu: çeviri, biri konuşurken parça parça gelir (her {ms} ms'de bir yazıya dökme).",
+  "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Ses: ifade kitabından {n} ifade bellekte hazır ({new} tanesi şimdi sentezlendi, diğerleri diskten okundu).",
+  "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "İfade kitabı: {n} ifade, sessizliğin bitmesi beklenmeden erken verildi.",
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Akış modu: {n} parça, cümle hâlâ sürerken çevrildi."
  }
 }

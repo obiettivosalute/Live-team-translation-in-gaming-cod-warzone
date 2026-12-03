@@ -16,8 +16,8 @@ can translate your own voice for them. Everything runs locally on your PC with f
 - **Safe for the game**: no DLL injection, no hooks, no memory reading. Windows audio APIs only.
 - **Private by default**: nothing leaves your PC unless you tick an explicit opt-in box.
 
-Windows 10/11, NVIDIA GPU recommended. Install: download the ZIP, run `install.bat`, open **livetrade-cod**
-from the desktop. The interface follows the language you pick as yours: English (default), Italian,
+Windows 10/11, NVIDIA GPU recommended. Install: run `livetrade-cod-setup.exe` from the
+Releases page (or download the ZIP and run `install.bat`), then open **livetrade-cod** from the Start menu or the desktop. The Support tab has a manual, an FAQ and the game settings to change. The interface follows the language you pick as yours: English (default), Italian,
 Spanish, French, German, Portuguese, Polish, Russian, Dutch and Turkish. The translations other than
 English and Italian were machine-made and have not been reviewed by native speakers: corrections to
 `livetrade_cod/lang/*.json` are a good first contribution. The rest of this documentation is in
@@ -82,6 +82,27 @@ Il riconoscimento parte **durante** l'attesa del silenzio (`speculative_ms`): se
 parlare, il sottotitolo è pronto appena il VAD chiude la frase. Nella prova su file il sottotitolo
 esce circa 410 ms dopo la fine del parlato con `end_silence_ms = 400`; senza anticipo erano circa 640.
 
+Una frase del frasario è completa per definizione: se il tentativo anticipato la riconosce, esce subito,
+senza aspettare il resto del silenzio (`vad.early_phrasebook`). Nella prova su file l'attesa passa da 256
+a 192 ms. Se chi parlava riprende, il seguito è trattato come una frase nuova.
+
+### Modo a flusso (alternativo, a scelta)
+
+Di norma il programma traduce **a frase intera**: aspetta che chi parla si fermi. Con il modo **a flusso**
+(`--mode flusso`, voce «Modo» nell'interfaccia, oppure `[stream] enabled = true`) la traduzione esce a pezzi
+mentre la frase è ancora in corso. Il metodo è quello di whisper_streaming (LocalAgreement-2): ogni
+`stream.interval_ms` (600) la frase in corso viene ritrascritta, e le parole su cui due trascrizioni di
+fila concordano sono stabili; appena chiudono una clausola (virgola, punto) vengono tradotte e dette.
+Alla chiusura della frase il sottotitolo mostra la traduzione intera e la voce dice solo la coda.
+
+Prova su file, frase spagnola di 7,8 secondi in tre clausole: i primi due pezzi sono usciti dopo 2,7 e
+5,1 secondi di parlato; nel modo a frase intera tutto esce dopo la fine. Sulle frasi corte (una sola
+clausola) i due modi si comportano allo stesso modo.
+
+Cosa costa: una trascrizione ogni 600 ms invece di una per frase (GPU contesa con il gioco), pezzi tradotti
+con meno contesto, e nessun filtro sulla confidenza per i pezzi in corso (la conferma è la concordanza
+tra due trascrizioni). In partita non è ancora stato misurato.
+
 Con Warzone in esecuzione la GPU è contesa: nella prima sessione reale riconoscimento e traduzione
 (allora entrambi su GPU) sono saliti a 260 e 270 ms di mediana. Per questo ora il traduttore gira su
 CPU. Quanto guadagna in partita va ancora misurato: il programma registra i tempi frase per frase.
@@ -104,25 +125,68 @@ il riepilogo a fine sessione e `python -m livetrade_cod analyze` danno i numeri 
 
 ## Installazione (Windows 10/11, GPU NVIDIA)
 
-1. Installa [Python 3.11 o più recente](https://www.python.org/downloads/windows/) spuntando "Add python.exe to PATH"
-   (oppure lascia che ci provi `install.bat`).
-2. Aggiorna il driver NVIDIA.
-3. Scarica il progetto (pulsante verde **Code › Download ZIP** su GitHub) ed estrailo.
-4. Doppio clic su `install.bat`. Se Python manca prova a installarlo con winget. Alla fine deve
-   comparire `GPU: ok` e sul desktop il collegamento **livetrade-cod**.
-5. Apri **livetrade-cod** dal desktop (o `Avvia livetrade-cod.exe` nella cartella; se l'eseguibile non è
-   stato creato c'è `Avvia livetrade-cod.bat`): la configurazione guidata chiede le lingue, propone la linea
-   audio libera da dedicare alla chat vocale e dice cosa impostare in Warzone. Se sul PC non c'è un'uscita
-   libera, un pulsante scarica VB-CABLE dal sito ufficiale e ne apre l'installatore (serve la conferma da
-   amministratore di Windows e un riavvio).
-6. Al primo avvio vengono scaricati i modelli da Hugging Face (circa 1,6 GB per Whisper, 80 MB per
-   coppia di lingue, 340 MB per la voce).
+Prima di tutto aggiorna il driver NVIDIA.
+
+### Con il programma di installazione (consigliato)
+
+1. Scarica `livetrade-cod-setup.exe` dalla pagina **Releases** del progetto ed eseguilo. Non chiede i
+   permessi di amministratore: installa in `%LOCALAPPDATA%\Programs\livetrade-cod`.
+2. Il programma scarica i file dal repository, prepara Python e le librerie (alcuni gigabyte, qualche
+   minuto), crea i collegamenti nel menu Start e sul desktop e registra **livetrade-cod** tra le app di
+   Windows. Se manca un Python adatto (3.11, 3.12 o 3.13) prova a installare Python 3.12 con winget.
+3. Per toglierlo: Impostazioni di Windows › App › livetrade-cod › Disinstalla. Chiede se conservare
+   registro e impostazioni. I modelli scaricati da Hugging Face restano nella sua cartella di cache
+   (`%USERPROFILE%\.cache\huggingface`).
+
+L'eseguibile non è firmato: al primo avvio Windows SmartScreen può mostrare un avviso («Ulteriori
+informazioni» › «Esegui comunque»). Se qualcosa va storto il resoconto è in
+`%TEMP%\livetrade-cod-setup.log`.
+
+### A mano, dallo ZIP
+
+1. Installa [Python 3.12](https://www.python.org/downloads/windows/) spuntando "Add python.exe to PATH"
+   (vanno bene 3.11, 3.12 e 3.13; oppure lascia che ci provi `install.bat`).
+2. Scarica il progetto (pulsante verde **Code › Download ZIP** su GitHub) ed estrailo.
+3. Doppio clic su `install.bat`. Alla fine deve comparire `GPU: ok` e sul desktop il collegamento
+   **livetrade-cod**.
+
+### Primo avvio
+
+Apri **livetrade-cod**: la configurazione guidata chiede le lingue, propone la linea audio libera da
+dedicare alla chat vocale e, nell'ultima pagina, dice cosa impostare in Warzone (uscita della chat
+vocale, microfono, finestra senza bordi). Se sul PC non c'è un'uscita libera, un pulsante scarica
+VB-CABLE dal sito ufficiale e ne apre l'installatore (serve la conferma da amministratore di Windows e
+un riavvio). Al primo avvio vengono scaricati i modelli da Hugging Face (circa 1,6 GB per Whisper, 80 MB
+per coppia di lingue, 340 MB per la voce).
+
+La scheda **Supporto** contiene le istruzioni per il gioco aggiornate alle tue scelte, il manuale d'uso,
+le domande frequenti e il pulsante per controllare gli aggiornamenti. I testi sono in
+`livetrade_cod/help/<lingua>.json`, uno per ognuna delle 10 lingue dell'interfaccia.
 
 Senza GPU: `--compute cpu --model small` (non regge il tempo reale su frasi lunghe).
 
-Non c'è ancora un installatore unico (.exe): l'installazione passa da `install.bat`. `Avvia livetrade-cod.exe`
-è solo un programma di avvio con l'icona: `install.bat` lo compila sul tuo PC da `launcher/Avvia.cs` con il
-compilatore C# incluso in Windows, quindi nel repository non c'è nessun eseguibile.
+### Per chi pubblica: creare il programma di installazione
+
+`installer\build.bat` compila `installer/Setup.cs` con il compilatore C# incluso in Windows e produce
+`dist\livetrade-cod-setup.exe`, da allegare a una Release. Nel repository non c'è nessun eseguibile.
+Il programma di installazione non contiene il programma: scarica sempre l'ultima versione dal ramo
+`main`, quindi non va ricompilato a ogni versione. Opzioni: `/silent`, `/dir <cartella>`,
+`/source <cartella>` (file locali invece del download), `/nodesktop`, `/uninstall`, `/keepdata`.
+`Avvia livetrade-cod.exe` è solo un programma di avvio con l'icona, compilato sul PC dell'utente da
+`install.bat`.
+
+### Finestra, area di notifica, modifiche al volo
+
+- **Area di notifica**: chiudendo la finestra il programma resta attivo vicino all'orologio (clic sull'icona per
+  riaprirlo, tasto destro › Esci per chiuderlo; dal menu si può anche avviare e fermare la traduzione). Si
+  disattiva dalla scheda Supporto.
+- **Modifiche a traduzione in corso**: il motore legge le scelte all'avvio. Se ne cambi una mentre traduce compare
+  «Applica modifiche»: il motore si ferma e riparte da solo con le scelte nuove (qualche secondo, il tempo di
+  ricaricare i modelli). La propria lingua si cambia solo a traduzione ferma.
+- **Donazioni**: la riga in fondo alla finestra apre la pagina di PayPal con l'importo scelto (1, 5, 10 € o libero).
+  Destinatario e importi sono in `livetrade_cod/helptext.py`.
+- **Grafica**: tema in `livetrade_cod/theme.py`; le due illustrazioni in `livetrade_cod/assets/` (operatore con le
+  cuffie, equipaggiamento) sono state generate apposta per il progetto e raffigurano soggetti generici.
 
 ## Uso da terminale
 
@@ -199,6 +263,8 @@ All'apertura l'interfaccia controlla il repository del progetto.
   programma non si aggiorna mai da solo. L'aggiornamento scarica i file dal repository, reinstalla le
   dipendenze e riavvia l'interfaccia.
 - **Cosa non viene mai toccato**: registro, impostazioni, `config.toml` e `frasari/personale.toml`.
+- **A mano**: scheda Supporto › «Controlla aggiornamenti». Dopo un aggiornamento anche la versione
+  mostrata tra le app di Windows viene portata a quella nuova.
 
 Le tue frasi mettile in `frasari/personale.toml` (stesso formato del frasario): si sommano a quelle
 del progetto, a parità di frase vince la tua resa, e gli aggiornamenti non le sovrascrivono.
@@ -211,6 +277,9 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - `vad.end_silence_ms` (250): silenzio che chiude la frase. Più basso anticipa, ma spezza le frasi.
 - `vad.speculative_ms` (180): silenzio dopo cui parte il riconoscimento anticipato. 0 lo spegne
   (meno lavoro per la GPU, sottotitolo più tardi).
+- `vad.early_phrasebook` (true): le frasi del frasario escono senza aspettare la fine del silenzio.
+- `stream.enabled` (false): modo a flusso, vedi sopra. `stream.interval_ms`, `min_words`, `max_words`.
+- `speech.prewarm_phrasebook` (true): all'avvio prepara la voce delle frasi del frasario (vedi VOCE.md).
 - `asr.languages`: lingue attese. `asr.target_bias` (2): nel dubbio vince la tua lingua.
 - `translate.device` (`cpu`): `cuda` solo se la CPU è il collo di bottiglia.
 - `translate.backend`: `opus` (veloce) o `madlad` (più fedele, 3 GB, più lento).

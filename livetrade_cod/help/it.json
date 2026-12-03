@@ -1,0 +1,118 @@
+{
+  "tab": "SUPPORTO",
+  "wizard_title": "Cosa impostare nel gioco",
+  "game_title": "Cosa impostare in Warzone",
+  "game_intro": "I nomi delle voci possono cambiare un po' da una versione del gioco all'altra. Le impostazioni si trovano in Impostazioni › Audio › Chat vocale e in Impostazioni › Grafica.",
+  "game_window": "<b>Schermo.</b> Modalità di visualizzazione = <b>Finestra senza bordi</b>. In schermo intero esclusivo i sottotitoli non si vedono.",
+  "game_line_dedicated": "<b>Voci dei compagni (cattura).</b> Dispositivo di uscita della chat vocale = <b>«{line}»</b>. L'audio del gioco (spari, passi, musica) resta sulle tue cuffie: al programma arrivano solo le voci.",
+  "game_line_general": "<b>Voci dei compagni (cattura).</b> Non cambiare niente: il dispositivo di uscita della chat vocale resta quello predefinito (le tue cuffie). Il programma ascolta tutto ciò che esce dalle cuffie.",
+  "game_mic_on": "<b>Il tuo microfono.</b> Dispositivo microfono della chat vocale = <b>«{cable_out}»</b>. È da lì che esce la tua voce tradotta. Nel programma, invece, «Microfono» resta il tuo microfono vero.",
+  "game_mic_off": "<b>Il tuo microfono.</b> Lascia il tuo microfono normale. Va cambiato solo se attivi «La tua voce tradotta verso i compagni»: in quel caso nel gioco si mette «{cable_out}».",
+  "game_open_mic": "<b>Modalità del microfono.</b> Con la tua voce tradotta usa <b>Microfono aperto</b>. Con «Premi per parlare» rilasceresti il tasto prima che la traduzione sia stata detta, e i compagni non sentirebbero niente.",
+  "game_windows": "<b>Windows.</b> Non cambiare il microfono predefinito di Windows: il programma deve continuare ad ascoltare il tuo microfono vero.",
+  "mic_note": "Nel gioco: Impostazioni › Audio › Chat vocale › Dispositivo microfono = «{cable_out}», modalità «Microfono aperto». I compagni sentono solo la voce tradotta, non la tua. Non cambiare il microfono predefinito di Windows.",
+  "manual_title": "Manuale d'uso",
+  "manual": [
+    [
+      "A cosa serve",
+      "Ascolta la chat vocale dei compagni, la traduce nella tua lingua e te la mostra come sottotitoli sopra il gioco. Se vuoi, la traduzione viene anche detta in cuffia. Può fare anche il contrario: tu parli nella tua lingua e i compagni sentono una voce nella loro. Tutto avviene sul tuo PC."
+    ],
+    [
+      "Primo avvio",
+      "La configurazione guidata chiede tre cose: la tua lingua, le lingue dei compagni e da dove ascoltare la chat vocale. Alla fine ti dice cosa impostare nel gioco. Puoi rifarla quando vuoi con il pulsante «Configurazione guidata»."
+    ],
+    [
+      "Avviare e fermare",
+      "Premi AVVIA prima di entrare in partita. La prima volta scarica i modelli e può volerci qualche minuto. Quando la lampada dice IN ASCOLTO il programma sta lavorando: le frasi tradotte compaiono in basso sullo schermo e nel riquadro della scheda Traduzione. Lo stesso pulsante ferma tutto."
+    ],
+    [
+      "Sentire la traduzione",
+      "«Traduzione detta in cuffia» fa leggere la traduzione da una voce. «Voce originale in diretta» ti fa sentire anche i compagni com'è la loro voce: chi parla la tua lingua resta a volume pieno, chi parla un'altra lingua viene abbassato mentre arriva la traduzione."
+    ],
+    [
+      "Farti capire dai compagni",
+      "Attiva «La tua voce tradotta verso i compagni», scegli il tuo microfono e la lingua in cui devono sentirti («Auto» segue l'ultimo compagno che ha parlato). Serve VB-CABLE, un cavo audio virtuale gratuito: se manca, il programma propone di installarlo. Poi imposta il microfono del gioco come indicato qui sopra."
+    ],
+    [
+      "Velocità e precisione",
+      "«Fine frase dopo» è il silenzio che il programma aspetta prima di tradurre: più basso è più veloce, ma spezza le frasi alle pause. «Modo»: a frase intera traduce quando chi parla si ferma; a flusso comincia a tradurre mentre parla ancora, utile con chi fa frasi lunghe. «Riconoscitore»: Whisper è più preciso e usa la scheda video; Parakeet è più leggero e lascia la scheda video al gioco."
+    ],
+    [
+      "Registro e condivisione",
+      "La scheda Registro mostra le frasi delle sessioni passate: solo testo, mai audio, e resta sul tuo PC. La scheda Condivisione spiega l'invio facoltativo delle frasi a chi mantiene il progetto: è spento finché non metti tu la spunta."
+    ],
+    [
+      "Aggiornamenti e disinstallazione",
+      "All'apertura il programma controlla se c'è una versione nuova e ti avvisa con una striscia in alto: premi AGGIORNA per installarla. Le correzioni alle traduzioni arrivano da sole. Per togliere il programma: Impostazioni di Windows › App › livetrade-cod › Disinstalla."
+    ]
+  ],
+  "faq_title": "Domande frequenti",
+  "faq": [
+    [
+      "Non vedo i sottotitoli.",
+      "Metti il gioco in «Finestra senza bordi» e controlla che «Sottotitoli sopra il gioco» abbia la spunta. In schermo intero esclusivo Windows non può disegnare niente sopra il gioco."
+    ],
+    [
+      "Il programma è in ascolto ma non traduce niente.",
+      "Di solito le voci non gli arrivano. Nel gioco il dispositivo di uscita della chat vocale deve essere la stessa linea scelta nel programma. Controlla anche che le lingue dei compagni abbiano la spunta e che nel gioco la chat vocale sia attiva."
+    ],
+    [
+      "I compagni non mi sentono.",
+      "Nel gioco il microfono deve essere «{cable_out}» e la modalità «Microfono aperto». Nel programma il riquadro «La tua voce tradotta» deve essere attivo e la traduzione avviata."
+    ],
+    [
+      "I compagni sentono la mia voce vera, non la traduzione.",
+      "Nel gioco è ancora selezionato il tuo microfono vero: mettici «{cable_out}»."
+    ],
+    [
+      "Chi parla la mia lingua viene tradotto lo stesso, o la lingua è sbagliata.",
+      "Togli la spunta alle lingue che nessuno in squadra parla: meno lingue ci sono, meno il programma si confonde. Le frasi di una o due parole sono le più difficili da riconoscere."
+    ],
+    [
+      "La traduzione arriva tardi.",
+      "Abbassa «Fine frase dopo» (per esempio a 250 ms). Con compagni che fanno frasi lunghe prova il modo a flusso. Se il gioco impegna molto la scheda video, prova il riconoscitore Parakeet."
+    ],
+    [
+      "Il gioco va a scatti da quando uso il programma.",
+      "Scegli il riconoscitore Parakeet: lavora sul processore e lascia la scheda video al gioco. Lascia il modo a frase intera, che è il più leggero."
+    ],
+    [
+      "Non c'è la voce per la mia lingua.",
+      "La voce sintetica esiste per italiano, inglese, spagnolo, francese e portoghese. Per le altre lingue restano i sottotitoli."
+    ],
+    [
+      "Posso usare lo stesso cavo virtuale per ascoltare e per parlare?",
+      "No. Un cavo solo fa un lavoro solo: se «CABLE Input» porta la tua voce tradotta al gioco, per ascoltare i compagni serve un'altra linea (un'uscita digitale libera, per esempio) oppure la linea generale."
+    ],
+    [
+      "Il gioco può considerarlo un trucco?",
+      "Il programma non tocca il gioco: non legge la sua memoria e non ci inserisce niente. Usa solo l'audio di Windows, come un programma di registrazione, e mostra una finestra sopra lo schermo. Non possiamo però garantire come lo valuta ogni sistema anti-cheat."
+    ],
+    [
+      "Cosa viene inviato su internet?",
+      "Niente, se non metti la spunta nella scheda Condivisione. Il programma si collega solo per scaricare i modelli la prima volta e per controllare gli aggiornamenti."
+    ],
+    [
+      "Il primo avvio dura tantissimo.",
+      "È normale: scarica i modelli di riconoscimento, traduzione e voce (qualche gigabyte). Succede una volta sola."
+    ]
+  ],
+  "btn_update": "Controlla aggiornamenti",
+  "btn_folder": "Apri la cartella del programma",
+  "btn_issue": "Segnala un problema",
+  "version": "Versione {v}",
+  "checking": "Controllo in corso…",
+  "up_to_date": "Hai già l'ultima versione ({v}).",
+  "update_available": "È disponibile la versione {v}: premi AGGIORNA nella striscia in alto.",
+  "offline": "Non riesco a controllare: il sito del progetto non risponde. Riprova più tardi.",
+  "apply": "APPLICA MODIFICHE",
+  "apply_hint": "Hai cambiato delle impostazioni: premi «Applica modifiche» e la traduzione riparte da sola in pochi secondi con le scelte nuove.",
+  "tray_open": "Apri livetrade-cod",
+  "tray_quit": "Esci",
+  "tray_keep": "Chiudendo la finestra il programma resta attivo nell'area di notifica (vicino all'orologio)",
+  "tray_hint": "livetrade-cod resta attivo qui. Clic sull'icona per riaprirlo; tasto destro › Esci per chiuderlo del tutto.",
+  "donate_text": "Ti piace livetrade-cod? Una donazione aiuta a far crescere il progetto.",
+  "donate_btn": "DONA",
+  "donate_title": "Donazione con PayPal",
+  "donate_ask": "Importo della donazione in euro:"
+}

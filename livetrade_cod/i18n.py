@@ -83,6 +83,22 @@ EN = {
     "Parakeet — leggero, usa la CPU, scheda video libera per il gioco":
         "Parakeet — lightweight, uses the CPU, graphics card left to the game",
     "Fine frase dopo:": "End of phrase after:",
+    "Modo:":
+        "Mode:",
+    "A frase intera — traduce quando chi parla si ferma":
+        "Whole phrase — translates when the speaker stops",
+    "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)":
+        "Streaming — translates in chunks while they talk (uses the graphics card more)",
+    "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.":
+        "Streaming: the translation of a long phrase starts before it is over. Chunks are shorter, so they are translated with less context.",
+    "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).":
+        "Streaming mode: the translation comes out in chunks while someone is talking (one transcription every {ms} ms).",
+    "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).":
+        "Voice: {n} phrasebook phrases ready in memory ({new} synthesized now, the rest read from disk).",
+    "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.":
+        "Phrasebook: {n} phrases delivered early, without waiting for the end of the silence.",
+    "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.":
+        "Streaming mode: {n} chunks translated while the phrase was still being spoken.",
     "Silenzio che chiude la frase. Più basso = traduzione prima, ma frasi spezzate alle pause.":
         "Silence that ends a phrase. Lower = earlier translation, but phrases get split at pauses.",
     "LA TUA VOCE TRADOTTA VERSO I COMPAGNI (RICHIEDE VB-CABLE)": "YOUR VOICE TRANSLATED FOR TEAMMATES (NEEDS VB-CABLE)",

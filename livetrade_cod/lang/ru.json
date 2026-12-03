@@ -164,6 +164,14 @@
   "VB-CABLE non è installato: senza microfono virtuale i compagni non possono sentire la tua voce tradotta.": "VB-CABLE не установлен: без виртуального микрофона напарники не услышат твой переведённый голос.",
   "Contributi ricevuti: {n} nuovi, salvati in {dir}.": "Получены материалы: {n} новых, сохранены в {dir}.",
   "Contributi: nessuno nuovo.": "Материалы: новых нет.",
-  "Contributi non scaricati ({error}).": "Материалы не скачаны ({error})."
+  "Contributi non scaricati ({error}).": "Материалы не скачаны ({error}).",
+  "Modo:": "Режим:",
+  "A frase intera — traduce quando chi parla si ferma": "Целая фраза — переводит, когда говорящий замолкает",
+  "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "Потоковый — переводит по частям, пока человек говорит (сильнее нагружает видеокарту)",
+  "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "Потоковый: перевод длинной фразы начинается до её окончания. Части короче, поэтому переводятся с меньшим контекстом.",
+  "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Потоковый режим: перевод выходит по частям, пока кто-то говорит (одна расшифровка каждые {ms} мс).",
+  "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Голос: фраз из разговорника готово в памяти: {n} (синтезировано сейчас: {new}, остальные прочитаны с диска).",
+  "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Разговорник: фраз выдано заранее, без ожидания конца паузы: {n}.",
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Потоковый режим: частей переведено, пока фраза ещё звучала: {n}."
  }
 }

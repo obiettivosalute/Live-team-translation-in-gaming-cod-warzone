@@ -25,13 +25,13 @@ class ConsoleSink:
         self.show_partials = show_partials
 
     def emit(self, sub: Subtitle) -> None:
-        if not sub.final and not self.show_partials:
+        if not sub.final and not self.show_partials and not sub.part:
             return
         tag = sub.src_lang.upper() + ("" if sub.final else " …")
         t = sub.timings
         line = f"[{tag}] {format_words(sub)}"
         if sub.translated:
-            line += f"\n   => {sub.text}"
+            line += f"\n   => {(sub.chunk or sub.text) if sub.part and not sub.final else sub.text}"
         line += "\n" + tr("      audio {a}s | attesa VAD {v} | coda {q} | ASR {asr} | glossario {g} | MT {mt} | totale {tot} ms",
                           a=f"{t['audio_s']:.1f}", v=f"{t['vad_wait_ms']:.0f}", q=f"{t['queue_ms']:.0f}",
                           asr=f"{t['asr_ms']:.0f}", g=f"{t['repair_ms']:.1f}", mt=f"{t['mt_ms']:.0f}",

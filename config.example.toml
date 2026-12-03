@@ -15,6 +15,13 @@ max_utterance_s = 10.0
 partial_interval_ms = 0  # es. 700: testo provvisorio in grigio mentre uno parla (usa piu' GPU)
 speculative_ms = 180   # il riconoscimento parte dopo questo silenzio, senza aspettare end_silence_ms. 0 = spento
 lang_probe_ms = 700    # con --passthrough: parlato dopo cui si riconosce la lingua della frase in corso
+early_phrasebook = true  # una frase del frasario trovata dal tentativo anticipato esce subito, senza aspettare end_silence_ms
+
+[stream]               # modo a flusso, alternativo a quello a frase intera (anche: --mode flusso, o "Modo" nell'interfaccia)
+enabled = false        # true: la traduzione esce a pezzi mentre uno parla ancora. Usa piu' GPU
+interval_ms = 600      # ogni quanto la frase in corso viene ritrascritta
+min_words = 3          # un pezzo piu' corto aspetta il successivo
+max_words = 12         # parole stabili senza punteggiatura dopo cui si traduce comunque
 
 [asr]
 backend = "whisper"       # whisper = su GPU | parakeet = leggero, su CPU: la GPU resta al gioco (vedi README)
@@ -74,6 +81,8 @@ passthrough_volume = 1.0
 passthrough_duck = 0.35
 passthrough_foreign = 0.15  # volume dell'originale quando la frase in corso e' in lingua straniera
 cache_phrases = 300    # frasi sintetizzate tenute in memoria
+prewarm_phrasebook = true  # all'avvio, in sottofondo, prepara la voce delle frasi del frasario
+cache_dir = "voce_cache"   # dove restano su disco le voci gia' preparate. Vuoto = solo in memoria
 backlog_speed = 1.4    # velocita' usata quando una voce sta gia' suonando
 speak_untranslated = false
 # Senso inverso: il tuo microfono, tradotto, su un microfono virtuale (richiede VB-CABLE)
