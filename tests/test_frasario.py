@@ -840,7 +840,8 @@ def test_donation_link_carries_recipient_amount_and_currency():
 
     url = urlparse(helptext.donate_url(5))
     q = parse_qs(url.query)
-    assert url.netloc == "www.paypal.com" and url.path == "/donate/"
+    assert url.netloc == "www.paypal.com" and url.path == "/cgi-bin/webscr"
+    assert q["cmd"] == ["_xclick"]            # pagamento semplice: la pagina /donate/ rifiuta i conti non abilitati
     assert q["business"] == [helptext.DONATE_EMAIL] and q["amount"] == ["5.00"] and q["currency_code"] == ["EUR"]
     assert parse_qs(urlparse(helptext.donate_url(0.2)).query)["amount"] == ["1.00"]      # mai sotto 1 euro
     assert parse_qs(urlparse(helptext.donate_url(12.5)).query)["amount"] == ["12.50"]

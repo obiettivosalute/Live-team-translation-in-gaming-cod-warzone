@@ -1,6 +1,6 @@
 [project]
 name = "livetrade-cod"
-version = "0.10.0"
+version = "0.10.1"
 description = "Sottotitoli tradotti in tempo reale per la chat vocale di gioco e traduzione parlata nei due sensi"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }

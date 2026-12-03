@@ -1,5 +1,5 @@
 {
-  "version": "0.10.0",
+  "version": "0.10.1",
   "data_version": "2026-12-01",
-  "notes": "New look; the program can stay in the notification area; settings changed while translating are applied with one button; installer, in-app manual and FAQ; faster phrasebook phrases; optional streaming mode. / Nuova grafica; il programma può restare nell'area di notifica; le modifiche a traduzione in corso si applicano con un pulsante; programma di installazione, manuale e domande frequenti; frasi del frasario più rapide; modo a flusso a scelta."
+  "notes": "The donation buttons now open a working PayPal page. / I pulsanti delle donazioni ora aprono una pagina PayPal che funziona."
 }

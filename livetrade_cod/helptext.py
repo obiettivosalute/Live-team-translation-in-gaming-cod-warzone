@@ -15,17 +15,21 @@ CABLE_OUT = "CABLE Output (VB-Audio Virtual Cable)"
 ISSUES_URL = "https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/issues"
 
 
-DONATE_EMAIL = "ipnovelstream@gmail.com"
+DONATE_EMAIL = "info@ortopediasanitariashop.it"
 DONATE_AMOUNTS = (1, 5, 10)
 
 
 def donate_url(amount: float, currency: str = "EUR") -> str:
-    """Pagina di donazione di PayPal con destinatario e importo gia' compilati."""
+    """Pagina di pagamento di PayPal con destinatario e importo gia' compilati.
+
+    Non la pagina `/donate/`: PayPal la apre solo ai conti abilitati alle donazioni e agli altri risponde
+    "l'organizzazione non puo' accettare donazioni". Il pagamento semplice funziona con ogni conto Business.
+    """
     from urllib.parse import urlencode
 
-    return "https://www.paypal.com/donate/?" + urlencode({
-        "business": DONATE_EMAIL, "amount": f"{max(1.0, float(amount)):.2f}", "currency_code": currency,
-        "item_name": "livetrade-cod", "no_recurring": "1"})
+    return "https://www.paypal.com/cgi-bin/webscr?" + urlencode({
+        "cmd": "_xclick", "business": DONATE_EMAIL, "amount": f"{max(1.0, float(amount)):.2f}",
+        "currency_code": currency, "item_name": "livetrade-cod", "no_shipping": "1"})
 
 
 def available() -> list[str]:
