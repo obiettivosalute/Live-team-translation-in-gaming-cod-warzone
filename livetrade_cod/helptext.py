@@ -15,7 +15,7 @@ CABLE_OUT = "CABLE Output (VB-Audio Virtual Cable)"
 ISSUES_URL = "https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/issues"
 
 
-DONATE_EMAIL = "info@ortopediasanitariashop.it"
+DONATE_EMAIL = "ipnovelstream@gmail.com"
 DONATE_AMOUNTS = (1, 5, 10)
 
 
