@@ -1,5 +1,5 @@
 {
-  "version": "0.10.3",
-  "data_version": "2026-12-01",
-  "notes": "Lighter background with clearly separated panels and fields; working donation buttons. / Fondo più chiaro, con riquadri e campi ben distinti; pulsanti delle donazioni funzionanti."
+  "version": "0.10.4",
+  "data_version": "2026-12-05",
+  "notes": "Spoken translation no longer drops short correct phrases; short English phrases are no longer mistaken for your language; a second launch shows the open window instead of a second icon; new program icon. / La voce non salta più le frasi brevi giuste; le frasi brevi dei compagni non vengono più scambiate per la tua lingua; aprendo il programma due volte torna la finestra già aperta; icona nuova."
 }

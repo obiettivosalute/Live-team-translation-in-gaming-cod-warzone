@@ -322,7 +322,7 @@ def test_parakeet_words_and_language_choice():
     assert [w.text for w in words_from_tokens([" ok"], None)] == ["ok"]
 
     r = ParakeetRecognizer.__new__(ParakeetRecognizer)
-    r.cfg, r.prefer, r._languages, r._lid = AsrConfig(target_bias=2.0), "it", ["es", "it"], None
+    r.cfg, r.prefer, r._languages, r._lid, r._recent = AsrConfig(target_bias=2.0), "it", ["es", "it"], None, {}
     assert r.choose_language({"es": 0.55, "it": 0.40}) == "it"
     assert r.choose_language({"es": 0.90, "it": 0.05}) == "es"
     assert r.choose_language({}) == "it"
@@ -845,3 +845,69 @@ def test_donation_link_carries_recipient_amount_and_currency():
     assert q["business"] == [helptext.DONATE_EMAIL] and q["amount"] == ["5.00"] and q["currency_code"] == ["EUR"]
     assert parse_qs(urlparse(helptext.donate_url(0.2)).query)["amount"] == ["1.00"]      # mai sotto 1 euro
     assert parse_qs(urlparse(helptext.donate_url(12.5)).query)["amount"] == ["12.50"]
+
+
+# ---- 0.10.4: dai registri delle partite ---------------------------------------------------------------
+
+def test_parakeet_short_ambiguous_phrase_follows_the_language_heard_so_far():
+    from livetrade_cod.asr_parakeet import ParakeetRecognizer
+
+    r = ParakeetRecognizer.__new__(ParakeetRecognizer)
+    r.cfg, r.prefer, r._languages, r._lid, r._recent = AsrConfig(target_bias=2.0), "it", ["en", "es", "it"], None, {}
+    come_on = {"it": 0.30, "en": 0.28, "es": 0.22}          # valori veri di «Come on.»
+    assert r.choose_language(dict(come_on), learn=True) == "it"            # nessuno ha ancora parlato: vince la tua lingua
+    for _ in range(3):
+        assert r.choose_language({"en": 0.80, "it": 0.05, "es": 0.05}, learn=True) == "en"
+    assert r.choose_language(dict(come_on), learn=True) == "en"            # compagni inglesi: e' inglese
+    assert r.choose_language({"it": 0.57, "es": 0.31, "en": 0.06}) == "it"   # «Dio bastardo» resta italiano
+    assert r.choose_language({"it": 0.88, "en": 0.04}) == "it"             # testo chiaro: la storia non conta
+    before = dict(r._recent)
+    r.choose_language({"it": 0.9, "en": 0.05})                             # un sondaggio a frase in corso non insegna
+    assert r._recent == before
+    r.cfg = AsrConfig(target_bias=2.0, recent_weight=0.0)
+    assert r.choose_language(dict(come_on)) == "it"                        # spento: come prima
+
+
+def test_phrases_made_only_of_interjections_are_dropped():
+    from livetrade_cod.pipeline import only_interjections
+
+    for text in ("Uh", "Uh.", "oh oh oh oh", "mmmm", "Ehm, uhm", "Hmm."):
+        assert only_interjections(text), text
+    for text in ("Oh no.", "Oh, man.", "Uh, he is up", "No.", "Ha ragione", "He", "", "..."):
+        assert not only_interjections(text), text
+
+
+def test_defaults_tuned_on_the_session_logs():
+    from livetrade_cod.gui import DEFAULTS
+
+    from livetrade_cod.config import Config
+
+    cfg = Config()
+    assert cfg.speech.short_min_confidence == 0.6 and cfg.speech.min_confidence == 0.5
+    assert DEFAULTS["silence_ms"] == 400 and cfg.vad.speculative_ms < DEFAULTS["silence_ms"]
+
+
+def test_second_launch_shows_the_first_window_instead_of_opening_another(monkeypatch):
+    import os
+    import uuid
+
+    pytest = __import__("pytest")
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6 import QtCore, QtWidgets
+    from livetrade_cod import gui
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    name = f"livetrade-prova-{os.getpid()}-{uuid.uuid4().hex[:8]}"
+    assert gui.already_running(name, wait_ms=100) is False               # nessuna interfaccia aperta
+    shown = []
+    assert gui.claim_instance(lambda: shown.append(1), name)
+    try:
+        assert gui.already_running(name) is True                         # la seconda si ferma qui
+        deadline = QtCore.QDeadlineTimer(2000)
+        while not shown and not deadline.hasExpired():
+            app.processEvents()
+        assert shown == [1]                                              # e la prima viene riportata in vista
+    finally:
+        gui.release_instance()
+    assert gui.already_running(name, wait_ms=100) is False               # chiusa: si puo' riaprire

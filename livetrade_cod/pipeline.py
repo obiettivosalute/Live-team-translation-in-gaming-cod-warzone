@@ -10,6 +10,7 @@ import dataclasses
 import queue
 import threading
 import time
+import re
 from typing import Callable, Protocol
 
 from rapidfuzz import fuzz
@@ -24,6 +25,15 @@ from .phrasebook import Phrasebook, normalize
 from .timing import TimingLog
 from .translate import Translator
 from .vad import Segmenter
+
+
+# Versi senza contenuto. Visto in partita: "Uh" preso per tedesco, "tradotto" in "Uh" e detto in cuffia.
+_INTERJECTION = re.compile(r"(u+h*m*|[aeo]+h+m*|h*m+|e+r+m*)", re.IGNORECASE)
+
+
+def only_interjections(text: str) -> bool:
+    words = re.findall(r"\w+", text)
+    return bool(words) and all(_INTERJECTION.fullmatch(w) for w in words)
 
 
 class Sink(Protocol):
@@ -129,6 +139,8 @@ class Engine:
             if utt.final and self.cfg.asr.word_confidence and rc.min_confidence > 0:
                 if sum(w.prob for w in result.words) / len(result.words) < rc.min_confidence:
                     return None
+            if utt.final and rc.drop_interjections and only_interjections(result.text):
+                return None
             src_text, words = self.repairer.repair(result.words)
             t2 = time.perf_counter()
             text, translated, via = src_text, False, ""

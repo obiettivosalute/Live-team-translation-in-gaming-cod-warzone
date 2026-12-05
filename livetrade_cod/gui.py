@@ -21,13 +21,14 @@ from . import helptext
 from .i18n import lang_name, t
 
 SETTINGS_FILE = "impostazioni.json"
+INSTANCE_NAME = "livetrade-cod-interfaccia"   # una sola interfaccia aperta per utente
 LANG_CODES = ["en", "it", "es", "fr", "de", "pt", "pl", "ru", "nl", "tr"]
 VOICE_LANGS = ["it", "en", "es", "fr", "pt"]   # lingue per cui Kokoro ha una voce
 DEFAULTS = {
     "first_run_done": False, "mode": "dedicata", "capture": "", "voice_out": "", "languages": ["es", "it", "fr", "de"],
     "target": "en", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
     "passthrough": True, "mic_on": False, "mic": "", "mic_target": "auto", "mic_output": "CABLE Input",
-    "silence_ms": 300, "share": False, "stream": False, "close_to_tray": True,
+    "silence_ms": 400, "share": False, "stream": False, "close_to_tray": True,
 }
 
 SHARE_TEXT = (
@@ -409,7 +410,15 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lamp = theme.Lamp()
         names = QtWidgets.QVBoxLayout()
         names.setSpacing(0)
-        names.addWidget(brand)
+        version = QtWidgets.QLabel(f"v{__version__}")     # sempre in vista: e' il numero da confrontare con gli avvisi
+        version.setObjectName("version")
+        version.setToolTip(self.help["version"].format(v=__version__))
+        title = QtWidgets.QHBoxLayout()
+        title.setSpacing(10)
+        title.addWidget(brand)
+        title.addWidget(version, 0, QtCore.Qt.AlignmentFlag.AlignBottom)
+        title.addStretch(1)
+        names.addLayout(title)
         names.addWidget(tagline)
         row.addWidget(icon)
         row.addSpacing(10)
@@ -645,7 +654,7 @@ class MainWindow(QtWidgets.QMainWindow):
         menu.addSeparator()
         menu.addAction(self.help["tray_quit"], self.quit_app)
         self.tray.setContextMenu(menu)
-        self.tray.setToolTip("livetrade-cod")
+        self.tray.setToolTip(f"livetrade-cod {__version__}")
 
     def _tray_clicked(self, reason) -> None:
         if reason in (QtWidgets.QSystemTrayIcon.ActivationReason.Trigger,
@@ -867,7 +876,11 @@ class MainWindow(QtWidgets.QMainWindow):
         threading.Thread(target=work, daemon=True).start()
 
     def _show_update(self, version: str, notes: str) -> None:
+        first = self._update is None
         self._update = (version, notes)
+        if first and self.tray is not None and not self.isVisible():   # finestra nell'area di notifica: lo si dice li'
+            self.tray.showMessage("livetrade-cod", self.help["update_available"].format(v=version),
+                                  theme.app_icon(64), 9000)
         self.banner_text.setText(t("È disponibile la versione {new} (hai la {old}). {notes}",
                                    new=version, old=__version__, notes=notes))
         self.banner.show()
@@ -896,6 +909,7 @@ class MainWindow(QtWidgets.QMainWindow):
         QtWidgets.QMessageBox.information(self, "livetrade-cod",
                                           t("Aggiornamento completato ({what}). Il programma si riavvia.", what=message))
         save_settings(self.collect())
+        release_instance()      # la copia nuova non deve trovare questa ancora in ascolto e chiudersi
         QtCore.QProcess.startDetached(sys.executable, ["-m", "livetrade_cod", "gui"], os.getcwd())
         if self.tray is not None:
             self.tray.hide()
@@ -1073,8 +1087,58 @@ class MainWindow(QtWidgets.QMainWindow):
         self.preview.setPlainText(json.dumps(build_payload(str(files[-1])), ensure_ascii=False, indent=2))
 
 
+_instance: "QtNetwork.QLocalServer | None" = None
+
+
+def already_running(name: str = INSTANCE_NAME, wait_ms: int = 400) -> bool:
+    """Vero se un'altra interfaccia e' gia' aperta: in quel caso le si chiede di mostrarsi.
+
+    Visto in uso: aprendo il programma due volte nascevano due icone vicino all'orologio e due motori
+    che si contendevano gli stessi dispositivi audio."""
+    from PySide6 import QtNetwork
+
+    sock = QtNetwork.QLocalSocket()
+    sock.connectToServer(name)
+    if not sock.waitForConnected(wait_ms):
+        return False
+    sock.write(b"mostra\n")
+    sock.waitForBytesWritten(wait_ms)
+    sock.disconnectFromServer()
+    return True
+
+
+def claim_instance(on_second, name: str = INSTANCE_NAME) -> bool:
+    """Questa diventa l'interfaccia in ascolto: `on_second` viene chiamata quando qualcuno prova ad aprirne un'altra."""
+    global _instance
+    from PySide6 import QtNetwork
+
+    QtNetwork.QLocalServer.removeServer(name)     # resto di una chiusura brusca
+    server = QtNetwork.QLocalServer()
+    server.setSocketOptions(QtNetwork.QLocalServer.SocketOption.UserAccessOption)
+    if not server.listen(name):
+        return False
+
+    def incoming() -> None:
+        while server.hasPendingConnections():
+            server.nextPendingConnection().deleteLater()
+        on_second()
+
+    server.newConnection.connect(incoming)
+    _instance = server
+    return True
+
+
+def release_instance() -> None:
+    global _instance
+    if _instance is not None:
+        _instance.close()
+        _instance = None
+
+
 def main() -> int:
     app = QtWidgets.QApplication(sys.argv[:1])
+    if already_running():
+        return 0                              # la finestra gia' aperta torna in primo piano: niente seconda copia
     app.setQuitOnLastWindowClosed(False)      # la finestra puo' sparire nell'area di notifica
     theme.apply(app)
     settings = load_settings()
@@ -1084,6 +1148,7 @@ def main() -> int:
         if Wizard(settings, devices, cfg.share_url).exec():
             save_settings(settings)
     window = MainWindow(settings, devices)
+    claim_instance(window.show_window)
     window.show()
     window.check_updates()
     return app.exec()

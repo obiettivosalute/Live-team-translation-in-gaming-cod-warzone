@@ -68,6 +68,7 @@ class ParakeetRecognizer:
                                          sess_options=opts, providers=["CPUExecutionProvider"]).with_timestamps()
         self.prefer = prefer.lower()
         self._languages: list[str] = []
+        self._recent: dict[str, float] = {}   # lingue delle ultime frasi dal testo chiaro, con peso che decade
         self._lid: TextLanguage | None = None
         self.languages = [l.lower() for l in cfg.languages]
 
@@ -80,19 +81,32 @@ class ParakeetRecognizer:
         self._languages = list(value)
         self._lid = TextLanguage(self._languages) if len(self._languages) > 1 else None
 
-    def choose_language(self, probs: dict[str, float]) -> str:
+    def choose_language(self, probs: dict[str, float], learn: bool = False) -> str:
+        """Lingua dal testo. Il testo di una frase breve dice poco ("Come on." e' italiano quanto inglese): li'
+        conta chi ha parlato finora. Visto in partita: compagni inglesi lasciati non tradotti perche' la frase,
+        quasi alla pari, veniva assegnata alla lingua d'arrivo."""
         if not probs:
             return self.prefer if self.prefer in self.languages else (self.languages[0] if self.languages else "en")
+        top = max(probs.values())
+        seen = sum(self._recent.values())
+        if top >= self.cfg.recent_sure:
+            if learn:
+                for lang in self._recent:
+                    self._recent[lang] *= 0.8
+                best = max(probs, key=probs.get)
+                self._recent[best] = self._recent.get(best, 0.0) + 1.0
+        elif self.cfg.recent_weight > 0 and seen >= 1.0:
+            probs = {l: p * (1.0 + self.cfg.recent_weight * self._recent.get(l, 0.0) / seen) for l, p in probs.items()}
         choice = max(probs, key=probs.get)
         p = probs.get(self.prefer, 0.0)
         if choice != self.prefer and p > 0 and p * self.cfg.target_bias >= probs[choice]:
             choice = self.prefer
         return choice
 
-    def _language_of(self, text: str) -> str:
+    def _language_of(self, text: str, learn: bool = False) -> str:
         if len(self.languages) == 1:
             return self.languages[0]
-        return self.choose_language(self._lid.probs(text) if self._lid and text else {})
+        return self.choose_language(self._lid.probs(text) if self._lid and text else {}, learn)
 
     def detect(self, audio: np.ndarray) -> str:
         """Lingua a frase in corso: si trascrive l'inizio (costa poco) e si guarda il testo."""
@@ -103,7 +117,7 @@ class ParakeetRecognizer:
         text = (result.text or "").strip()
         if not text or _HALLU_RE.match(text):
             return None
-        language = self._language_of(text)
+        language = self._language_of(text, learn=final)
         if wrong_script(text, language):
             return None
         words = words_from_tokens(result.tokens or [], result.logprobs) if self.cfg.word_confidence and final else []

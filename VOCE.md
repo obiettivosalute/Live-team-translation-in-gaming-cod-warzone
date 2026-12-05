@@ -98,6 +98,15 @@ Se l'uscita scelta come microfono virtuale non esiste (VB-CABLE non installato) 
 spento con un avviso e l'ascolto continua: prima il programma si chiudeva. Dall'interfaccia, nel riquadro
 «La tua voce tradotta», un pulsante scarica e apre l'installatore di VB-CABLE.
 
+Se nel gioco l'indicatore del microfono non si muove: il dispositivo microfono della chat vocale deve essere
+proprio `CABLE Output (VB-Audio Virtual Cable)` (non «predefinito»: quello è il tuo microfono vero) e la
+modalità «Microfono aperto». Il percorso voce sintetica → `CABLE Input` → `CABLE Output` è stato misurato:
+il segnale arriva integro, allo stesso livello. Una frase capita con poca sicurezza non viene detta
+(nel registro: «incerta»), quindi non tutte le frasi fanno muovere l'indicatore.
+
+Con gli amici su Discord e gli altri nella chat del gioco: in Discord lascia il tuo microfono vero, nel
+gioco metti `CABLE Output`. Gli amici sentono te, la chat del gioco sente la voce tradotta.
+
 I compagni sentono solo la voce sintetica, non la tua. Tutto ciò che il microfono sente viene
 tradotto e inviato: non c'è ancora un tasto "premi per parlare".
 
@@ -127,7 +136,7 @@ tradotto e inviato: non c'è ancora un tasto "premi per parlare".
 - `max_age_s` (3): se la voce partirebbe con più di questo ritardo, la frase non viene detta.
 - `backlog_speed` (1.4): velocità usata quando una voce sta già suonando.
 - `passthrough_foreign` (0.15): volume dell'originale durante una frase straniera. 0 = muto.
-- `min_confidence` (0.5) e `short_min_confidence` (0.7): confidenza minima del riconoscimento per dire una
+- `min_confidence` (0.5) e `short_min_confidence` (0.6): confidenza minima del riconoscimento per dire una
   frase a voce; la seconda vale per le frasi fino a `short_max_words` (4) parole, escluse quelle del frasario.
 - `cache_phrases` (300): frasi già sintetizzate tenute in memoria. Una frase ripetuta (tutte quelle
   del frasario hanno una resa fissa) parte senza sintesi.

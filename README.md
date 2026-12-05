@@ -57,6 +57,8 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
   già la tua lingua lo senti com'è, chi parla un'altra lingua viene abbassato e sostituito dalla
   traduzione. Dettagli e limiti in [VOCE.md](VOCE.md).
 - **Senso inverso** (`--mic`): parli nella tua lingua, i compagni sentono una voce sintetica nella loro.
+- **Chat del gioco tradotta, Discord con la tua voce**: nel gioco il microfono è `CABLE Output` (ci
+  passa solo la voce tradotta), in Discord resta il tuo microfono vero. Le due cose convivono.
 - **Frasario di gioco** (`frasari/warzone.toml`): circa 120 frasi ricorrenti in italiano, inglese,
   spagnolo, francese e tedesco con resa fissa. Una frase del frasario non passa dal traduttore: è
   giusta anche col gergo e non costa tempo.
@@ -180,6 +182,10 @@ Il programma di installazione non contiene il programma: scarica sempre l'ultima
 - **Area di notifica**: chiudendo la finestra il programma resta attivo vicino all'orologio (clic sull'icona per
   riaprirlo, tasto destro › Esci per chiuderlo; dal menu si può anche avviare e fermare la traduzione). Si
   disattiva dalla scheda Supporto.
+- **Una sola finestra**: aprendo il programma una seconda volta non nasce una seconda icona: torna in primo piano
+  la finestra già aperta.
+- **Versione**: è scritta nell'intestazione accanto al nome (es. `v0.10.4`), nel titolo della finestra e passando
+  il mouse sull'icona vicino all'orologio.
 - **Modifiche a traduzione in corso**: il motore legge le scelte all'avvio. Se ne cambi una mentre traduce compare
   «Applica modifiche»: il motore si ferma e riparte da solo con le scelte nuove (qualche secondo, il tempo di
   ricaricare i modelli). La propria lingua si cambia solo a traduzione ferma.
@@ -259,8 +265,9 @@ All'apertura l'interfaccia controlla il repository del progetto.
 - **Traduzioni** (frasario e glossario): se sono cambiate vengono scaricate da sole. È così che le
   correzioni nate dalle frasi raccolte arrivano a tutti senza reinstallare niente. Valgono dal
   successivo avvio della traduzione.
-- **Programma**: se c'è una versione più recente compare un avviso con il pulsante **Aggiorna**. Il
-  programma non si aggiorna mai da solo. L'aggiornamento scarica i file dal repository, reinstalla le
+- **Programma**: se c'è una versione più recente compare, sopra le schede e quindi in ogni pagina, una
+  striscia «È disponibile la versione X (hai la Y)» con il pulsante **Aggiorna**; se la finestra è chiusa
+  nell'area di notifica l'avviso esce anche lì. Il programma non si aggiorna mai da solo. L'aggiornamento scarica i file dal repository, reinstalla le
   dipendenze e riavvia l'interfaccia.
 - **Cosa non viene mai toccato**: registro, impostazioni, `config.toml` e `frasari/personale.toml`.
 - **A mano**: scheda Supporto › «Controlla aggiornamenti». Dopo un aggiornamento anche la versione
@@ -284,7 +291,7 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - `translate.device` (`cpu`): `cuda` solo se la CPU è il collo di bottiglia.
 - `translate.backend`: `opus` (veloce) o `madlad` (più fedele, 3 GB, più lento).
 - `repair.min_confidence`: scarta le frasi capite male.
-- `speech.short_min_confidence` (0.7): soglia per dire a voce le frasi fino a `short_max_words` (4) parole.
+- `speech.short_min_confidence` (0.6): soglia per dire a voce le frasi fino a `short_max_words` (4) parole.
   Le frasi del frasario usano la soglia normale (`speech.min_confidence`, 0.5).
 
 ## Limiti noti

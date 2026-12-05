@@ -74,7 +74,7 @@ speed = 1.15           # piu' veloce = la voce occupa meno tempo
 volume = 1.0
 max_age_s = 3.0        # se la voce partirebbe con oltre 3 s di ritardo la frase non viene detta (resta nei sottotitoli). 0 = sempre
 min_confidence = 0.5   # frasi riconosciute con confidenza media piu' bassa non vengono dette (0 = spento)
-short_min_confidence = 0.7  # soglia piu' severa per le frasi brevi (escluse quelle del frasario)
+short_min_confidence = 0.6  # soglia piu' severa per le frasi brevi (escluse quelle del frasario)
 short_max_words = 4
 passthrough = false    # true (o --passthrough): senti anche la voce originale in diretta, abbassata mentre parla la traduzione
 passthrough_volume = 1.0

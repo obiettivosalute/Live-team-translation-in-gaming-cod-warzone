@@ -28,7 +28,8 @@ class AudioConfig:
 @dataclass
 class VadConfig:
     threshold: float = 0.5      # probabilita' di voce per aprire una frase
-    end_silence_ms: int = 250   # silenzio che chiude la frase: parametro principale della latenza
+    end_silence_ms: int = 250   # silenzio che chiude la frase: parametro principale della latenza. L'interfaccia
+                                # parte da 400: a 300, nei registri, una frase su sei riprendeva entro un secondo
     min_speech_ms: int = 120    # sotto questa durata e' rumore, non una frase
     pre_roll_ms: int = 200      # audio tenuto prima dell'inizio rilevato
     max_utterance_s: float = 10.0
@@ -70,6 +71,9 @@ class AsrConfig:
     outside_min_s: float = 0.6  # ... e solo su almeno questi secondi di audio: sotto, il rilevamento e' un tiro a caso
     target_bias: float = 2.0    # la lingua d'arrivo vince se la sua probabilita' x questo fattore supera l'altra:
                                 # sbagliare verso "non tradurre" costa meno che tradurre l'italiano dall'"spagnolo"
+    recent_weight: float = 2.0  # solo parakeet: su una frase dal testo ambiguo ("Come on.", "Oh no.") pesa la lingua
+                                # sentita nelle frasi chiare appena passate. 0 = spento
+    recent_sure: float = 0.6    # probabilita' dal testo sopra cui una frase e' "chiara" e non serve altro
 
 
 @dataclass
@@ -94,6 +98,7 @@ class RepairConfig:
     fuzzy_threshold: int = 82     # somiglianza minima (0-100) per sostituire
     drop_below: float = 0.45      # frasi brevi con confidenza media sotto questa soglia: scartate
     drop_max_words: int = 3       # "brevi" = fino a questo numero di parole
+    drop_interjections: bool = True  # frasi fatte solo di versi ("uh", "oh oh", "mmm"): niente da tradurre ne' da dire
     min_confidence: float = 0.0   # >0: scarta qualunque frase con confidenza media piu' bassa (meno frasi, piu' affidabili)
 
 
@@ -125,8 +130,10 @@ class SpeechConfig:
     volume: float = 1.0
     max_age_s: float = 3.0      # se la voce partirebbe con piu' di questo ritardo, la frase non viene detta (0 = sempre)
     min_confidence: float = 0.5  # frasi con confidenza media del riconoscimento piu' bassa: solo sottotitolo (0 = spento)
-    short_min_confidence: float = 0.7  # soglia piu' severa per le frasi brevi: due parole capite male, dette a voce,
-    short_max_words: int = 4           # disturbano piu' di quanto aiutino. Le frasi del frasario non sono toccate
+    short_min_confidence: float = 0.6  # soglia piu' severa per le frasi brevi: due parole capite male, dette a voce,
+    short_max_words: int = 4           # disturbano piu' di quanto aiutino. Le frasi del frasario non sono toccate.
+                                       # Era 0.7: nei registri toglieva la voce a frasi brevi giuste ("Where we
+                                       # going?", "Down there.") e la traduzione parlata sembrava interrompersi
     passthrough: bool = False   # fa sentire in cuffia anche la voce originale catturata, in diretta
     passthrough_volume: float = 1.0
     passthrough_duck: float = 0.35  # volume della voce originale mentre parla la voce tradotta

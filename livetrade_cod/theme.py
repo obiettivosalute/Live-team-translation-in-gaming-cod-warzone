@@ -38,6 +38,7 @@ QMainWindow, QDialog {{ background: {BG}; }}
 QWidget#page {{ background: transparent; }}
 QLabel {{ background: transparent; }}
 QLabel#brand {{ font-family: {head}; font-size: 30px; font-weight: 700; letter-spacing: 4px; color: {TEXT}; }}
+QLabel#version {{ font-family: {head}; font-size: 13px; letter-spacing: 1px; color: {AMBER}; padding-bottom: 6px; }}
 QLabel#tagline {{ font-family: {head}; font-size: 12px; letter-spacing: 3px; color: {AMBER}; }}
 QLabel#note {{ color: {MUTED}; font-size: 12px; }}
 QLabel#status {{ font-family: {head}; font-size: 14px; letter-spacing: 2px; color: {MUTED}; }}

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -133,6 +134,25 @@ def register_version(root: str = ".") -> bool:
         return False
 
 
+LAUNCHER = "Avvia livetrade-cod.exe"
+
+
+def rebuild_launcher(root: str = ".", run=subprocess.run) -> bool:
+    """Ricompila il programma di avvio, se c'e': la sua icona e' dentro l'eseguibile, e senza questo passo
+    dopo un aggiornamento resterebbe quella vecchia. Stesso comando di install.bat."""
+    base = Path(root)
+    csc = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
+    source, icon = base / "launcher" / "Avvia.cs", base / "launcher" / "livetrade-cod.ico"
+    if sys.platform != "win32" or not (base / LAUNCHER).is_file() or not (csc.is_file() and source.is_file() and icon.is_file()):
+        return False
+    try:
+        done = run([str(csc), "/nologo", "/target:winexe", "/optimize", f"/win32icon:{icon}",
+                    "/r:System.Windows.Forms.dll", f"/out:{base / LAUNCHER}", str(source)], capture_output=True, text=True)
+        return done.returncode == 0
+    except OSError:
+        return False
+
+
 def update_program(root: str = ".", get=fetch, run=subprocess.run) -> str:
     """Porta il programma all'ultima versione. Restituisce una riga che dice cosa e' stato fatto."""
     base = Path(root)
@@ -153,4 +173,5 @@ def update_program(root: str = ".", get=fetch, run=subprocess.run) -> str:
         if done.returncode != 0:
             what += "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat"
     register_version(root)
+    rebuild_launcher(root, run)
     return what
