@@ -191,6 +191,7 @@ class Engine:
 class Pipeline:
     # valori di classe: una pipeline costruita a mano (prove) lavora nel modo a frase intera
     stream = None
+    speakers = None
     segmenter = None
     early_phrasebook = False
     early_used = 0
@@ -198,7 +199,7 @@ class Pipeline:
 
     def __init__(self, engine: Engine, source: AudioSource, sinks: list[Sink], timing: TimingLog | None = None,
                  target: str | Callable[[], str] | None = None, on_language: Callable[[int, str], None] | None = None,
-                 on_end: Callable[[int], None] | None = None) -> None:
+                 on_end: Callable[[int], None] | None = None, speakers=None) -> None:
         self.engine = engine
         self.source = source
         self.sinks = sinks
@@ -207,6 +208,7 @@ class Pipeline:
         self.target = target or engine.cfg.translate.target
         self.on_language = on_language   # (uid, lingua) a frase in corso
         self.on_end = on_end             # (uid) quando la frase si chiude
+        self.speakers = speakers         # speakers.SpeakerBook: chi ha parlato, dall'impronta della voce
         vad_cfg = engine.cfg.vad
         if engine.cfg.stream.enabled:
             from .stream import Streamer
@@ -266,6 +268,14 @@ class Pipeline:
 
     def _process(self, utt: Utterance, target: str) -> Subtitle | None:
         sub = self.engine.process(utt, target)
+        if sub is not None and utt.final and self.speakers is not None:
+            t0 = time.perf_counter()
+            try:
+                sub.speaker = self.speakers.identify(utt.audio, utt.uid)
+            except Exception:    # e' un di piu': un errore qui non deve togliere il sottotitolo
+                sub.speaker = -1
+            sub.timings["speaker_ms"] = ms = (time.perf_counter() - t0) * 1000
+            sub.timings["total_ms"] = sub.timings.get("total_ms", 0.0) + ms
         if sub is not None and utt.final and self.stream is not None:
             self.stream.finish(sub, self.engine, target)   # pezzi gia' usciti: alla voce resta la coda
         return sub

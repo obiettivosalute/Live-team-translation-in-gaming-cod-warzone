@@ -175,6 +175,11 @@
   "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Doorlopende modus: {n} stukken vertaald terwijl de zin nog bezig was.",
   "Auto + la tua voce vera con chi parla la tua lingua": "Auto + je echte stem bij wie jouw taal spreekt",
   "Ti sentono con la tua voce vera": "Ze horen je echte stem",
-  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Echte stem live op {out} wanneer de laatst gehoorde teamgenoot jouw taal ({lang}) spreekt; vertaald voor de anderen."
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Echte stem live op {out} wanneer de laatst gehoorde teamgenoot jouw taal ({lang}) spreekt; vertaald voor de anderen.",
+  "Riconosci chi parla: una lettera e una voce diversa per ogni compagno": "Herken wie er spreekt: een letter en een eigen stem voor elke teamgenoot",
+  "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "Op basis van de stemafdruk: teamgenoot A heeft altijd dezelfde stem, B een andere. Bij heel korte zinnen geldt de laatst herkende teamgenoot. De letters gelden voor de sessie.",
+  "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Sprekerherkenning aan: elke teamgenoot krijgt een letter (A, B, C…) en een eigen stem.",
+  "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "LET OP: sprekerherkenning niet beschikbaar ({error}): één stem voor iedereen.",
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Teamgenoten onderscheiden op stem: {n} ({unsure} zinnen zonder zekerheid toegewezen)."
  }
 }

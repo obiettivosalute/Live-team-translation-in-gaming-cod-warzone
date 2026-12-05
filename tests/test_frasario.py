@@ -1042,3 +1042,70 @@ def test_taskbar_identity_points_to_the_launcher_and_its_icon(tmp_path):
     assert winshell.set_relaunch(0, None) is False
     if sys.platform != "win32":
         assert winshell.set_app_id() is False
+
+
+# ---- 0.10.6: una lettera e una voce per ogni compagno -------------------------------------------------
+
+def _dir(*parts):
+    v = np.zeros(8)
+    for i, w in parts:
+        v[i] = w
+    return v / np.linalg.norm(v)
+
+
+def test_speaker_book_groups_phrases_by_voice_print():
+    from livetrade_cod.config import SpeakerConfig
+    from livetrade_cod.speakers import SpeakerBook
+
+    book = SpeakerBook(SpeakerConfig(same=0.5, new=0.3, min_s=0.8, new_min_s=1.2, max_speakers=3))
+    a, b = _dir((0, 1)), _dir((1, 1))
+    assert book.identify(np.zeros(8000, dtype="float32")) == -1          # mezzo secondo, nessuno ancora: non si sa
+    assert book.assign(a, 0.9) == -1                                     # troppo corta per far nascere un compagno
+    assert book.assign(a, 2.0) == 0 and book.assign(b, 2.0) == 1         # A e B
+    assert book.assign(_dir((0, 1), (2, 0.4)), 2.0) == 0 and book.counts[0] == 2   # ancora A: l'impronta si affina
+    assert book.identify(np.zeros(4000, dtype="float32")) == 0           # frase cortissima: l'ultimo riconosciuto
+
+    near_a = _dir((0, 0.42), (3, 0.9))                                   # somiglia ad A (0,42), ma non abbastanza
+    assert book.assign(near_a, 2.0, uid=7) == 0 and len(book) == 2       # zona grigia: intanto A
+    assert book.assign(near_a, 2.5, uid=7) == 0 and len(book) == 2       # la stessa frase non conferma se stessa
+    assert book.assign(_dir((0, 0.42), (3, 0.9), (4, 0.2)), 2.0, uid=8) == 2       # un'altra che le somiglia: e' C
+    assert len(book) == 3 and book.counts[2] == 2
+    assert book.assign(_dir((5, 1)), 3.0) in (0, 1, 2) and len(book) == 3          # mai piu' di max_speakers
+    assert book.unsure >= 3
+
+
+def test_fbank_shape_and_subtitle_letter():
+    from livetrade_cod.speakers import fbank
+
+    feats = fbank(np.random.default_rng(0).normal(0, 0.1, 16000).astype("float32"))
+    assert feats.shape == (98, 80) and abs(float(feats.mean(axis=0).max())) < 1e-3     # 1 s, media tolta
+    assert fbank(np.zeros(100, dtype="float32")).shape == (0, 80)
+    sub = Subtitle(1, True, "en", "x", "y", True)
+    assert sub.who == "" and Subtitle(1, True, "en", "x", "y", True, speaker=0).who == "A"
+    assert Subtitle(1, True, "en", "x", "y", True, speaker=2).who == "C"
+
+
+def test_each_recognized_teammate_gets_their_own_voice():
+    from livetrade_cod.config import DEFAULT_SPEAKER_VOICES, DEFAULT_VOICES, SpeechConfig
+    from livetrade_cod.gui import DEFAULTS, build_args
+    from livetrade_cod.speech import SpeechSink
+    from livetrade_cod.tts import Synthesizer
+
+    for lang, pool in DEFAULT_SPEAKER_VOICES.items():
+        assert pool[0] == DEFAULT_VOICES[lang] and len(set(pool)) == len(pool) >= 4    # A parla con la voce di sempre
+
+    made = []
+    s = Synthesizer.__new__(Synthesizer)
+    s.cfg, s._known, s._cache, s.cache_hits = SpeechConfig(), {"im_nicola", "if_sara"}, __import__("collections").OrderedDict(), 0
+    s._make = lambda text, voice, speed, lang: made.append(voice) or np.zeros(10, dtype="float32")
+    s.synthesize("ciao", "it")
+    s.synthesize("ciao", "it", voice="if_sara")
+    s.synthesize("ciao", "it", voice="if_sara")              # la seconda volta dalla memoria, senza confondere le voci
+    s.synthesize("ciao", "it", voice="non_esiste")           # voce sconosciuta: quella di sempre (gia' in memoria)
+    assert made == ["im_nicola", "if_sara"] and s.cache_hits == 2
+
+    sink = SpeechSink.__new__(SpeechSink)
+    sink.speaker_voices = {"it": ["im_nicola", "if_sara", "am_puck"]}
+    assert [sink.voice_of(i, "it") for i in (-1, 0, 1, 2, 3)] == [None, "im_nicola", "if_sara", "am_puck", "im_nicola"]
+    assert sink.voice_of(1, "de") is None
+    assert "--speakers" in build_args(dict(DEFAULTS, speakers=True)) and "--speakers" not in build_args(dict(DEFAULTS))

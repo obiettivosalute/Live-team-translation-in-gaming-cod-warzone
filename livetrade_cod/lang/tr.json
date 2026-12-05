@@ -175,6 +175,11 @@
   "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Akış modu: {n} parça, cümle hâlâ sürerken çevrildi.",
   "Auto + la tua voce vera con chi parla la tua lingua": "Otomatik + dilini konuşanlara gerçek sesin",
   "Ti sentono con la tua voce vera": "Seni gerçek sesinle duyuyorlar",
-  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Son duyulan takım arkadaşı senin dilini ({lang}) konuşuyorsa gerçek ses canlı olarak {out} üzerinde; diğerleri için çevrilir."
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Son duyulan takım arkadaşı senin dilini ({lang}) konuşuyorsa gerçek ses canlı olarak {out} üzerinde; diğerleri için çevrilir.",
+  "Riconosci chi parla: una lettera e una voce diversa per ogni compagno": "Konuşanı tanı: her takım arkadaşı için bir harf ve farklı bir ses",
+  "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "Ses izinden: A arkadaşı hep aynı sese, B başka bir sese sahiptir. Çok kısa cümlelerde son tanınan arkadaş geçerlidir. Harfler oturum boyunca geçerlidir.",
+  "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Konuşan tanıma açık: her takım arkadaşının bir harfi (A, B, C…) ve kendi sesi var.",
+  "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "DİKKAT: konuşan tanıma kullanılamıyor ({error}): herkes için tek ses.",
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Sesinden ayırt edilen takım arkadaşları: {n} ({unsure} cümle kesin olmadan atandı)."
  }
 }

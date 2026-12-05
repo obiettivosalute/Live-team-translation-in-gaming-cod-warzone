@@ -175,6 +175,11 @@
   "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Modo en flujo: {n} trozos traducidos mientras la frase seguía en curso.",
   "Auto + la tua voce vera con chi parla la tua lingua": "Auto + tu voz real con quien habla tu idioma",
   "Ti sentono con la tua voce vera": "Te oyen con tu voz real",
-  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Voz real en directo en {out} cuando el último compañero oído habla tu idioma ({lang}); traducida con los demás."
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Voz real en directo en {out} cuando el último compañero oído habla tu idioma ({lang}); traducida con los demás.",
+  "Riconosci chi parla: una lettera e una voce diversa per ogni compagno": "Reconocer quién habla: una letra y una voz distinta para cada compañero",
+  "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "Por la huella de la voz: el compañero A siempre tiene la misma voz, el B otra. En frases muy cortas vale el último compañero reconocido. Las letras valen para la sesión.",
+  "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Reconocimiento de quién habla activo: cada compañero tiene una letra (A, B, C…) y una voz propia.",
+  "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "ATENCIÓN: reconocimiento de quién habla no disponible ({error}): una sola voz para todos.",
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Compañeros distinguidos por la voz: {n} ({unsure} frases atribuidas sin certeza)."
  }
 }

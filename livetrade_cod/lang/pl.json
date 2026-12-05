@@ -175,6 +175,11 @@
   "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Tryb strumieniowy: fragmentów przetłumaczonych w trakcie trwania zdania: {n}.",
   "Auto + la tua voce vera con chi parla la tua lingua": "Auto + twój prawdziwy głos dla mówiących w twoim języku",
   "Ti sentono con la tua voce vera": "Słyszą twój prawdziwy głos",
-  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Prawdziwy głos na żywo na {out}, gdy ostatni usłyszany kolega mówi w twoim języku ({lang}); dla pozostałych tłumaczony."
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Prawdziwy głos na żywo na {out}, gdy ostatni usłyszany kolega mówi w twoim języku ({lang}); dla pozostałych tłumaczony.",
+  "Riconosci chi parla: una lettera e una voce diversa per ogni compagno": "Rozpoznawaj mówiącego: litera i inny głos dla każdego kolegi",
+  "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "Na podstawie odcisku głosu: kolega A ma zawsze ten sam głos, B inny. Przy bardzo krótkich zdaniach liczy się ostatni rozpoznany kolega. Litery obowiązują w ramach sesji.",
+  "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Rozpoznawanie mówiącego włączone: każdy kolega ma literę (A, B, C…) i własny głos.",
+  "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "UWAGA: rozpoznawanie mówiącego niedostępne ({error}): jeden głos dla wszystkich.",
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Koledzy rozróżnieni po głosie: {n} ({unsure} zdań przypisanych bez pewności)."
  }
 }

@@ -42,3 +42,10 @@ class Subtitle:
     detected_prob: float = 0.0
     part: int = 0               # modo a flusso: numero del pezzo di questa frase (0 = frase intera, come sempre)
     chunk: str = ""             # modo a flusso: solo il pezzo nuovo, quello che la voce deve ancora dire
+    speaker: int = -1           # chi ha parlato: 0 = compagno A, 1 = B... -1 = non riconosciuto (o funzione spenta)
+
+    @property
+    def who(self) -> str:
+        """Lettera del compagno, vuota se non si sa."""
+        return chr(ord("A") + self.speaker % 26) + (str(self.speaker // 26 + 1) if self.speaker >= 26 else "") \
+            if self.speaker >= 0 else ""

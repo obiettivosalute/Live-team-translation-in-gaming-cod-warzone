@@ -253,6 +253,16 @@ EN.update({
 EN.update({
     "Auto (lingua dell'ultimo compagno)": "Auto (last teammate's language)",
     'Ti sentono in: {lang}': 'They hear you in: {lang}',
+    "Riconosci chi parla: una lettera e una voce diversa per ogni compagno":
+        "Recognize who is speaking: a letter and a different voice for each teammate",
+    "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.":
+        "From the voice print: teammate A always has the same voice, B another one. On very short phrases the last recognized teammate is used. Letters last for the session.",
+    "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.":
+        "Speaker recognition on: each teammate gets a letter (A, B, C…) and a voice of their own.",
+    "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.":
+        "WARNING: speaker recognition unavailable ({error}): one voice for everyone.",
+    "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).":
+        "Teammates told apart by voice: {n} ({unsure} phrases assigned without certainty).",
     "Auto + la tua voce vera con chi parla la tua lingua": "Auto + your real voice with those who speak your language",
     "Ti sentono con la tua voce vera": "They hear your real voice",
     "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.":

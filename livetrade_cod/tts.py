@@ -99,12 +99,14 @@ class Synthesizer:
     def can_speak(self, lang: str) -> bool:
         return self.voice_for(lang) is not None
 
-    def synthesize(self, text: str, lang: str, speed: float | None = None) -> np.ndarray:
-        voice = self.voice_for(lang)
-        if voice is None:
+    def synthesize(self, text: str, lang: str, speed: float | None = None, voice: str | None = None) -> np.ndarray:
+        """`voice`: un'altra voce al posto di quella della lingua (una per compagno); se non esiste si usa la solita."""
+        default = self.voice_for(lang)
+        if default is None:
             raise ValueError(f"Nessuna voce per la lingua '{lang}'")
+        voice = voice if voice in self._known else default
         speed = speed or self.cfg.speed
-        key = (text, lang, round(speed, 2))
+        key = (text, lang, round(speed, 2)) if voice == default else (text, lang, round(speed, 2), voice)
         if key in self._pinned:
             self.cache_hits += 1
             return self._pinned[key]

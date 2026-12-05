@@ -27,7 +27,7 @@ class ConsoleSink:
     def emit(self, sub: Subtitle) -> None:
         if not sub.final and not self.show_partials and not sub.part:
             return
-        tag = sub.src_lang.upper() + ("" if sub.final else " …")
+        tag = (f"{sub.who} " if sub.who else "") + sub.src_lang.upper() + ("" if sub.final else " …")
         t = sub.timings
         line = f"[{tag}] {format_words(sub)}"
         if sub.translated:

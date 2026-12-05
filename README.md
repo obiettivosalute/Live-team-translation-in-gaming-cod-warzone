@@ -56,6 +56,8 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
 - **Voce tradotta in cuffia** (`--speak`) e **voce originale in diretta** (`--passthrough`): chi parla
   già la tua lingua lo senti com'è, chi parla un'altra lingua viene abbassato e sostituito dalla
   traduzione. Dettagli e limiti in [VOCE.md](VOCE.md).
+- **Chi sta parlando** (`--speakers`, a scelta): dall'impronta della voce ogni compagno riceve una lettera
+  (A, B, C…) nei sottotitoli e una voce sintetica sua, sempre la stessa per tutta la sessione.
 - **Senso inverso** (`--mic`): parli nella tua lingua, i compagni sentono una voce sintetica nella loro.
   Con «Auto + la tua voce vera» (`--mic-direct`) chi parla già la tua lingua sente te, non la voce sintetica.
 - **Chat del gioco tradotta, Discord con la tua voce**: nel gioco il microfono è `CABLE Output` (ci
@@ -191,7 +193,7 @@ Il programma di installazione non contiene il programma: scarica sempre l'ultima
   alla barra il collegamento riapre livetrade-cod (`livetrade_cod/winshell.py`).
 - **Una sola finestra**: aprendo il programma una seconda volta non nasce una seconda icona: torna in primo piano
   la finestra già aperta.
-- **Versione**: è scritta nell'intestazione accanto al nome (es. `v0.10.5`), nel titolo della finestra e passando
+- **Versione**: è scritta nell'intestazione accanto al nome (es. `v0.10.6`), nel titolo della finestra e passando
   il mouse sull'icona vicino all'orologio.
 - **Modifiche a traduzione in corso**: il motore legge le scelte all'avvio. Se ne cambi una mentre traduce compare
   «Applica modifiche»: il motore si ferma e riparte da solo con le scelte nuove (qualche secondo, il tempo di
@@ -329,6 +331,7 @@ Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.p
 
 Codice: Apache-2.0. I modelli non sono inclusi e vengono scaricati al primo avvio: Whisper,
 faster-whisper, Silero VAD (MIT); Parakeet TDT 0.6B v3 (CC-BY-4.0), `onnx-asr` (MIT), `lingua` (Apache-2.0); Opus-MT (Apache-2.0 per i modelli Helsinki-NLP, CC-BY-4.0 per le
-conversioni `Sams200`); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT). La voce usa eSpeak NG (GPL-3.0)
+conversioni `Sams200`); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT); WeSpeaker ResNet34 per l'impronta della voce (CC-BY-4.0, scaricato
+solo se attivi «Riconosci chi parla»). La voce usa eSpeak NG (GPL-3.0)
 come libreria esterna installata da pip, non distribuita con questo progetto. PySide6 è LGPL.
 VB-CABLE è un prodotto VB-Audio, da installare a parte.

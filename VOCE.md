@@ -128,6 +128,22 @@ partita.
 Senza `--mic-direct` i compagni sentono solo la voce sintetica, non la tua. Tutto ciò che il microfono sente viene
 tradotto e inviato: non c'è ancora un tasto "premi per parlare".
 
+## Una lettera e una voce per ogni compagno (`--speakers`)
+
+Nell'interfaccia: «Riconosci chi parla: una lettera e una voce diversa per ogni compagno». Per ogni frase il
+programma calcola l'impronta della voce (modello WeSpeaker ResNet34, 26 MB, su CPU, circa 30 ms a frase) e la
+confronta con i compagni già sentiti: il primo è A, il secondo B, e così via. Nei sottotitoli compare
+`[A · EN]`; a voce, A parla con la voce di sempre, B con la seconda, C con la terza (`[speakers] voices`).
+Kokoro ha solo due voci italiane: la terza e la quarta sono voci nate per l'inglese che leggono l'italiano con
+un leggero accento, scelte tra le più comprensibili e più diverse tra loro. Le impronte restano in memoria e
+spariscono alla chiusura: niente viene salvato né inviato.
+
+Limiti: sotto 0,8 s l'impronta non è affidabile e la frase va all'ultimo compagno riconosciuto; due voci molto
+simili vengono separate solo dalla seconda frase lunga in poi; le lettere valgono per la sessione; nel modo a
+flusso resta la lettera ma la voce è una sola. Provato su una chat costruita con tre voci sintetiche (8 frasi
+su 10 attribuite bene, le due sbagliate erano della voce volutamente simile a un'altra); non ancora in partita,
+dove rumore e compressione della chat possono richiedere di ritoccare `same` (0.5) e `new` (0.3).
+
 ## Limiti noti
 
 - **Niente tedesco in uscita**: Kokoro v1.0 ha voci per it, en, es, fr, pt (più hi, ja, zh). Verso

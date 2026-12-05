@@ -175,6 +175,11 @@
   "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Потоковый режим: частей переведено, пока фраза ещё звучала: {n}.",
   "Auto + la tua voce vera con chi parla la tua lingua": "Авто + ваш настоящий голос для говорящих на вашем языке",
   "Ti sentono con la tua voce vera": "Вас слышат с настоящим голосом",
-  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Настоящий голос напрямую на {out}, когда последний услышанный напарник говорит на вашем языке ({lang}); для остальных — перевод."
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Настоящий голос напрямую на {out}, когда последний услышанный напарник говорит на вашем языке ({lang}); для остальных — перевод.",
+  "Riconosci chi parla: una lettera e una voce diversa per ogni compagno": "Распознавать говорящего: буква и свой голос для каждого напарника",
+  "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "По голосовому отпечатку: у напарника A всегда один голос, у B — другой. На очень коротких фразах берётся последний распознанный напарник. Буквы действуют в пределах сеанса.",
+  "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Распознавание говорящего включено: у каждого напарника своя буква (A, B, C…) и свой голос.",
+  "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "ВНИМАНИЕ: распознавание говорящего недоступно ({error}): один голос для всех.",
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Напарников различено по голосу: {n} ({unsure} фраз приписано без уверенности)."
  }
 }

@@ -98,7 +98,7 @@ class OverlayWindow(QtWidgets.QWidget):
         body = f'<span style="color:{"#ffffff" if stable else "#b8b8b8"}">{main}</span>'
         if not stable:
             body = f"<i>{body}</i>"
-        tag = f"[{sub.src_lang.upper()}]"
+        tag = f"[{sub.who} · {sub.src_lang.upper()}]" if sub.who else f"[{sub.src_lang.upper()}]"
         if self.cfg.show_latency and sub.final:
             tag += f' {sub.timings.get("total_ms", 0):.0f} ms'
         head = f'<span style="font-size:{small}px; color:#cfcfcf">{tag}'

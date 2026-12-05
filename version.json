@@ -1,5 +1,5 @@
 {
-  "version": "0.10.5",
+  "version": "0.10.6",
   "data_version": "2026-12-05",
-  "notes": "New choice for your translated voice: teammates who speak your language hear your real voice, the others the translated one. Closing the window asks whether to keep running in the background. Own icon on the taskbar. / Nuova scelta per la tua voce: chi parla la tua lingua sente la tua voce vera, gli altri quella tradotta. Chiudendo la finestra il programma chiede se restare attivo in background. Icona propria sulla barra delle applicazioni."
+  "notes": "New option: recognizes who is speaking and gives each teammate a letter (A, B, C…) and a different synthetic voice. / Nuova opzione: riconosce chi parla e dà a ogni compagno una lettera (A, B, C…) e una voce sintetica diversa."
 }

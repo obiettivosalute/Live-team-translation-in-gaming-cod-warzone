@@ -92,3 +92,13 @@ mic_target = "en"      # lingua in cui ti sentono i compagni (it, en, es, fr, pt
 mic_output = "CABLE Input"
 # [speech.voices]
 # it = "if_sara"       # predefinite: it im_nicola, en am_michael, es em_alex, fr ff_siwis
+
+[speakers]
+enabled = false        # true (o --speakers): una lettera e una voce diversa per ogni compagno, dall'impronta della voce
+same = 0.5             # somiglianza da cui una frase e' di un compagno gia' sentito (piu' basso = meno compagni "doppi")
+new = 0.3              # sotto questa somiglianza e' di sicuro qualcun altro
+min_s = 0.8            # frasi piu' corte: vale l'ultimo compagno riconosciuto
+max_speakers = 6
+
+[speakers.voices]      # voci per compagno, in ordine (A, B, C...), per lingua d'arrivo
+it = ["im_nicola", "if_sara", "am_puck", "bf_emma"]

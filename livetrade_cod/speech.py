@@ -153,7 +153,8 @@ class SpeechSink:
     """
 
     def __init__(self, synth: Synthesizer, output: AudioOutput, cfg: SpeechConfig, lang: str,
-                 csv_path: str | None = None, label: str = "voce", on_outcome=None) -> None:
+                 csv_path: str | None = None, label: str = "voce", on_outcome=None,
+                 speaker_voices: dict[str, list[str]] | None = None) -> None:
         self.synth = synth
         self.output = output
         self.cfg = cfg
@@ -165,6 +166,7 @@ class SpeechSink:
         self.skipped_unsure = 0
         self.failed = 0
         self.on_outcome = on_outcome        # (uid, esito, millisecondi): per il registro della sessione
+        self.speaker_voices = speaker_voices or {}   # lingua -> voci, una per compagno riconosciuto
         self.error: BaseException | None = None
         self.speaking = threading.Event()   # vero mentre esce audio (serve a GatedSource)
         self.t_quiet = 0.0                  # istante in cui l'ultimo audio ha finito di suonare
@@ -208,7 +210,13 @@ class SpeechSink:
         now = time.perf_counter()
         # istante di fine del parlato, ricostruito dai tempi misurati dalla pipeline
         t_speech_end = now - sub.timings.get("total_ms", 0.0) / 1000
-        self._todo.put((sub.uid, sub.src_lang, text, t_speech_end, now, sub.tgt_lang or self.lang))
+        lang = sub.tgt_lang or self.lang
+        self._todo.put((sub.uid, sub.src_lang, text, t_speech_end, now, lang, self.voice_of(sub.speaker, lang)))
+
+    def voice_of(self, speaker: int, lang: str) -> str | None:
+        """Voce del compagno: A ha sempre la prima, B la seconda... Chi non e' stato riconosciuto ha la solita."""
+        pool = self.speaker_voices.get(lang) or []
+        return pool[speaker % len(pool)] if speaker >= 0 and pool else None
 
     def close(self, wait_s: float = 30.0) -> None:
         self._todo.put(None)
@@ -232,7 +240,7 @@ class SpeechSink:
                 item = self._todo.get()
                 if item is None:
                     break
-                uid, src_lang, text, t_speech_end, t_emit, lang = item
+                uid, src_lang, text, t_speech_end, t_emit, lang, voice = item
                 t0 = time.perf_counter()
                 row = {"uid": uid, "lang": src_lang, "text": text, "skipped": "",
                        "wait_ms": (t0 - t_emit) * 1000}
@@ -252,7 +260,8 @@ class SpeechSink:
                 total = 0
                 for i, piece in enumerate(pieces):
                     try:
-                        audio = self.synth.synthesize(piece, lang, speed)
+                        audio = self.synth.synthesize(piece, lang, speed, voice) if voice \
+                            else self.synth.synthesize(piece, lang, speed)
                     except Exception as exc:
                         # Una frase che la sintesi non digerisce non deve spegnere la voce per il resto della
                         # partita: si salta quella, e se un pezzo era gia' partito si chiude li'.

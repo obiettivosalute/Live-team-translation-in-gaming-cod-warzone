@@ -69,6 +69,7 @@ class RegistrySink:
         self._write({
             "t": time.strftime("%H:%M:%S"), "dir": self.direction, "uid": sub.uid, "lang": sub.src_lang,
             **({"detected": [sub.detected, round(sub.detected_prob, 2)]} if sub.detected else {}),
+            **({"speaker": sub.who} if sub.who else {}),
             "source": sub.src_text, "text": sub.text, "translated": sub.translated, "via": sub.via,
             "timings": {k: round(v, 1) for k, v in sub.timings.items()},
             "words": [[w.text, round(w.prob, 3), w.status] for w in sub.words],

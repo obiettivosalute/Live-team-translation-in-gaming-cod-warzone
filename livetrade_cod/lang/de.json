@@ -175,6 +175,11 @@
   "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Fortlaufender Modus: {n} Stücke übersetzt, während der Satz noch lief.",
   "Auto + la tua voce vera con chi parla la tua lingua": "Auto + deine echte Stimme für alle, die deine Sprache sprechen",
   "Ti sentono con la tua voce vera": "Sie hören deine echte Stimme",
-  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Echte Stimme live auf {out}, wenn der zuletzt gehörte Mitspieler deine Sprache ({lang}) spricht; für die anderen übersetzt."
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Echte Stimme live auf {out}, wenn der zuletzt gehörte Mitspieler deine Sprache ({lang}) spricht; für die anderen übersetzt.",
+  "Riconosci chi parla: una lettera e una voce diversa per ogni compagno": "Sprecher erkennen: ein Buchstabe und eine eigene Stimme für jeden Mitspieler",
+  "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "Anhand des Stimmabdrucks: Mitspieler A hat immer dieselbe Stimme, B eine andere. Bei sehr kurzen Sätzen gilt der zuletzt erkannte Mitspieler. Die Buchstaben gelten für die Sitzung.",
+  "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Sprechererkennung aktiv: Jeder Mitspieler hat einen Buchstaben (A, B, C…) und eine eigene Stimme.",
+  "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "ACHTUNG: Sprechererkennung nicht verfügbar ({error}): eine Stimme für alle.",
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Per Stimme unterschiedene Mitspieler: {n} ({unsure} Sätze ohne Gewissheit zugeordnet)."
  }
 }

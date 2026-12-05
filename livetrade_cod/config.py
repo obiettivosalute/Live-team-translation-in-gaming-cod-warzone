@@ -166,6 +166,36 @@ class SpeechConfig:
                                     # confidenza media di almeno min_confidence: "No." e "Ok" non dicono che lingua e'
 
 
+# Voci per compagno, scelte con una prova: ogni voce di Kokoro ha letto tre frasi in ogni lingua, il
+# riconoscitore le ha ritrascritte (tenute quelle capite almeno al 93%) e tra queste si sono prese le piu'
+# diverse tra loro secondo il modello delle impronte. Prima le voci nate per quella lingua.
+DEFAULT_SPEAKER_VOICES = {
+    "it": ["im_nicola", "if_sara", "am_puck", "bf_emma"],
+    "en": ["am_michael", "af_bella", "am_eric", "bm_lewis"],
+    "es": ["em_alex", "ef_dora", "af_bella", "am_puck"],
+    "fr": ["ff_siwis", "bm_george", "af_river", "af_alloy"],
+    "pt": ["pm_alex", "pf_dora", "bf_lily", "af_bella"],
+}
+
+
+@dataclass
+class SpeakerConfig:
+    """Riconoscimento di chi parla: ogni compagno ha una lettera e una voce sintetica sua."""
+    enabled: bool = False
+    model_repo: str = "Wespeaker/wespeaker-voxceleb-resnet34-LM"   # 26 MB, licenza CC-BY-4.0
+    model_file: str = "voxceleb_resnet34_LM.onnx"
+    model_path: str = ""        # file locale al posto del download
+    cpu_threads: int = 0        # 0 = due
+    same: float = 0.5           # somiglianza (coseno) da cui la frase e' di un compagno gia' sentito
+    new: float = 0.3            # ...sotto cui e' di sicuro qualcun altro: nasce un compagno nuovo
+    min_s: float = 0.8          # frasi piu' corte: impronta inaffidabile, vale l'ultimo compagno riconosciuto
+    new_min_s: float = 1.2      # un compagno nuovo nasce solo da una frase di almeno questi secondi
+    max_speakers: int = 6
+    # Voci per lingua d'arrivo, in ordine: la prima al compagno A, la seconda al B... Kokoro ha solo due voci
+    # italiane; le altre sono voci nate per un'altra lingua che leggono l'italiano con un leggero accento.
+    voices: dict[str, list[str]] = field(default_factory=lambda: {k: list(v) for k, v in DEFAULT_SPEAKER_VOICES.items()})
+
+
 @dataclass
 class Config:
     audio: AudioConfig = field(default_factory=AudioConfig)
@@ -176,6 +206,7 @@ class Config:
     repair: RepairConfig = field(default_factory=RepairConfig)
     overlay: OverlayConfig = field(default_factory=OverlayConfig)
     speech: SpeechConfig = field(default_factory=SpeechConfig)
+    speakers: SpeakerConfig = field(default_factory=SpeakerConfig)
     timings_csv: str = "timings.csv"
     session_log: str = ""       # un file JSONL che viene riscritto a ogni avvio (vecchio comportamento); vuoto = niente
     # Servizio di raccolta del progetto (codice in server/). Riceve qualcosa SOLO da chi mette la spunta

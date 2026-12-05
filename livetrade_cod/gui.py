@@ -28,7 +28,7 @@ DEFAULTS = {
     "first_run_done": False, "mode": "dedicata", "capture": "", "voice_out": "", "languages": ["es", "it", "fr", "de"],
     "target": "en", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
     "passthrough": True, "mic_on": False, "mic": "", "mic_target": "diretta", "mic_output": "CABLE Input",
-    "silence_ms": 400, "share": False, "stream": False, "close_to_tray": True,
+    "silence_ms": 400, "share": False, "stream": False, "speakers": False, "close_to_tray": True,
     "close_asked": False,   # falso: alla chiusura della finestra si chiede se restare attivi in background
 }
 
@@ -73,6 +73,8 @@ def build_args(s: dict, config_file: str | None = None) -> list[str]:
         args += ["--config", config_file]
     if s.get("stream"):
         args += ["--mode", "flusso"]
+    if s.get("speakers"):
+        args.append("--speakers")
     if s["mode"] == "dedicata" and s["capture"]:
         args += ["--device", s["capture"]]
     if not s["overlay"]:
@@ -506,6 +508,11 @@ class MainWindow(QtWidgets.QMainWindow):
                                          t("Traduzione detta in cuffia (nessuna voce per questa lingua: solo sottotitoli)"))
         self.speak.setEnabled(ok)
         self.passthrough = QtWidgets.QCheckBox(t("Voce originale in diretta (chi parla la tua lingua lo senti com'è)"))
+        self.speakers = QtWidgets.QCheckBox(t("Riconosci chi parla: una lettera e una voce diversa per ogni compagno"))
+        self.speakers.setToolTip(t("Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. "
+                                   "Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono "
+                                   "per la sessione."))
+        self.speakers.setChecked(bool(s.get("speakers")))
         outs = [("", t("Uscita predefinita ({name})", name=d["default"] or t("cuffie")))] + [(n, n) for n in d["outputs"]]
         self.voice_out = _combo(outs, s["voice_out"])
         self.asr = _combo([("whisper", t("Whisper — più preciso, usa la scheda video")),
@@ -531,15 +538,16 @@ class MainWindow(QtWidgets.QMainWindow):
         grid.addWidget(QtWidgets.QLabel(t("su:")), 1, 1, QtCore.Qt.AlignmentFlag.AlignRight)
         grid.addWidget(self.voice_out, 1, 2)
         grid.addWidget(self.passthrough, 2, 0, 1, 3)
-        grid.addWidget(QtWidgets.QLabel(t("Riconoscitore:")), 3, 0)
-        grid.addWidget(self.asr, 3, 1, 1, 2)
-        grid.addWidget(QtWidgets.QLabel(t("Fine frase dopo:")), 4, 0)
+        grid.addWidget(self.speakers, 3, 0, 1, 3)
+        grid.addWidget(QtWidgets.QLabel(t("Riconoscitore:")), 4, 0)
+        grid.addWidget(self.asr, 4, 1, 1, 2)
+        grid.addWidget(QtWidgets.QLabel(t("Fine frase dopo:")), 5, 0)
         pace = QtWidgets.QHBoxLayout()               # fine frase e modo sulla stessa riga: la finestra resta bassa
         pace.addWidget(self.silence)
         pace.addSpacing(14)
         pace.addWidget(QtWidgets.QLabel(t("Modo:")))
         pace.addWidget(self.stream, 1)
-        grid.addLayout(pace, 4, 1, 1, 2)
+        grid.addLayout(pace, 5, 1, 1, 2)
         grid.setColumnStretch(2, 1)
         lay.addWidget(box)
 
@@ -622,6 +630,7 @@ class MainWindow(QtWidgets.QMainWindow):
         s["mic_target"], s["mic_output"] = self.mic_target.currentData(), self.mic_output.currentData()
         s["share"] = self.share.isChecked()
         s["stream"] = bool(self.stream.currentData())
+        s["speakers"] = self.speakers.isChecked()
         s["close_to_tray"] = self.tray_keep.isChecked()
         s["close_asked"] = not self.ask_close.isChecked()
         return s
@@ -1036,7 +1045,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 continue
             words = r.get("words") or []
             conf = sum(w[1] for w in words) / len(words) if words else 1.0
-            lang = r["lang"].upper() + (f" {t('(tu)')}" if r.get("dir") == "microfono" else "")
+            lang = (f"{r['speaker']} · " if r.get("speaker") else "") + r["lang"].upper() \
+                + (f" {t('(tu)')}" if r.get("dir") == "microfono" else "")
             via = names.get(r.get("via", "mt" if r.get("translated") else ""), r.get("via", ""))
             row = self.table.rowCount()
             self.table.insertRow(row)

@@ -65,6 +65,8 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--speak-wav", help="Prova: scrive la voce in un file WAV invece di riprodurla")
     r.add_argument("--speak-compute", help="Dove gira la sintesi: cpu, cuda, auto")
     r.add_argument("--speak-speed", type=float, help="Velocita' della voce (1.0 = normale)")
+    r.add_argument("--speakers", action="store_true",
+                   help="Riconosce chi parla dall'impronta della voce: una lettera e una voce sintetica per ogni compagno")
     r.add_argument("--passthrough", action="store_true",
                    help="Fa sentire anche la voce originale in diretta sull'uscita della voce")
     r.add_argument("--mic", help="Senso inverso: tuo microfono (indice o parte del nome)")
@@ -120,6 +122,8 @@ def _apply_args(cfg: Config, a: argparse.Namespace) -> Config:
         cfg.overlay.show_latency = True
     if a.show_source:
         cfg.overlay.show_source = True
+    if a.speakers:
+        cfg.speakers.enabled = True
     sp = cfg.speech
     if a.speak or a.speak_wav:
         sp.enabled = True
@@ -277,6 +281,16 @@ def cmd_run(a: argparse.Namespace) -> int:
     if a.mic_only and not mic_on:
         raise SystemExit("--mic-only richiede --mic oppure --mic-file.")
     speech_sinks = []
+    book = None
+    if cfg.speakers.enabled and listen_on:
+        try:
+            from .speakers import SpeakerBook, SpeakerEmbedder
+
+            book = SpeakerBook(cfg.speakers, SpeakerEmbedder(cfg.speakers))
+            print(tr("Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua."), flush=True)
+        except Exception as exc:   # modello non scaricabile: si va avanti senza, come prima
+            print(tr("ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.",
+                     error=repr(exc)), flush=True)
     synth = None
     voice_langs: list[str] = []   # lingue in cui la voce sintetica parlera': per preparare le frasi del frasario
     if sp.enabled or mic_on:
@@ -293,7 +307,9 @@ def cmd_run(a: argparse.Namespace) -> int:
                                 voices=", ".join(sorted(sp.voices))))
         out = WavOutput(a.speak_wav) if a.speak_wav else DeviceOutput(sp.device)
         voice = SpeechSink(synth, out, sp, cfg.translate.target, sp.csv or None, label="ascolto",
-                           on_outcome=registry.voice if registry else None)
+                           on_outcome=registry.voice if registry else None,
+                           # nel modo a flusso i primi pezzi escono prima di sapere chi parla: una voce sola
+                           speaker_voices=cfg.speakers.voices if book is not None and not cfg.stream.enabled else None)
         speech_sinks.append(voice)
         sinks.append(voice)
         voice_langs.append(cfg.translate.target)
@@ -344,7 +360,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         pipelines.append(Pipeline(
             engine, source, sinks, timing,
             on_language=(lambda uid, lang: passthrough.set_language(uid, lang != target)) if by_language else None,
-            on_end=passthrough.utterance_ended if by_language else None))
+            on_end=passthrough.utterance_ended if by_language else None, speakers=book))
     if mic_on:
         try:   # prima i dispositivi: se manca il microfono virtuale lo si scopre subito
             mic_source = FileSource(a.mic_file, realtime=not a.fast, block_ms=cfg.audio.block_ms) if a.mic_file \
@@ -484,6 +500,8 @@ def cmd_run(a: argparse.Namespace) -> int:
         print(tr("Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.", n=chunks))
     if synth is not None and synth.cache_hits:
         print(tr("Voce: {n} pezzi presi dalla memoria invece di essere sintetizzati.", n=synth.cache_hits))
+    if book is not None and len(book):
+        print(tr("Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).", n=len(book), unsure=book.unsure))
     if passthrough is not None:
         print(tr("Voce originale in diretta: {n} blocchi scartati", n=passthrough.dropped)
               + (" — " + tr("ERRORE: {error}", error=repr(passthrough.error)) if passthrough.error else ""))
