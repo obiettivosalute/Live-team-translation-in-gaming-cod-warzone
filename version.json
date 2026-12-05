@@ -1,5 +1,5 @@
 {
-  "version": "0.10.6",
+  "version": "0.10.7",
   "data_version": "2026-12-05",
-  "notes": "New option: recognizes who is speaking and gives each teammate a letter (A, B, C…) and a different synthetic voice. / Nuova opzione: riconosce chi parla e dà a ogni compagno una lettera (A, B, C…) e una voce sintetica diversa."
+  "notes": "Privacy policy and code signing policy added; the installer links the privacy policy. / Aggiunte informativa sulla privacy e regole di firma; il programma di installazione rimanda all'informativa."
 }

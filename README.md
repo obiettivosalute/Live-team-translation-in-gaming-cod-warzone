@@ -23,6 +23,26 @@ English and Italian were machine-made and have not been reviewed by native speak
 `livetrade_cod/lang/*.json` are a good first contribution. The rest of this documentation is in
 Italian for now; issues and pull requests in English are welcome. The Python package and commands are named `livetrade-cod` (`python -m livetrade_cod`).
 
+### Code signing policy
+
+Releases are **not signed yet**: Windows SmartScreen may show a warning on first run. The project is applying
+for free code signing for open source projects; once accepted, the installer published on the Releases page
+will be signed and this will apply:
+
+> Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+> [SignPath Foundation](https://signpath.org)
+
+- **What is signed**: only `livetrade-cod-setup.exe`, built from [`installer/Setup.cs`](installer/Setup.cs) in
+  this repository by the [release workflow](.github/workflows/release.yml) on GitHub-hosted runners. Nothing
+  built elsewhere is signed.
+- **Team roles**: committer, reviewer and approver: [obiettivosalute](https://github.com/obiettivosalute)
+  (repository owner). Changes proposed by anyone else arrive as pull requests and are reviewed before merging.
+  Every release is approved by hand before signing.
+- **Privacy**: see the [privacy policy](PRIVACY.md). This program will not transfer any information to other
+  networked systems unless specifically requested by the user or the person installing or operating it,
+  except for the downloads listed there (program updates, models, libraries).
+- **Uninstall**: Windows Settings › Apps › livetrade-cod › Uninstall.
+
 ---
 
 ## 🇮🇹 Italiano
@@ -146,7 +166,7 @@ Prima di tutto aggiorna il driver NVIDIA.
    registro e impostazioni. I modelli scaricati da Hugging Face restano nella sua cartella di cache
    (`%USERPROFILE%\.cache\huggingface`).
 
-L'eseguibile non è firmato: al primo avvio Windows SmartScreen può mostrare un avviso («Ulteriori
+L'eseguibile non è ancora firmato (vedi [Code signing policy](#code-signing-policy) e l'[informativa sulla privacy](PRIVACY.md)): al primo avvio Windows SmartScreen può mostrare un avviso («Ulteriori
 informazioni» › «Esegui comunque»). Se qualcosa va storto il resoconto è in
 `%TEMP%\livetrade-cod-setup.log`.
 
@@ -193,7 +213,7 @@ Il programma di installazione non contiene il programma: scarica sempre l'ultima
   alla barra il collegamento riapre livetrade-cod (`livetrade_cod/winshell.py`).
 - **Una sola finestra**: aprendo il programma una seconda volta non nasce una seconda icona: torna in primo piano
   la finestra già aperta.
-- **Versione**: è scritta nell'intestazione accanto al nome (es. `v0.10.6`), nel titolo della finestra e passando
+- **Versione**: è scritta nell'intestazione accanto al nome (es. `v0.10.7`), nel titolo della finestra e passando
   il mouse sull'icona vicino all'orologio.
 - **Modifiche a traduzione in corso**: il motore legge le scelte all'avvio. Se ne cambi una mentre traduce compare
   «Applica modifiche»: il motore si ferma e riparte da solo con le scelte nuove (qualche secondo, il tempo di

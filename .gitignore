@@ -20,3 +20,5 @@ frasari/personale.toml
 *.exe
 # voci del frasario gia sintetizzate
 voce_cache/
+# prodotti della compilazione del programma di installazione
+dist/

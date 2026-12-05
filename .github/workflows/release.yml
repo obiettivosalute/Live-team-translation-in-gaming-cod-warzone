@@ -1,5 +1,10 @@
 # Quando arriva un'etichetta di versione (v0.10.0, ...) compila il programma di installazione e lo pubblica
 # tra le Release. Il programma di installazione scarica sempre l'ultima versione dal ramo main.
+#
+# Firma (SignPath Foundation): i due passi di firma partono solo se nel repository esistono le variabili
+# SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG e il segreto SIGNPATH_API_TOKEN
+# (Settings > Secrets and variables > Actions). Senza, la Release esce non firmata, come prima.
+# Ogni richiesta di firma va approvata a mano su SignPath: il passo aspetta fino a un'ora.
 name: release
 
 on:
@@ -9,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   setup-exe:
@@ -18,6 +24,29 @@ jobs:
       - name: Compila il programma di installazione
         shell: cmd
         run: installer\build.bat
+      - name: Carica l'eseguibile non firmato
+        id: unsigned
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: livetrade-cod-setup
+          path: dist/livetrade-cod-setup.exe
+      - name: Firma con SignPath
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist/signed
+      - name: Usa l'eseguibile firmato
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: bash
+        run: cp dist/signed/livetrade-cod-setup.exe dist/livetrade-cod-setup.exe
       - name: Pubblica la Release
         shell: bash
         env:

@@ -27,10 +27,18 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
+// Metadati dell'eseguibile (Proprieta' > Dettagli). La versione la scrive installer\build.bat da version.json.
+[assembly: AssemblyTitle("livetrade-cod setup")]
+[assembly: AssemblyProduct("livetrade-cod")]
+[assembly: AssemblyDescription("Installer for livetrade-cod, real-time translation of in-game voice chat")]
+[assembly: AssemblyCompany("livetrade-cod open source project")]
+[assembly: AssemblyCopyright("Apache-2.0")]
+
 static class Setup
 {
     const string App = "livetrade-cod";
     const string ZipUrl = "https://codeload.github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/zip/refs/heads/main";
+    const string PrivacyUrl = "https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/blob/main/PRIVACY.md";
     const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\livetrade-cod";
     const string Launcher = "Avvia livetrade-cod.exe";
     const string Uninstaller = "Disinstalla livetrade-cod.exe";
@@ -451,7 +459,12 @@ static class Setup
             desktop.SetBounds(16, 136, 400, 22);
             desktop.Text = T("Crea un collegamento sul desktop", "Create a desktop shortcut");
             desktop.Checked = true;
-            log.SetBounds(16, 166, 608, 196);
+            LinkLabel privacy = new LinkLabel();
+            privacy.SetBounds(16, 160, 608, 18);
+            privacy.Text = T("Privacy: il programma lavora sul tuo PC e non invia niente senza il tuo consenso. Leggi l'informativa.",
+                             "Privacy: the program runs on your PC and sends nothing without your consent. Read the policy.");
+            privacy.LinkClicked += delegate { try { Process.Start(PrivacyUrl); } catch (Exception) { } };
+            log.SetBounds(16, 184, 608, 178);
             log.Multiline = true;
             log.ReadOnly = true;
             log.ScrollBars = ScrollBars.Vertical;
@@ -461,7 +474,7 @@ static class Setup
             go.SetBounds(496, 370, 128, 30);
             go.Text = T("Installa", "Install");
             go.Click += delegate { Start(); };
-            Controls.AddRange(new Control[] { intro, where, folder, browse, desktop, log, bar, go });
+            Controls.AddRange(new Control[] { intro, where, folder, browse, desktop, privacy, log, bar, go });
             AcceptButton = go;
         }
 
