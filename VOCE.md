@@ -109,7 +109,8 @@ gioco metti `CABLE Output`. Gli amici sentono te, la chat del gioco sente la voc
 
 ### Voce vera con chi parla la tua lingua (`--mic-direct`)
 
-Nell'interfaccia: «ti sentono in» = «Auto + la tua voce vera con chi parla la tua lingua». Il programma guarda
+Nell'interfaccia: «ti sentono in» = «Auto + la tua voce vera con chi parla la tua lingua» (è la scelta
+predefinita; chi aveva già scelto «Auto» la conserva). Il programma guarda
 la lingua dell'ultimo compagno sentito nella chat del gioco:
 
 - parla la tua lingua → sul microfono virtuale passa il tuo microfono vero, in diretta (circa 0,2 s di ritardo,

@@ -987,7 +987,8 @@ def test_gui_direct_voice_choice_becomes_auto_plus_flag():
     args = build_args(dict(DEFAULTS, target="it", mic_on=True, mic_target="diretta"))
     assert args[args.index("--mic-target") + 1] == "auto" and "--mic-direct" in args
     assert "--mic-direct" not in build_args(dict(DEFAULTS, target="it", mic_on=True, mic_target="auto"))
-    assert DEFAULTS["mic_target"] == "auto"                  # per chi non sceglie resta il comportamento di prima
+    assert DEFAULTS["mic_target"] == "diretta"               # predefinita; chi aveva gia' scelto «auto» lo conserva
+    assert "--mic-direct" in build_args(dict(DEFAULTS, mic_on=True))
 
 
 def test_closing_the_window_asks_once_whether_to_stay_in_the_background(monkeypatch, tmp_path):

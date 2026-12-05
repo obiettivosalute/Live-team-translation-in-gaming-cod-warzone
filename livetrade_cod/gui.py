@@ -27,7 +27,7 @@ VOICE_LANGS = ["it", "en", "es", "fr", "pt"]   # lingue per cui Kokoro ha una vo
 DEFAULTS = {
     "first_run_done": False, "mode": "dedicata", "capture": "", "voice_out": "", "languages": ["es", "it", "fr", "de"],
     "target": "en", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
-    "passthrough": True, "mic_on": False, "mic": "", "mic_target": "auto", "mic_output": "CABLE Input",
+    "passthrough": True, "mic_on": False, "mic": "", "mic_target": "diretta", "mic_output": "CABLE Input",
     "silence_ms": 400, "share": False, "stream": False, "close_to_tray": True,
     "close_asked": False,   # falso: alla chiusura della finestra si chiede se restare attivi in background
 }
