@@ -16,8 +16,8 @@ can translate your own voice for them. Everything runs locally on your PC with f
 - **Safe for the game**: no DLL injection, no hooks, no memory reading. Windows audio APIs only.
 - **Private by default**: nothing leaves your PC unless you tick an explicit opt-in box.
 
-Windows 10/11, NVIDIA GPU recommended. Install: run `livetrade-cod-setup.exe` from the
-Releases page (or download the ZIP and run `install.bat`), then open **livetrade-cod** from the Start menu or the desktop. The Support tab has a manual, an FAQ and the game settings to change. The interface follows the language you pick as yours: English (default), Italian,
+Windows 10/11, NVIDIA GPU recommended. Install: **[download livetrade-cod-setup.exe](https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/releases/latest/download/livetrade-cod-setup.exe)** (direct link to the latest
+version, also on the Releases page) and run it (or download the ZIP and run `install.bat`), then open **livetrade-cod** from the Start menu or the desktop. The Support tab has a manual, an FAQ and the game settings to change. The interface follows the language you pick as yours: English (default), Italian,
 Spanish, French, German, Portuguese, Polish, Russian, Dutch and Turkish. The translations other than
 English and Italian were machine-made and have not been reviewed by native speakers: corrections to
 `livetrade_cod/lang/*.json` are a good first contribution. The rest of this documentation is in
@@ -132,8 +132,11 @@ Prima di tutto aggiorna il driver NVIDIA.
 
 ### Con il programma di installazione (consigliato)
 
-1. Scarica `livetrade-cod-setup.exe` dalla pagina **Releases** del progetto ed eseguilo. Non chiede i
-   permessi di amministratore: installa in `%LOCALAPPDATA%\Programs\livetrade-cod`.
+1. **[Scarica livetrade-cod-setup.exe](https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/releases/latest/download/livetrade-cod-setup.exe)** (download diretto dell'ultima versione; lo trovi anche
+   nella pagina **Releases** del progetto) ed eseguilo. Non chiede i permessi di amministratore: installa
+   in `%LOCALAPPDATA%\Programs\livetrade-cod`. Il file è piccolo (circa 400 KB) perché non contiene il
+   programma: lo scarica lui. Per farlo installare a qualcun altro basta passargli questo file o questo
+   link; serve la connessione a internet.
 2. Il programma scarica i file dal repository, prepara Python e le librerie (alcuni gigabyte, qualche
    minuto), crea i collegamenti nel menu Start e sul desktop e registra **livetrade-cod** tra le app di
    Windows. Se manca un Python adatto (3.11, 3.12 o 3.13) prova a installare Python 3.12 con winget.
