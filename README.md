@@ -57,6 +57,7 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
   già la tua lingua lo senti com'è, chi parla un'altra lingua viene abbassato e sostituito dalla
   traduzione. Dettagli e limiti in [VOCE.md](VOCE.md).
 - **Senso inverso** (`--mic`): parli nella tua lingua, i compagni sentono una voce sintetica nella loro.
+  Con «Auto + la tua voce vera» (`--mic-direct`) chi parla già la tua lingua sente te, non la voce sintetica.
 - **Chat del gioco tradotta, Discord con la tua voce**: nel gioco il microfono è `CABLE Output` (ci
   passa solo la voce tradotta), in Discord resta il tuo microfono vero. Le due cose convivono.
 - **Frasario di gioco** (`frasari/warzone.toml`): circa 120 frasi ricorrenti in italiano, inglese,
@@ -179,12 +180,15 @@ Il programma di installazione non contiene il programma: scarica sempre l'ultima
 
 ### Finestra, area di notifica, modifiche al volo
 
-- **Area di notifica**: chiudendo la finestra il programma resta attivo vicino all'orologio (clic sull'icona per
-  riaprirlo, tasto destro › Esci per chiuderlo; dal menu si può anche avviare e fermare la traduzione). Si
-  disattiva dalla scheda Supporto.
+- **Area di notifica**: la prima volta che chiudi la finestra il programma chiede se deve restare attivo in
+  background vicino all'orologio (clic sull'icona per riaprirlo, tasto destro › Esci per chiuderlo; dal menu si
+  può anche avviare e fermare la traduzione) oppure chiudersi del tutto. Con «Non chiedermelo più» la risposta
+  vale per sempre; si cambia dalla scheda Supporto, dove si può anche farsi rifare la domanda.
+- **Barra delle applicazioni**: il programma compare con la sua icona, non con quella di Python, e fissandolo
+  alla barra il collegamento riapre livetrade-cod (`livetrade_cod/winshell.py`).
 - **Una sola finestra**: aprendo il programma una seconda volta non nasce una seconda icona: torna in primo piano
   la finestra già aperta.
-- **Versione**: è scritta nell'intestazione accanto al nome (es. `v0.10.4`), nel titolo della finestra e passando
+- **Versione**: è scritta nell'intestazione accanto al nome (es. `v0.10.5`), nel titolo della finestra e passando
   il mouse sull'icona vicino all'orologio.
 - **Modifiche a traduzione in corso**: il motore legge le scelte all'avvio. Se ne cambi una mentre traduce compare
   «Applica modifiche»: il motore si ferma e riparte da solo con le scelte nuove (qualche secondo, il tempo di

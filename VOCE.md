@@ -107,7 +107,24 @@ il segnale arriva integro, allo stesso livello. Una frase capita con poca sicure
 Con gli amici su Discord e gli altri nella chat del gioco: in Discord lascia il tuo microfono vero, nel
 gioco metti `CABLE Output`. Gli amici sentono te, la chat del gioco sente la voce tradotta.
 
-I compagni sentono solo la voce sintetica, non la tua. Tutto ciò che il microfono sente viene
+### Voce vera con chi parla la tua lingua (`--mic-direct`)
+
+Nell'interfaccia: «ti sentono in» = «Auto + la tua voce vera con chi parla la tua lingua». Il programma guarda
+la lingua dell'ultimo compagno sentito nella chat del gioco:
+
+- parla la tua lingua → sul microfono virtuale passa il tuo microfono vero, in diretta (circa 0,2 s di ritardo,
+  audio a 16 kHz), e la traduzione tace;
+- parla un'altra lingua → la tua voce vera viene chiusa (sfumata in un decimo di secondo) e sul cavo esce la
+  voce sintetica in quella lingua, come con «Auto».
+
+Finché nessuno ha parlato passa la tua voce vera. La lingua cambia solo su frasi di almeno
+`mic_direct_min_words` (3) parole capite con confidenza di almeno `min_confidence`: «No.» e «Ok» non dicono
+che lingua è. Limiti: sul cavo passa una cosa sola per volta, quindi in una squadra mista vale l'ultimo che ha
+parlato; il cambio avviene a frase finita, e una tua frase a cavallo del cambio può uscire per metà con la tua
+voce e poi anche tradotta. Provato con file audio e misurando ciò che arriva su `CABLE Output`; non ancora in
+partita.
+
+Senza `--mic-direct` i compagni sentono solo la voce sintetica, non la tua. Tutto ciò che il microfono sente viene
 tradotto e inviato: non c'è ancora un tasto "premi per parlare".
 
 ## Limiti noti

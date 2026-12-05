@@ -911,3 +911,133 @@ def test_second_launch_shows_the_first_window_instead_of_opening_another(monkeyp
     finally:
         gui.release_instance()
     assert gui.already_running(name, wait_ms=100) is False               # chiusa: si puo' riaprire
+
+
+# ---- 0.10.5: voce vera in diretta con chi parla la tua lingua -----------------------------------------
+
+def _heard(lang, text, prob=0.9, final=True):
+    return Subtitle(1, final, lang, text, text, False, [Word(w, prob) for w in text.split()])
+
+
+def test_language_follower_switches_to_own_voice_only_on_clear_phrases():
+    from livetrade_cod.speech import LanguageFollower
+
+    told = []
+    f = LanguageFollower(["en", "es"], "it", own="it", min_words=3, min_confidence=0.5, on_change=told.append)
+    assert f.direct and f.lang == "it"                       # nessuno ha parlato: la tua voce vera
+    f.emit(_heard("en", "Come on."))                         # due parole: non dicono che lingua e'
+    f.emit(_heard("en", "they are pushing from the left", prob=0.3))    # capita male
+    f.emit(_heard("en", "they are pushing from the left", final=False))
+    f.emit(_heard("de", "sie kommen von links rüber"))       # lingua senza voce: non e' tra quelle ammesse
+    assert f.direct and told == []
+    f.emit(_heard("en", "they are pushing from the left"))
+    assert not f.direct and f.lang == "en" and told == ["en"]
+    f.emit(_heard("it", "No."))
+    assert f.lang == "en"
+    f.emit(_heard("it", "sono a terra dietro la macchina"))
+    assert f.direct and told == ["en", "it"]
+
+    plain = LanguageFollower(["en", "es"], "en")             # «auto» di prima: la tua lingua non conta, niente soglie
+    plain.emit(_heard("it", "sono a terra dietro la macchina"))
+    assert plain.lang == "en" and not plain.direct
+    plain.emit(_heard("es", "vamos"))
+    assert plain.lang == "es"
+
+
+def test_direct_voice_passes_the_microphone_only_while_direct_and_fades():
+    import threading
+    from livetrade_cod.speech import DirectVoiceSource
+
+    class Mic:
+        name = "mic"
+        def chunks(self):
+            for _ in range(12):
+                gate.wait(1)
+                yield np.ones(512, dtype="float32"), time.perf_counter()
+        def stop(self): pass
+
+    class Out:
+        name = "cavo"
+        def __init__(self): self.played, self.closed = [], threading.Event()
+        def open(self, rate): pass
+        def play(self, audio):
+            self.played.append(float(np.abs(audio).max())) if len(audio) == 512 else None
+            gate.set()
+        def close(self): self.closed.set()
+
+    gate, state, out = threading.Event(), {"direct": True}, Out()
+    src = DirectVoiceSource(Mic(), out, 16000, lambda: state["direct"], step=0.5)
+    for i, (chunk, _) in enumerate(src.chunks()):
+        assert chunk.max() == 1.0                            # al riconoscimento l'audio arriva sempre intero
+        gate.clear()
+        gate.wait(1)
+        if i == 3:
+            state["direct"] = False
+        if i == 7:
+            state["direct"] = True
+    assert out.closed.wait(2)
+    p = out.played
+    assert p[0] == 1.0 and 0.0 in p and p[-1] == 1.0         # passa, tace, torna a passare
+    assert any(0.0 < v < 1.0 for v in p)                     # con una sfumatura in mezzo, non un taglio netto
+
+
+def test_gui_direct_voice_choice_becomes_auto_plus_flag():
+    from livetrade_cod.gui import DEFAULTS, build_args
+
+    args = build_args(dict(DEFAULTS, target="it", mic_on=True, mic_target="diretta"))
+    assert args[args.index("--mic-target") + 1] == "auto" and "--mic-direct" in args
+    assert "--mic-direct" not in build_args(dict(DEFAULTS, target="it", mic_on=True, mic_target="auto"))
+    assert DEFAULTS["mic_target"] == "auto"                  # per chi non sceglie resta il comportamento di prima
+
+
+def test_closing_the_window_asks_once_whether_to_stay_in_the_background(monkeypatch, tmp_path):
+    pytest = __import__("pytest")
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.chdir(tmp_path)                                   # le impostazioni salvate restano qui
+    from PySide6 import QtGui, QtWidgets
+    from livetrade_cod import gui
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    devices = {"default": "Cuffie", "outputs": ["Cuffie"], "mics": [], "lines": []}
+    w = gui.MainWindow(dict(gui.DEFAULTS, first_run_done=True), devices)
+    assert gui.DEFAULTS["close_asked"] is False and w.ask_close.isChecked()
+    w.tray = object()                                             # come se l'area di notifica ci fosse
+    monkeypatch.setattr(w, "hide", lambda: None)
+    asked = []
+    monkeypatch.setattr(w, "ask_on_close", lambda: asked.append(1) or (False, True))    # «No, chiudi» + non chiederlo piu'
+    quits = []
+    monkeypatch.setattr(QtWidgets.QApplication, "quit", staticmethod(lambda: quits.append(1)))
+    w.tray = type("Tray", (), {"hide": lambda self: None, "showMessage": lambda self, *a: None})()
+    event = QtGui.QCloseEvent()
+    w.closeEvent(event)
+    assert asked == [1] and event.isAccepted()                    # chiesto, e il programma si chiude davvero
+    saved = gui.load_settings()
+    assert saved["close_to_tray"] is False and saved["close_asked"] is True
+    w.closeEvent(QtGui.QCloseEvent())
+    assert asked == [1]                                           # la seconda volta non chiede piu'
+
+    w.ask_close.setChecked(True)                                  # dalla scheda Supporto: chiedimelo di nuovo
+    monkeypatch.setattr(w, "ask_on_close", lambda: asked.append(2) or (True, False))    # «Sì, resta attivo», chiedi ancora
+    event = QtGui.QCloseEvent()
+    w.closeEvent(event)
+    assert asked == [1, 2] and not event.isAccepted()             # resta nell'area di notifica
+    saved = gui.load_settings()
+    assert saved["close_to_tray"] is True and saved["close_asked"] is False
+    w._watch.stop()
+
+
+def test_taskbar_identity_points_to_the_launcher_and_its_icon(tmp_path):
+    import sys
+    from livetrade_cod import winshell
+
+    assert winshell.relaunch_values(str(tmp_path)) is None        # senza programma di avvio: niente da fissare
+    (tmp_path / winshell.LAUNCHER).write_bytes(b"x")
+    (tmp_path / "launcher").mkdir()
+    (tmp_path / winshell.ICON).write_bytes(b"x")
+    values = winshell.relaunch_values(str(tmp_path))
+    assert values[5] == winshell.APP_ID and values[4] == "livetrade-cod"
+    assert values[2] == f'"{tmp_path.resolve() / winshell.LAUNCHER}"' and values[3].endswith("livetrade-cod.ico,0")
+    assert winshell.set_relaunch(0, None) is False
+    if sys.platform != "win32":
+        assert winshell.set_app_id() is False

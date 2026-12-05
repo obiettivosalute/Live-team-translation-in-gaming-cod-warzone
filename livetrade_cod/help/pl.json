@@ -114,5 +114,10 @@
   "donate_text": "Podoba ci się livetrade-cod? Darowizna pomaga rozwijać projekt.",
   "donate_btn": "WESPRZYJ",
   "donate_title": "Darowizna przez PayPal",
-  "donate_ask": "Kwota darowizny w euro:"
+  "donate_ask": "Kwota darowizny w euro:",
+  "close_ask": "Czy livetrade-cod ma działać dalej w tle, w obszarze powiadomień obok zegara?\n\nTak: okno się zamyka, ale program dalej tłumaczy; otworzysz go z ikony.\nNie: program zamyka się całkowicie.",
+  "close_stay": "Tak, niech działa",
+  "close_quit": "Nie, zamknij program",
+  "close_remember": "Nie pytaj ponownie",
+  "close_ask_again": "Pytaj przy każdym zamknięciu okna"
 }

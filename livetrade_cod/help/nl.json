@@ -114,5 +114,10 @@
   "donate_text": "Vind je livetrade-cod fijn? Een donatie helpt het project groeien.",
   "donate_btn": "DONEREN",
   "donate_title": "Doneren met PayPal",
-  "donate_ask": "Donatiebedrag in euro:"
+  "donate_ask": "Donatiebedrag in euro:",
+  "close_ask": "Wil je dat livetrade-cod op de achtergrond actief blijft, in het systeemvak naast de klok?\n\nJa: het venster sluit maar het programma blijft vertalen; open het opnieuw via het pictogram.\nNee: het programma sluit volledig af.",
+  "close_stay": "Ja, actief houden",
+  "close_quit": "Nee, programma afsluiten",
+  "close_remember": "Niet meer vragen",
+  "close_ask_again": "Elke keer vragen als ik het venster sluit"
 }

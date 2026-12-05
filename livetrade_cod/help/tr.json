@@ -114,5 +114,10 @@
   "donate_text": "livetrade-cod hoşuna gitti mi? Bir bağış projenin büyümesine yardım eder.",
   "donate_btn": "BAĞIŞ YAP",
   "donate_title": "PayPal ile bağış",
-  "donate_ask": "Euro cinsinden bağış tutarı:"
+  "donate_ask": "Euro cinsinden bağış tutarı:",
+  "close_ask": "livetrade-cod arka planda, saatin yanındaki bildirim alanında çalışmaya devam etsin mi?\n\nEvet: pencere kapanır ama program çevirmeye devam eder; simgeden yeniden açarsın.\nHayır: program tamamen kapanır.",
+  "close_stay": "Evet, çalışmaya devam etsin",
+  "close_quit": "Hayır, programı kapat",
+  "close_remember": "Bir daha sorma",
+  "close_ask_again": "Pencereyi her kapattığımda sor"
 }

@@ -253,6 +253,10 @@ EN.update({
 EN.update({
     "Auto (lingua dell'ultimo compagno)": "Auto (last teammate's language)",
     'Ti sentono in: {lang}': 'They hear you in: {lang}',
+    "Auto + la tua voce vera con chi parla la tua lingua": "Auto + your real voice with those who speak your language",
+    "Ti sentono con la tua voce vera": "They hear your real voice",
+    "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.":
+        "Real voice live on {out} when the last teammate heard speaks your language ({lang}); translated for the others.",
 })
 
 EN.update({

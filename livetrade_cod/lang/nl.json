@@ -172,6 +172,9 @@
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Doorlopende modus: de vertaling komt in stukken terwijl iemand praat (één transcriptie per {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Stem: {n} zinnen uit het zinnenboek klaar in het geheugen ({new} nu gesynthetiseerd, de rest van schijf gelezen).",
   "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Zinnenboek: {n} zinnen vroegtijdig uitgegeven, zonder het einde van de stilte af te wachten.",
-  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Doorlopende modus: {n} stukken vertaald terwijl de zin nog bezig was."
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Doorlopende modus: {n} stukken vertaald terwijl de zin nog bezig was.",
+  "Auto + la tua voce vera con chi parla la tua lingua": "Auto + je echte stem bij wie jouw taal spreekt",
+  "Ti sentono con la tua voce vera": "Ze horen je echte stem",
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Echte stem live op {out} wanneer de laatst gehoorde teamgenoot jouw taal ({lang}) spreekt; vertaald voor de anderen."
  }
 }

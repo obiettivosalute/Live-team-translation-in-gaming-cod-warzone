@@ -114,5 +114,10 @@
   "donate_text": "Gosta do livetrade-cod? Uma doação ajuda o projeto a crescer.",
   "donate_btn": "DOAR",
   "donate_title": "Doação com PayPal",
-  "donate_ask": "Valor da doação em euros:"
+  "donate_ask": "Valor da doação em euros:",
+  "close_ask": "Queres que o livetrade-cod continue ativo em segundo plano, na área de notificação ao lado do relógio?\n\nSim: a janela fecha mas o programa continua a traduzir; reabre-o pelo ícone.\nNão: o programa fecha por completo.",
+  "close_stay": "Sim, manter ativo",
+  "close_quit": "Não, fechar o programa",
+  "close_remember": "Não voltar a perguntar",
+  "close_ask_again": "Perguntar sempre que fecho a janela"
 }

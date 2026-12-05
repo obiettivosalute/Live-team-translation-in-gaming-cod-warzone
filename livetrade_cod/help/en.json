@@ -10,7 +10,7 @@
   "game_mic_off": "<b>Your microphone.</b> Keep your normal microphone. Change it only if you turn on “Your voice translated for teammates”: in that case set “{cable_out}” in the game.",
   "game_open_mic": "<b>Microphone mode.</b> With your translated voice use <b>Open Mic</b>. With Push to Talk you would release the key before the translation has been spoken, and teammates would hear nothing.",
   "game_windows": "<b>Windows.</b> Do not change the default Windows microphone: the program must keep listening to your real microphone.",
-  "mic_note": "In the game: Settings › Audio › Voice Chat › Microphone Device = “{cable_out}”, mode “Open Mic”. Teammates hear only the translated voice, not yours. Do not change the default Windows microphone.",
+  "mic_note": "In the game: Settings › Audio › Voice Chat › Microphone Device = “{cable_out}”, mode “Open Mic”. Teammates hear only the translated voice, not yours. Do not change the default Windows microphone. With “Auto + your real voice”, when the last teammate heard speaks your language your own voice goes through as it is.",
   "manual_title": "User manual",
   "manual": [
     [
@@ -114,5 +114,10 @@
   "donate_text": "Enjoying livetrade-cod? A donation helps the project grow.",
   "donate_btn": "DONATE",
   "donate_title": "Donate with PayPal",
-  "donate_ask": "Donation amount in euros:"
+  "donate_ask": "Donation amount in euros:",
+  "close_ask": "Do you want livetrade-cod to keep running in the background, in the notification area next to the clock?\n\nYes: the window closes but the program keeps translating; reopen it from the icon.\nNo: the program quits completely.",
+  "close_stay": "Yes, keep it running",
+  "close_quit": "No, quit the program",
+  "close_remember": "Don't ask me again",
+  "close_ask_again": "Ask me every time I close the window"
 }

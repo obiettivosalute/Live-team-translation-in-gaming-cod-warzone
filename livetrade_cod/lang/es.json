@@ -172,6 +172,9 @@
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Modo en flujo: la traducción sale por trozos mientras alguien habla (una transcripción cada {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Voz: {n} frases del frasario listas en memoria ({new} sintetizadas ahora, las demás leídas del disco).",
   "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Frasario: {n} frases emitidas por adelantado, sin esperar al final del silencio.",
-  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Modo en flujo: {n} trozos traducidos mientras la frase seguía en curso."
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Modo en flujo: {n} trozos traducidos mientras la frase seguía en curso.",
+  "Auto + la tua voce vera con chi parla la tua lingua": "Auto + tu voz real con quien habla tu idioma",
+  "Ti sentono con la tua voce vera": "Te oyen con tu voz real",
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Voz real en directo en {out} cuando el último compañero oído habla tu idioma ({lang}); traducida con los demás."
  }
 }

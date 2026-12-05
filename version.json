@@ -1,5 +1,5 @@
 {
-  "version": "0.10.4",
+  "version": "0.10.5",
   "data_version": "2026-12-05",
-  "notes": "Spoken translation no longer drops short correct phrases; short English phrases are no longer mistaken for your language; a second launch shows the open window instead of a second icon; new program icon. / La voce non salta più le frasi brevi giuste; le frasi brevi dei compagni non vengono più scambiate per la tua lingua; aprendo il programma due volte torna la finestra già aperta; icona nuova."
+  "notes": "New choice for your translated voice: teammates who speak your language hear your real voice, the others the translated one. Closing the window asks whether to keep running in the background. Own icon on the taskbar. / Nuova scelta per la tua voce: chi parla la tua lingua sente la tua voce vera, gli altri quella tradotta. Chiudendo la finestra il programma chiede se restare attivo in background. Icona propria sulla barra delle applicazioni."
 }

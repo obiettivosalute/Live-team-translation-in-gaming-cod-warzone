@@ -172,6 +172,9 @@
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Tryb strumieniowy: tłumaczenie pojawia się fragmentami, gdy ktoś mówi (jedna transkrypcja co {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Głos: fraz z rozmówek gotowych w pamięci: {n} (zsyntetyzowanych teraz: {new}, pozostałe wczytane z dysku).",
   "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Rozmówki: fraz wydanych wcześniej, bez czekania na koniec ciszy: {n}.",
-  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Tryb strumieniowy: fragmentów przetłumaczonych w trakcie trwania zdania: {n}."
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Tryb strumieniowy: fragmentów przetłumaczonych w trakcie trwania zdania: {n}.",
+  "Auto + la tua voce vera con chi parla la tua lingua": "Auto + twój prawdziwy głos dla mówiących w twoim języku",
+  "Ti sentono con la tua voce vera": "Słyszą twój prawdziwy głos",
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Prawdziwy głos na żywo na {out}, gdy ostatni usłyszany kolega mówi w twoim języku ({lang}); dla pozostałych tłumaczony."
  }
 }

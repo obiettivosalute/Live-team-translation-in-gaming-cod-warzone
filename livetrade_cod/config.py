@@ -159,6 +159,11 @@ class SpeechConfig:
     mic_target: str = "en"      # lingua in cui ti sentono i compagni; "auto" = quella dell'ultimo compagno che ha parlato
     mic_output: str = "CABLE Input"  # uscita che fa da microfono virtuale (VB-CABLE)
     mic_csv: str = "timings_voce_mic.csv"
+    mic_direct: bool = False    # con mic_target = "auto": se l'ultimo compagno sentito parla la tua lingua, sul
+                                # microfono virtuale passa la tua voce vera in diretta invece di quella tradotta
+    mic_direct_volume: float = 1.0
+    mic_direct_min_words: int = 3   # ...e la lingua cambia solo su frasi di almeno queste parole, capite con
+                                    # confidenza media di almeno min_confidence: "No." e "Ok" non dicono che lingua e'
 
 
 @dataclass

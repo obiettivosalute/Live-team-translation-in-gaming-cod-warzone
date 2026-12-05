@@ -72,6 +72,8 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--mic-language", help="Senso inverso: la lingua che parli tu (predefinita: it)")
     r.add_argument("--mic-target", help="Senso inverso: lingua in cui ti sentono i compagni (es. en)")
     r.add_argument("--mic-output", help="Senso inverso: uscita che fa da microfono virtuale (es. CABLE Input)")
+    r.add_argument("--mic-direct", action="store_true",
+                   help="Con --mic-target auto: se l'ultimo compagno parla la tua lingua passa la tua voce vera, non tradotta")
     r.add_argument("--mic-wav", help="Prova: scrive la tua voce tradotta in un file WAV")
     r.add_argument("--mic-only", action="store_true", help="Solo senso inverso: non ascolta la chat")
     return p
@@ -137,6 +139,8 @@ def _apply_args(cfg: Config, a: argparse.Namespace) -> Config:
         sp.mic_target = a.mic_target.lower()
     if a.mic_output is not None:
         sp.mic_output = a.mic_output
+    if a.mic_direct:
+        sp.mic_direct = True
     return cfg
 
 
@@ -302,7 +306,7 @@ def cmd_run(a: argparse.Namespace) -> int:
                      "mentre la voce parla: ciò che i compagni dicono in quel momento va perso. Meglio la chat vocale "
                      "su un dispositivo separato."), flush=True)
 
-    passthrough = None
+    passthrough = direct_voice = None
     if sp.passthrough and listen_on and not a.file:
         from .config import SAMPLE_RATE
         from .speech import DeviceOutput, PassthroughSource
@@ -367,19 +371,32 @@ def cmd_run(a: argparse.Namespace) -> int:
             if not fallback:
                 raise SystemExit(tr("Nessun modello di traduzione {src}->{target}.", src=sp.mic_language, target="auto"))
             candidates = list(dict.fromkeys(candidates + [fallback]))
-            heard = {"lang": fallback}
+            from .speech import DirectVoiceSource, LanguageFollower
 
-            class FollowLanguage:
-                def emit(self, sub) -> None:
-                    if sub.final and sub.src_lang in candidates and sub.src_lang != heard["lang"]:
-                        heard["lang"] = sub.src_lang
-                        print(tr("Ti sentono in: {lang}", lang=sub.src_lang.upper()), flush=True)
+            # Voce vera in diretta: solo con dispositivi veri in uscita, e se c'e' una chat da ascoltare
+            direct = sp.mic_direct and listen_on and not a.mic_wav
 
-            sinks.append(FollowLanguage())   # stessa lista data alla pipeline di ascolto
+            def told(lang: str) -> None:
+                print(tr("Ti sentono con la tua voce vera") if lang == sp.mic_language
+                      else tr("Ti sentono in: {lang}", lang=lang.upper()), flush=True)
+
+            # Finche' nessuno ha parlato: con la voce vera si parte da quella, altrimenti dall'inglese
+            follower = LanguageFollower(candidates, sp.mic_language if direct else fallback,
+                                        own=sp.mic_language if direct else "", min_words=sp.mic_direct_min_words,
+                                        min_confidence=sp.min_confidence, on_change=told)
+            sinks.append(follower)   # stessa lista data alla pipeline di ascolto
             for lang in candidates:
                 engine.translator.preload([sp.mic_language], lang)
             synth.warmup(candidates)
-            mic_lang, mic_target = fallback, (lambda: heard["lang"])
+            mic_lang, mic_target = fallback, (lambda: follower.lang)
+            if direct:
+                from .config import SAMPLE_RATE
+
+                live_out = DeviceOutput(sp.mic_output, buffer_ms=150)
+                mic_source = direct_voice = DirectVoiceSource(mic_source, live_out, SAMPLE_RATE,
+                                                              lambda: follower.direct, sp.mic_direct_volume)
+                print(tr("Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); "
+                         "tradotta con gli altri.", out=live_out.name, lang=sp.mic_language.upper()), flush=True)
         else:
             if not engine.translator.can_translate(sp.mic_language, sp.mic_target):
                 raise SystemExit(tr("Nessun modello di traduzione {src}->{target}.", src=sp.mic_language, target=sp.mic_target))
@@ -400,7 +417,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         print(tr("Senso inverso: {mic} ({src}) -> {target} -> {out}", mic=mic_source.name, src=sp.mic_language,
                  target=sp.mic_target, out=mic_out.name), flush=True)
         if sp.mic_target == "auto":
-            print(tr("Ti sentono in: {lang}", lang=mic_lang.upper()), flush=True)
+            told(follower.lang)
     if cfg.stream.enabled:
         print(tr("Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).",
                  ms=cfg.stream.interval_ms), flush=True)
@@ -470,6 +487,9 @@ def cmd_run(a: argparse.Namespace) -> int:
     if passthrough is not None:
         print(tr("Voce originale in diretta: {n} blocchi scartati", n=passthrough.dropped)
               + (" — " + tr("ERRORE: {error}", error=repr(passthrough.error)) if passthrough.error else ""))
+    if direct_voice is not None and (direct_voice.dropped or direct_voice.error):
+        print(tr("Voce originale in diretta: {n} blocchi scartati", n=direct_voice.dropped)
+              + (" — " + tr("ERRORE: {error}", error=repr(direct_voice.error)) if direct_voice.error else ""))
     if a.file and a.fast:
         print(tr("Nota: con --fast contano solo asr_ms, repair_ms e mt_ms; attese e totale non sono realistici."))
     if cfg.timings_csv:

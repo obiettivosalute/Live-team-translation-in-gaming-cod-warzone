@@ -172,6 +172,9 @@
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Fortlaufender Modus: Die Übersetzung kommt stückweise, während jemand spricht (eine Transkription alle {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Stimme: {n} Phrasen aus dem Phrasenbuch im Speicher bereit ({new} jetzt synthetisiert, der Rest von der Festplatte gelesen).",
   "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Phrasenbuch: {n} Phrasen vorzeitig ausgegeben, ohne das Ende der Stille abzuwarten.",
-  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Fortlaufender Modus: {n} Stücke übersetzt, während der Satz noch lief."
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Fortlaufender Modus: {n} Stücke übersetzt, während der Satz noch lief.",
+  "Auto + la tua voce vera con chi parla la tua lingua": "Auto + deine echte Stimme für alle, die deine Sprache sprechen",
+  "Ti sentono con la tua voce vera": "Sie hören deine echte Stimme",
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Echte Stimme live auf {out}, wenn der zuletzt gehörte Mitspieler deine Sprache ({lang}) spricht; für die anderen übersetzt."
  }
 }

@@ -172,6 +172,9 @@
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Mode en flux : la traduction sort par morceaux pendant que quelqu'un parle (une transcription toutes les {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Voix : {n} phrases du recueil prêtes en mémoire ({new} synthétisées maintenant, les autres lues sur le disque).",
   "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Recueil : {n} phrases émises en avance, sans attendre la fin du silence.",
-  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Mode en flux : {n} morceaux traduits alors que la phrase était encore en cours."
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Mode en flux : {n} morceaux traduits alors que la phrase était encore en cours.",
+  "Auto + la tua voce vera con chi parla la tua lingua": "Auto + ta vraie voix avec ceux qui parlent ta langue",
+  "Ti sentono con la tua voce vera": "Ils entendent ta vraie voix",
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Vraie voix en direct sur {out} quand le dernier coéquipier entendu parle ta langue ({lang}) ; traduite pour les autres."
  }
 }

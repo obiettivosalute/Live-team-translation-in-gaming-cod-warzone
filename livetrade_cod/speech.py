@@ -475,6 +475,61 @@ class PassthroughSource:
         self.source.stop()
 
 
+class DirectVoiceSource(PassthroughSource):
+    """Senso inverso: fa passare il microfono vero sul microfono virtuale finche' `direct()` e' vero.
+
+    Serve quando i compagni parlano gia' la tua lingua: tradurti non ha senso, ti devono sentire com'e'.
+    Quando `direct()` e' falso sul cavo va silenzio (ci parla la voce tradotta, da un altro flusso sullo stesso
+    dispositivo). Il passaggio e' sfumato su circa un decimo di secondo: un taglio netto si sente come uno schiocco.
+    """
+
+    def __init__(self, source, output: AudioOutput, rate: int, direct, volume: float = 1.0, step: float = 0.34) -> None:
+        self.direct = direct
+        self.step = step
+        self._gain = 1.0 if direct() else 0.0
+        super().__init__(source, output, rate, volume)
+        self.name = tr("{name}, originale in diretta su {out}", name=source.name, out=output.name)
+
+    def gain(self) -> float:
+        goal = 1.0 if self.direct() else 0.0
+        self._gain = min(goal, self._gain + self.step) if goal > self._gain else max(goal, self._gain - self.step)
+        return self._gain
+
+
+class LanguageFollower:
+    """Sink della pipeline di ascolto: tiene la lingua dell'ultimo compagno sentito, tra quelle ammesse.
+
+    `own` (la tua lingua) entra tra quelle ammesse solo con la voce vera in diretta. In quel caso un cambio
+    sbagliato costa caro (gli stranieri sentirebbero italiano, o gli italiani una voce sintetica), quindi la
+    lingua cambia solo su frasi abbastanza lunghe e capite bene.
+    """
+
+    def __init__(self, candidates: list[str], start: str, own: str = "", min_words: int = 0,
+                 min_confidence: float = 0.0, on_change=None) -> None:
+        self.candidates = list(dict.fromkeys(candidates + ([own] if own else [])))
+        self.lang = start
+        self.own = own
+        self.min_words = min_words
+        self.min_confidence = min_confidence
+        self.on_change = on_change
+
+    @property
+    def direct(self) -> bool:
+        return bool(self.own) and self.lang == self.own
+
+    def emit(self, sub: Subtitle) -> None:
+        if not sub.final or sub.src_lang not in self.candidates or sub.src_lang == self.lang:
+            return
+        if self.own:
+            if len(sub.words) < self.min_words:
+                return
+            if sub.words and sum(w.prob for w in sub.words) / len(sub.words) < self.min_confidence:
+                return
+        self.lang = sub.src_lang
+        if self.on_change:
+            self.on_change(self.lang)
+
+
 def engine_for_languages(engine, languages: list[str]):
     """Copia leggera di un Engine con altre lingue attese in ingresso (es. solo 'it' per il tuo
     microfono). Modelli, traduttore e blocco GPU restano gli stessi oggetti: niente VRAM in piu'."""

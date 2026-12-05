@@ -114,5 +114,10 @@
   "donate_text": "Gefällt dir livetrade-cod? Eine Spende hilft dem Projekt zu wachsen.",
   "donate_btn": "SPENDEN",
   "donate_title": "Spende mit PayPal",
-  "donate_ask": "Spendenbetrag in Euro:"
+  "donate_ask": "Spendenbetrag in Euro:",
+  "close_ask": "Soll livetrade-cod im Hintergrund weiterlaufen, im Infobereich neben der Uhr?\n\nJa: Das Fenster schließt sich, das Programm übersetzt weiter; über das Symbol öffnest du es wieder.\nNein: Das Programm wird ganz beendet.",
+  "close_stay": "Ja, weiterlaufen lassen",
+  "close_quit": "Nein, Programm beenden",
+  "close_remember": "Nicht mehr fragen",
+  "close_ask_again": "Bei jedem Schließen des Fensters fragen"
 }

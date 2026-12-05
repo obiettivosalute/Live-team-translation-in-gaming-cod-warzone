@@ -172,6 +172,9 @@
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Потоковый режим: перевод выходит по частям, пока кто-то говорит (одна расшифровка каждые {ms} мс).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Голос: фраз из разговорника готово в памяти: {n} (синтезировано сейчас: {new}, остальные прочитаны с диска).",
   "Frasario: {n} frasi uscite in anticipo, senza aspettare la fine del silenzio.": "Разговорник: фраз выдано заранее, без ожидания конца паузы: {n}.",
-  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Потоковый режим: частей переведено, пока фраза ещё звучала: {n}."
+  "Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.": "Потоковый режим: частей переведено, пока фраза ещё звучала: {n}.",
+  "Auto + la tua voce vera con chi parla la tua lingua": "Авто + ваш настоящий голос для говорящих на вашем языке",
+  "Ti sentono con la tua voce vera": "Вас слышат с настоящим голосом",
+  "Voce vera in diretta su {out} quando l'ultimo compagno sentito parla la tua lingua ({lang}); tradotta con gli altri.": "Настоящий голос напрямую на {out}, когда последний услышанный напарник говорит на вашем языке ({lang}); для остальных — перевод."
  }
 }

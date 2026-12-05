@@ -29,6 +29,7 @@ DEFAULTS = {
     "target": "en", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
     "passthrough": True, "mic_on": False, "mic": "", "mic_target": "auto", "mic_output": "CABLE Input",
     "silence_ms": 400, "share": False, "stream": False, "close_to_tray": True,
+    "close_asked": False,   # falso: alla chiusura della finestra si chiede se restare attivi in background
 }
 
 SHARE_TEXT = (
@@ -87,8 +88,11 @@ def build_args(s: dict, config_file: str | None = None) -> list[str]:
         if s["passthrough"] and s["mode"] == "dedicata":
             args.append("--passthrough")   # sulla linea generale l'originale lo senti gia'
     if s["mic_on"] and s["mic_target"] != s["target"]:
-        args += ["--mic", s["mic"] or "predefinito", "--mic-language", s["target"], "--mic-target", s["mic_target"],
-                 "--mic-output", s["mic_output"]]
+        direct = s["mic_target"] == "diretta"    # auto, e in piu' la voce vera con chi parla la tua lingua
+        args += ["--mic", s["mic"] or "predefinito", "--mic-language", s["target"],
+                 "--mic-target", "auto" if direct else s["mic_target"], "--mic-output", s["mic_output"]]
+        if direct:
+            args.append("--mic-direct")
     return args
 
 
@@ -553,7 +557,8 @@ class MainWindow(QtWidgets.QMainWindow):
             col.addWidget(CableInstaller(t("VB-CABLE non è installato: senza microfono virtuale i compagni non "
                                            "possono sentire la tua voce tradotta.")))
         self.mic = _combo([("", t("Microfono predefinito"))] + [(n, n) for n in d["mics"]], s["mic"])
-        voices = [("auto", t("Auto (lingua dell'ultimo compagno)"))] + \
+        voices = [("auto", t("Auto (lingua dell'ultimo compagno)")),
+                  ("diretta", t("Auto + la tua voce vera con chi parla la tua lingua"))] + \
                  [(c, lang_name(c)) for c in LANG_CODES if c in VOICE_LANGS and c != s["target"]]
         self.mic_target = _combo(voices, s["mic_target"] if s["mic_target"] != s["target"] else "auto")
         self.mic_output = _combo([(n, n) for n in d["outputs"]] or [("CABLE Input", "CABLE Input")], s["mic_output"])
@@ -618,6 +623,7 @@ class MainWindow(QtWidgets.QMainWindow):
         s["share"] = self.share.isChecked()
         s["stream"] = bool(self.stream.currentData())
         s["close_to_tray"] = self.tray_keep.isChecked()
+        s["close_asked"] = not self.ask_close.isChecked()
         return s
 
     # ---- modifiche a traduzione in corso ---------------------------------------------------------
@@ -849,6 +855,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tray_keep.setChecked(bool(self.settings.get("close_to_tray", True)))
         self.tray_keep.setVisible(self.tray is not None)
         lay.addWidget(self.tray_keep)
+        self.ask_close = QtWidgets.QCheckBox(h["close_ask_again"])
+        self.ask_close.setChecked(not self.settings.get("close_asked", False))
+        self.ask_close.setVisible(self.tray is not None)
+        lay.addWidget(self.ask_close)
         self._refresh_support(collect=False)
         return page
 
@@ -924,7 +934,28 @@ class MainWindow(QtWidgets.QMainWindow):
         self._build()     # la procedura puo' aver cambiato lingua e scelte: si ridisegna tutto
         self._log(t("Configurazione salvata."))
 
+    def ask_on_close(self) -> tuple[bool, bool]:
+        """Chiede se restare attivi in background. Restituisce (resta attivo, non chiederlo piu')."""
+        h = self.help
+        box = QtWidgets.QMessageBox(self)
+        box.setWindowTitle("livetrade-cod")
+        box.setIcon(QtWidgets.QMessageBox.Icon.Question)
+        box.setText(h["close_ask"])
+        stay = box.addButton(h["close_stay"], QtWidgets.QMessageBox.ButtonRole.YesRole)
+        box.addButton(h["close_quit"], QtWidgets.QMessageBox.ButtonRole.NoRole)
+        box.setDefaultButton(stay)
+        box.setEscapeButton(stay)             # chiudere la domanda senza rispondere non deve chiudere il programma
+        remember = QtWidgets.QCheckBox(h["close_remember"])
+        remember.setChecked(True)             # chiesto una volta sola, a meno che uno non tolga la spunta
+        box.setCheckBox(remember)
+        box.exec()
+        return box.clickedButton() is stay, remember.isChecked()
+
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
+        if self.tray is not None and not self._quitting and self.ask_close.isChecked():
+            keep, remember = self.ask_on_close()
+            self.tray_keep.setChecked(keep)           # la risposta diventa la scelta, modificabile dalla scheda Supporto
+            self.ask_close.setChecked(not remember)
         save_settings(self.collect())
         if self.tray is not None and not self._quitting and self.settings.get("close_to_tray", True):
             event.ignore()                # resta attivo vicino all'orologio: si chiude dal menu dell'icona
@@ -1136,6 +1167,9 @@ def release_instance() -> None:
 
 
 def main() -> int:
+    from . import winshell
+
+    winshell.set_app_id()                     # sulla barra delle applicazioni: icona del programma, non di Python
     app = QtWidgets.QApplication(sys.argv[:1])
     if already_running():
         return 0                              # la finestra gia' aperta torna in primo piano: niente seconda copia
@@ -1150,5 +1184,6 @@ def main() -> int:
     window = MainWindow(settings, devices)
     claim_instance(window.show_window)
     window.show()
+    winshell.set_relaunch(int(window.winId()), winshell.relaunch_values())   # fissata alla barra: riapre il programma
     window.check_updates()
     return app.exec()
