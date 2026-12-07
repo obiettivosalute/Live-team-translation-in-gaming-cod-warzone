@@ -10,7 +10,7 @@
   "game_mic_off": "<b>Il tuo microfono.</b> Lascia il tuo microfono normale. Va cambiato solo se attivi «La tua voce tradotta verso i compagni»: in quel caso nel gioco si mette «{cable_out}».",
   "game_open_mic": "<b>Modalità del microfono.</b> Con la tua voce tradotta usa <b>Microfono aperto</b>. Con «Premi per parlare» rilasceresti il tasto prima che la traduzione sia stata detta, e i compagni non sentirebbero niente.",
   "game_windows": "<b>Windows.</b> Non cambiare il microfono predefinito di Windows: il programma deve continuare ad ascoltare il tuo microfono vero.",
-  "mic_note": "Nel gioco: Impostazioni › Audio › Chat vocale › Dispositivo microfono = «{cable_out}», modalità «Microfono aperto». I compagni sentono solo la voce tradotta, non la tua. Non cambiare il microfono predefinito di Windows. Con «Auto + la tua voce vera», quando l'ultimo compagno sentito parla la tua lingua passa la tua voce com'è.",
+  "mic_note": "Nel gioco: Impostazioni › Audio › Chat vocale › Dispositivo microfono = «{cable_out}», modalità «Microfono aperto». I compagni sentono la voce tradotta; una tua frase che non viene tradotta (capita male o senza traduzione) passa con la tua voce vera, così non va persa. Non cambiare il microfono predefinito di Windows. Con «Auto + la tua voce vera», quando l'ultimo compagno sentito parla la tua lingua passa la tua voce com'è.",
   "manual_title": "Manuale d'uso",
   "manual": [
     [
@@ -62,7 +62,7 @@
     ],
     [
       "I compagni sentono la mia voce vera, non la traduzione.",
-      "Nel gioco è ancora selezionato il tuo microfono vero: mettici «{cable_out}»."
+      "Nel gioco è ancora selezionato il tuo microfono vero: mettici «{cable_out}». Se succede solo ogni tanto è voluto: una frase capita male o senza traduzione passa con la tua voce vera invece di andare persa."
     ],
     [
       "Chi parla la mia lingua viene tradotto lo stesso, o la lingua è sbagliata.",

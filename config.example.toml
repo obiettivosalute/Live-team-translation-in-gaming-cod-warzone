@@ -2,6 +2,7 @@
 
 # share_url = ""              # vuoto = l'invio facoltativo delle frasi non e' nemmeno selezionabile (vedi README)
 registry_dir = "registro"   # un file per sessione, usato da `python -m livetrade_cod analyze`. Vuoto = niente registro
+priority = "normal"         # normal | above_normal | high: priorita' del motore in Windows. above_normal aiuta se il gioco occupa tutti i core, ma gli toglie tempo
 
 [audio]
 device = ""            # indice o parte del nome (vedi: python -m livetrade_cod devices). Vuoto = cio' che esce dalle cuffie predefinite
@@ -34,6 +35,7 @@ word_confidence = true    # false = niente correzione/marcatura delle parole inc
 outside_prob = 0.8        # lingua fuori elenco sentita con almeno questa probabilita': tradotta da quella, non forzata. 0 = spento
 outside_min_s = 0.6       # ... solo su almeno questi secondi di audio
 target_bias = 2.0         # nel dubbio tra la tua lingua e un'altra vince la tua (la frase non viene tradotta)
+spare_wait_ms = 150       # i lavori rimandabili (pezzi del modo a flusso, lingua a frase in corso) cedono il passo alle frasi finite e rinunciano dopo questa attesa
 
 [translate]
 target = "it"
@@ -42,6 +44,8 @@ phrasebook = "frasari/warzone.toml"  # frasi di gioco con resa fissa: saltano il
 phrase_fuzzy = 90       # somiglianza minima (0-100) con una frase del frasario
 backend = "opus"        # "madlad" = modello unico piu' grande (circa 3 GB), piu' fedele ma piu' lento
 beam_size = 2
+intra_threads = 2       # thread del traduttore su CPU: 4 e' un po' piu' veloce a macchina libera, 2 regge meglio con il gioco che occupa i core
+split_sentences = true  # piu' periodi nella stessa frase si traducono uno per volta (in blocco il modello ne perde)
 # [translate.models]
 # "pt-en" = "cartella\\locale\\o\\repo-huggingface"
 
@@ -65,6 +69,8 @@ screen = 0
 show_source = false    # true: mostra anche la frase originale, in piccolo
 opacity = 140          # sfondo del riquadro, 0-255
 show_latency = false
+own = true             # senso inverso: una riga [TU] dice come ti sentono (la tua lingua = voce vera, oppure la traduzione detta)
+own_hold_s = 3.0       # ...e per quanti secondi resta
 
 [speech]
 enabled = false        # true (o --speak): la traduzione viene anche detta ad alta voce
@@ -90,6 +96,7 @@ mic = ""               # tuo microfono: indice, parte del nome, o "predefinito".
 mic_language = "it"
 mic_target = "en"      # lingua in cui ti sentono i compagni (it, en, es, fr, pt), oppure "auto": quella dell'ultimo compagno che ha parlato
 mic_output = "CABLE Input"
+mic_fallback = true    # una tua frase che non viene detta tradotta (non capita, incerta, senza traduzione) passa con la tua voce vera
 # [speech.voices]
 # it = "if_sara"       # predefinite: it im_nicola, en am_michael, es em_alex, fr ff_siwis
 

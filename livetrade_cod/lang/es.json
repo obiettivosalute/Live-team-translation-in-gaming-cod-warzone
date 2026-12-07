@@ -180,6 +180,22 @@
   "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "Por la huella de la voz: el compañero A siempre tiene la misma voz, el B otra. En frases muy cortas vale el último compañero reconocido. Las letras valen para la sesión.",
   "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Reconocimiento de quién habla activo: cada compañero tiene una letra (A, B, C…) y una voz propia.",
   "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "ATENCIÓN: reconocimiento de quién habla no disponible ({error}): una sola voz para todos.",
-  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Compañeros distinguidos por la voz: {n} ({unsure} frases atribuidas sin certeza)."
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Compañeros distinguidos por la voz: {n} ({unsure} frases atribuidas sin certeza).",
+  ", di cui {n} con la tua voce vera (non tradotte)": ", de ellas {n} con tu voz real (sin traducir)",
+  "Le tue frasi: {said} dette tradotte, {live} con la tua voce vera in diretta, {again} con la tua voce vera perché non tradotte, {lost} non dette.": "Tus frases: {said} dichas traducidas, {live} con tu voz real en directo, {again} con tu voz real por no estar traducidas, {lost} no dichas.",
+  "Precedenza alle frasi finite: {n} lavori rimandabili lasciati perdere perché i modelli erano occupati.": "Prioridad a las frases terminadas: {n} tareas aplazables descartadas porque los modelos estaban ocupados.",
+  "Una tua frase che non viene detta tradotta (non capita, incerta o senza traduzione) passa con la tua voce vera: niente va perso.": "Una frase tuya que no se dice traducida (no entendida, dudosa o sin traducción) pasa con tu voz real: no se pierde nada.",
+  "la tua voce vera": "tu voz real",
+  "la tua voce vera, in diretta": "tu voz real, en directo",
+  "la tua voce vera ({why})": "tu voz real ({why})",
+  "non detta ({why})": "no dicha ({why})",
+  "non detta": "no dicha",
+  "TU": "TÚ",
+  "frase non capita": "frase no entendida",
+  "traduzione incerta": "traducción dudosa",
+  "nessuna traduzione": "sin traducción",
+  "nessuna voce per quella lingua": "sin voz para ese idioma",
+  "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Mostrar en los subtítulos cómo te oyen: tu idioma si pasa tu voz real, la traducción si se dice esa",
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Subtítulos de lo que dices: tu idioma o la traducción que se dice"
  }
 }

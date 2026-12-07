@@ -25,6 +25,41 @@ from rapidfuzz import fuzz, process
 
 _CLAUSE_RE = re.compile(r"[,.;:!?¡¿…]+")
 
+# La somiglianza serve a perdonare una storpiatura ("lobby de merda" per "lobby de mierda"), non a cambiare il
+# senso. Se tra la frase sentita e quella del frasario cambia una di queste parole non e' la stessa frase:
+# negazioni, chi fa l'azione, numeri, direzioni. Nei registri: "I can hear you" -> "Non ti sento" (somiglianza
+# 93), "tengo munición" -> "non ho munizioni", "ti hanno ucciso" -> "I'm dead".
+_PIVOT = frozenset("""
+    no non not t nt n ne pas nicht kein keine keinen nie ni sin senza mai never nunca jamais without
+    io tu te mi ti ci vi si lo li gli ho hai ha hanno sto stai sta stanno sono sei siamo
+    i you he she we they me him her us them my your
+    yo el se nos estoy estas esta estan tengo tienes tiene voy vas va soy
+    je il on j m ich du er wir mich dich ihn
+    un uno una due tre quattro one two three four dos tres cuatro deux trois quatre ein zwei drei vier
+    su giu sopra sotto sinistra destra dentro fuori up down left right above below inside outside
+    arriba abajo izquierda derecha adentro afuera gauche droite haut bas links rechts oben unten
+    nord sud est ovest north south east west norte sur este oeste
+""".split())
+
+
+def same_sense(heard: str, known: str) -> bool:
+    """Vero se due frasi simili (gia' normalizzate) dicono la stessa cosa, per quanto si puo' vedere dalle parole."""
+    a, b = heard.split(), known.split()
+    only_a, only_b = [w for w in a if w not in b], [w for w in b if w not in a]
+    pivot = lambda w: w in _PIVOT or w.isdigit()
+    if len(only_a) != len(only_b):
+        return not any(pivot(w) for w in only_a + only_b)   # una parola in piu' o in meno: non una di quelle
+    for x, y in zip(only_a, only_b):
+        if pivot(x) or pivot(y):
+            # la stessa parola scritta male ("mee" per "me", "sottofine" per "sotto") si perdona; un'altra no
+            short, long = sorted((x, y), key=len)
+            if pivot(x) and pivot(y) or not pivot(short) or not long.startswith(short):
+                return False
+        # "porti"/"porto", "lontani"/"lontano": in italiano e spagnolo l'ultima vocale dice chi e quanti
+        elif len(x) == len(y) > 3 and x[:-1] == y[:-1] and x[-1] in "aeio" and y[-1] in "aeio":
+            return False
+    return True
+
 
 def normalize(text: str) -> str:
     """Minuscole, senza accenti ne' punteggiatura: Whisper non e' costante su nessuna delle tre."""
@@ -80,9 +115,11 @@ class Phrasebook:
         i = index.get(norm)
         if i is None and len(norm) >= 6 and self.fuzzy < 100:
             # frasi corte ("push", "left") solo identiche: una lettera di differenza cambia il senso
-            hit = process.extractOne(norm, self._keys[src], scorer=fuzz.ratio, score_cutoff=self.fuzzy)
-            if hit:
-                i = index[hit[0]]
+            for key, _, _ in process.extract(norm, self._keys[src], scorer=fuzz.ratio, score_cutoff=self.fuzzy,
+                                             limit=4):
+                if same_sense(norm, key):
+                    i = index[key]
+                    break
         if i is None:
             return None
         variants = self.entries[i].get(tgt)

@@ -9,20 +9,27 @@ keep = [
 ]
 
 # Parole attese: aiutano il riconoscitore e la correzione, ma vengono tradotte normalmente.
-# Insieme a "keep", i primi 60 termini sono passati a Whisper come suggerimento.
+# Insieme a "keep", i primi 80 termini sono passati a Whisper come suggerimento.
+# Un termine di una sola parola e' anche un bersaglio della correzione per somiglianza: le parole corte o
+# vicine a parole comuni vanno scritte con una parola accanto ("the Dam", non "Dam": nei registri "Damn"
+# diventava "Dam"; "res me", non "res": "tres" e "rest" diventerebbero "res").
 hints = [
-  "res", "rez", "buy station", "self revive", "airstrike", "cluster strike", "precision airstrike",
+  "res me", "rez me", "buy station", "self revive", "airstrike", "cluster strike", "precision airstrike",
   "bounty", "contract", "scavenger", "recon", "plate", "plates", "armor box", "ammo box",
   "munitions box", "gas mask", "balloon", "heartbeat sensor", "stun", "flash", "smoke", "sniper",
   "shotgun", "one shot", "third party", "rotate", "flank", "push", "revive", "knocked",
-  "squad wipe", "team wipe", "Stadium", "Airport", "Downtown", "Hospital", "Prison", "TV Station",
-  "Train Station", "Dam", "Quarry", "Lumber", "Farmland", "Military Base",
-  "placas", "tumbado", "revíveme", "campeando", "la tienda", "francotirador", "arriba", "abajo",
-  "detrás", "a la izquierda", "a la derecha", "me mataron", "el gas", "la zona",
+  "squad wipe", "team wipe", "chopper", "Stadium", "Airport", "Downtown", "Hospital", "Prison", "TV Station",
+  "Train Station", "the Dam", "Quarry", "Lumber Yard", "Farmland", "Military Base",
+  "placas", "tumbado", "revíveme", "campeando", "la tienda", "francotirador",
+  "detrás", "a la izquierda", "a la derecha", "me mataron", "el gas", "la zona", "lagga",
 ]
 
 # Intercalari e insulti di contorno: tolti prima della traduzione, restano nel testo originale mostrato.
-fillers = ["marico", "marica", "mari", "loco", "chamo", "mano", "huevón", "weón", "wey", "güey", "boludo", "parce", "pana"]
+# Gli ultimi quattro vengono dai registri: "figa" detto al microfono arrivava ai compagni come "pussy".
+fillers = [
+  "marico", "marica", "mari", "loco", "chamo", "mano", "huevón", "weón", "wey", "güey", "boludo", "parce", "pana",
+  "figa", "zio", "bro", "raga",
+]
 
 # Storpiature frequenti del riconoscitore -> forma corretta (senza distinzione maiuscole/minuscole).
 [aliases]
@@ -41,32 +48,56 @@ fillers = ["marico", "marica", "mari", "loco", "chamo", "mano", "huevón", "weó
 "re deploy" = "redeploy"
 "sem tex" = "semtex"
 "clay more" = "claymore"
+# dai registri delle partite
+"bystation" = "buy station"
+"buystation" = "buy station"
+"bye loadout" = "buy loadout"
+"l 'oddy" = "il loadout"
+"l'oddy" = "il loadout"
+"loady" = "loadout"
+"loadie" = "loadout"
+"slagga" = "lagga"
+"mi larga" = "mi lagga"
+"pushado" = "pushato"
+"pusciato" = "pushato"
 
 # Rese fisse per lingua di arrivo: sostituiscono la traduzione automatica di quel termine.
 [translations.it]
 "plates" = "piastre"
 "plate" = "piastra"
+"armor plates" = "piastre"
+"armor plate" = "piastra"
 "one shot" = "a un colpo"
 "third party" = "terza squadra"
 "squad wipe" = "squadra eliminata"
 "team wipe" = "squadra eliminata"
 "self revive" = "auto-rianimazione"
+"self res" = "auto-rianimazione"
 "buy station" = "stazione acquisti"
 "knocked" = "atterrato"
 "cracked" = "senza corazza"
 "res me" = "rianimami"
 "rez me" = "rianimami"
 "revive me" = "rianimami"
+"res" = "rianimazione"
 "I'm down" = "sono a terra"
 "buy back" = "ricompra"
 # dai registri delle partite: il traduttore rendeva "camping" con "campeggio", "loadouts" con "carichi",
-# "sniping" con "tagliente"
+# "sniping" con "tagliente", "res" con "riserva", "lagging" con "in ritardo"
 "camping" = "camperando"
 "camper" = "camper"
 "campers" = "camper"
 "loadouts" = "loadout"
 "sniping" = "cecchinando"
 "sniped" = "cecchinato"
+"lag" = "lag"
+"lagging" = "laggando"
+"laggy" = "laggoso"
+"trios" = "terzetti"
+"quads" = "quartetti"
+"nade" = "granata"
+"nades" = "granate"
+"dead silence" = "Dead Silence"
 "placas" = "piastre"
 "placa" = "piastra"
 "revíveme" = "rianimami"
@@ -78,10 +109,103 @@ fillers = ["marico", "marica", "mari", "loco", "chamo", "mano", "huevón", "weó
 "la tienda" = "la stazione acquisti"
 "una tienda" = "una stazione acquisti"
 
+# Il gergo italiano detto al microfono: senza queste rese il traduttore dava "hits" per "colpi", "cane" per
+# "canna", "shopping station" per "stazione acquisti", "size" per "taglia", "launch" per "lancio" e frasi
+# inventate per "lagga" e "ressare".
 [translations.en]
 "piastre" = "plates"
 "piastra" = "plate"
+"colpi" = "shots"
+"lagga" = "is lagging"
+"laggando" = "lagging"
+"laggava" = "was lagging"
+"laggato" = "laggy"
+"pingato" = "pinged"
+"ressare" = "res"
+"ressarti" = "res you"
+"ressarmi" = "res me"
+"ressami" = "res me"
+"ressalo" = "res him"
+"ressato" = "revived"
+"droppa" = "drop"
+"droppare" = "drop"
+"droppato" = "dropped"
+"canna" = "barrel"
+"terzetti" = "trios"
+"quartetti" = "quads"
+"stazione acquisti" = "buy station"
+"la taglia" = "the bounty"
+"una taglia" = "a bounty"
+"il lancio" = "the loadout"
+"un lancio" = "a loadout"
 
 [translations.es]
 "plates" = "placas"
 "plate" = "placa"
+"piastre" = "placas"
+"piastra" = "placa"
+"colpi" = "balas"
+"lagga" = "va con lag"
+"craccato" = "sin placas"
+"camperano" = "campean"
+"campera" = "campea"
+"pingato" = "marcado"
+"ressare" = "revivir"
+"ressarti" = "revivirte"
+"ressarmi" = "revivirme"
+"ressami" = "revíveme"
+"ressalo" = "revívelo"
+"droppa" = "suelta"
+"droppare" = "soltar"
+"canna" = "cañón"
+"terzetti" = "tríos"
+"quartetti" = "cuartetos"
+"stazione acquisti" = "tienda"
+"la taglia" = "la recompensa"
+"una taglia" = "una recompensa"
+"il lancio" = "el loadout"
+"un lancio" = "un loadout"
+
+[translations.fr]
+"plates" = "plaques"
+"plate" = "plaque"
+"piastre" = "plaques"
+"piastra" = "plaque"
+"colpi" = "balles"
+"lagga" = "lag"
+"ressare" = "réanimer"
+"canna" = "canon"
+"terzetti" = "trios"
+"quartetti" = "quads"
+"stazione acquisti" = "station d'achat"
+"la taglia" = "la prime"
+"una taglia" = "une prime"
+"il lancio" = "le loadout"
+"un lancio" = "un loadout"
+
+[translations.de]
+"plates" = "Platten"
+"plate" = "Platte"
+"piastre" = "Platten"
+"piastra" = "Platte"
+"colpi" = "Kugeln"
+"lagga" = "laggt"
+"ressare" = "wiederbeleben"
+"canna" = "Lauf"
+"terzetti" = "Trios"
+"quartetti" = "Quads"
+"stazione acquisti" = "Kaufstation"
+"la taglia" = "das Kopfgeld"
+"una taglia" = "ein Kopfgeld"
+"il lancio" = "das Loadout"
+"un lancio" = "ein Loadout"
+
+# Intercalari che lo sono solo in certe lingue: altrove sono parole normali e restano ("dammi una mano").
+# Quelli non elencati qui si tolgono in ogni lingua. Le versioni precedenti alla 0.11.0 ignorano questa tabella.
+[filler_langs]
+"mano" = ["es"]
+"mari" = ["es"]
+"loco" = ["es"]
+"zio" = ["it"]
+"figa" = ["it"]
+"raga" = ["it"]

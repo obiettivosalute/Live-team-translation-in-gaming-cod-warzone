@@ -59,18 +59,20 @@ class RegistrySink:
             root._f.flush()
 
     def voice(self, uid: int, outcome: str, ms: float | None = None) -> None:
-        """Cosa ne ha fatto la voce sintetica di una frase: detta, in_ritardo, incerta, senza_voce, errore."""
+        """Cosa ne ha fatto la voce di una frase: detta, in_ritardo, incerta, senza_voce, errore, e nel senso
+        inverso voce_vera (passata con la tua voce invece che tradotta)."""
         self._write({"voce": {"dir": self.direction, "uid": uid, "esito": outcome,
                               **({"ms": round(ms)} if ms is not None else {})}})
 
     def emit(self, sub: Subtitle) -> None:
-        if not sub.final:
+        if not sub.final or not sub.src_text:   # senza testo: tua frase passata senza essere riconosciuta
             return
         self._write({
             "t": time.strftime("%H:%M:%S"), "dir": self.direction, "uid": sub.uid, "lang": sub.src_lang,
             **({"detected": [sub.detected, round(sub.detected_prob, 2)]} if sub.detected else {}),
             **({"speaker": sub.who} if sub.who else {}),
             "source": sub.src_text, "text": sub.text, "translated": sub.translated, "via": sub.via,
+            **({"voice": sub.voice, **({"why": sub.why} if sub.why else {})} if sub.voice else {}),
             "timings": {k: round(v, 1) for k, v in sub.timings.items()},
             "words": [[w.text, round(w.prob, 3), w.status] for w in sub.words],
         })
@@ -220,7 +222,8 @@ def analyze(directory: str, phrasebook: Phrasebook, default_target: str = "it", 
         out += ["## Voce sintetica", "",
                 "- Esiti: " + ", ".join(f"{k} {n}" for k, n in by_outcome.most_common()),
                 "  (`incerta` = riconosciuta con poca sicurezza, solo sottotitolo; `in_ritardo` = sarebbe partita"
-                " troppo tardi; `senza_voce` = nessuna voce per quella lingua)"]
+                " troppo tardi; `senza_voce` = nessuna voce per quella lingua; `voce_vera` = tua frase non"
+                " tradotta, passata con la tua voce)"]
         if delays:
             out.append(f"- Dalla fine del parlato all'inizio della voce: mediana {statistics.median(delays):.0f} ms,"
                        f" p90 {_pct(delays, 0.9):.0f} ms")

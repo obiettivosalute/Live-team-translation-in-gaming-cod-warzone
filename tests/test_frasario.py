@@ -164,6 +164,20 @@ def test_engine_handles_language_outside_the_list():
     sub = e.process(utt, "it")
     assert (sub.src_lang, sub.via, sub.translated) == ("it", "uguale", False)
 
+    e = engine(AsrResult("en", "x", [Word("Yeah.", 0.9)], False, "en", 0.9), loaded={"en"})   # corta e resa identica
+    sub = e.process(utt, "it")
+    assert (sub.via, sub.translated, sub.text) == ("uguale", False, "Yeah.")         # non e' una traduzione: non va detta
+
+    from livetrade_cod.glossary import Glossary as G
+    e = engine(AsrResult("en", "x", [Word("Bro.", 0.9)], False, "en", 0.9), loaded={"en"})
+    e.repairer = Repairer(G(fillers=["bro"]), e.cfg.repair)                          # solo un intercalare
+    sub = e.process(utt, "it")
+    assert (sub.translated, sub.via, sub.text) == (False, "", "Bro.") and e.translator.calls == []
+    e = engine(AsrResult("en", "x", [Word(w, 0.9) for w in "Bro, he went upstairs.".split()], False, "en", 0.9), {"en", "de"})
+    e.repairer = Repairer(G(fillers=["bro"]), e.cfg.repair)
+    e.translator.translate = lambda text, src, tgt: "È andato di sopra."
+    assert e.process(utt, "it").text == "È andato di sopra."                         # con altro attorno si traduce
+
 
 class FakeEngine:
     def __init__(self):
@@ -547,8 +561,10 @@ def _engine_strings():
     from pathlib import Path
     import livetrade_cod
 
-    found = {"ascolto", "microfono"}                      # etichette passate per variabile
-    for name in ("cli", "sinks", "timing", "speech", "audio", "vad", "tts", "pipeline"):
+    from livetrade_cod.sinks import OWN_WHY
+
+    found = {"ascolto", "microfono", *OWN_WHY.values()}   # etichette passate per variabile
+    for name in ("cli", "sinks", "timing", "speech", "audio", "vad", "tts", "pipeline", "overlay"):
         tree = ast.parse((Path(livetrade_cod.__file__).parent / f"{name}.py").read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr" and node.args \
@@ -1109,3 +1125,52 @@ def test_each_recognized_teammate_gets_their_own_voice():
     assert [sink.voice_of(i, "it") for i in (-1, 0, 1, 2, 3)] == [None, "im_nicola", "if_sara", "am_puck", "im_nicola"]
     assert sink.voice_of(1, "de") is None
     assert "--speakers" in build_args(dict(DEFAULTS, speakers=True)) and "--speakers" not in build_args(dict(DEFAULTS))
+
+
+def test_fuzzy_match_never_flips_negation_subject_number_or_direction():
+    """La somiglianza perdona una storpiatura, non una parola che cambia il senso (visto nei registri)."""
+    from livetrade_cod.phrasebook import same_sense
+
+    pb = Phrasebook([
+        {"it": ["non ti sento"], "en": ["I can't hear you"], "es": ["no te escucho"]},
+        {"it": ["non ho munizioni"], "en": ["I'm out of ammo"], "es": ["no tengo munición"]},
+        {"it": ["sto ricaricando"], "en": ["reloading"]},
+        {"it": ["sono morto", "mi hanno ucciso"], "en": ["I'm dead"]},
+        {"it": ["ti porto i soldi"], "en": ["I'll drop you money"]},
+        {"it": ["uno a sinistra"], "en": ["one on the left"]},
+        {"it": ["lobby di merda"], "en": ["this lobby is shit"], "es": ["lobby de mierda"]},
+        {"it": ["non capisco se sono sopra o sotto"], "en": ["I can't tell if they're above or below"]},
+    ])
+    assert pb.lookup("I can hear you", "en", "it") is None             # era "Non ti sento" (somiglianza 93)
+    assert pb.lookup("tengo munición", "es", "it") is None             # era "Non ho munizioni"
+    assert pb.lookup("yo tengo munición", "es", "it") is None
+    assert pb.lookup("sta ricaricando", "it", "en") is None            # lui, non io
+    assert pb.lookup("ti hanno ucciso", "it", "en") is None
+    assert pb.lookup("ti porti i soldi", "it", "en") is None           # l'ultima vocale dice chi
+    assert pb.lookup("uno a sinistre", "it", "en") is None             # una direzione non si indovina
+    assert pb.lookup("one on the leftt", "en", "it") == "Uno a sinistra"         # la stessa parola con una lettera in piu'
+    assert pb.lookup("one on the right", "en", "it") is None
+    assert pb.lookup("lobby de merda", "es", "en") == "This lobby is shit"       # storpiatura: passa ancora
+    assert pb.lookup("I cant hear you", "en", "it") is None            # "cant" non e' "can t": meglio il traduttore
+    assert pb.lookup("non capisco se sono sopra o sottofine", "it", "en") == "I can't tell if they're above or below"
+    assert pb.lookup("sto ricaricandoo", "it", "en") == "Reloading"
+    assert same_sense("revive mee", "revive me") and not same_sense("he is here", "she is here")
+    assert not same_sense("3 on the roof", "2 on the roof") and not same_sense("sono lontani", "sono lontano")
+
+
+def test_fillers_are_stripped_only_in_their_own_language():
+    from livetrade_cod.config import RepairConfig
+    from livetrade_cod.glossary import Glossary, Repairer
+
+    r = Repairer(Glossary(fillers=["mano", "bro"], filler_langs={"mano": ["es"]}), RepairConfig())
+    assert r.strip_fillers("dale mano, vamos", "es") == "dale vamos"
+    assert r.strip_fillers("dammi una mano", "it") == "dammi una mano"          # in italiano e' una mano
+    assert r.strip_fillers("dammi una mano bro", "it") == "dammi una mano"      # "bro" lo e' ovunque
+    assert r.strip_fillers("dammi una mano") == "dammi una"                     # lingua ignota: come prima
+    assert r.protect("dammi una mano", "en", "it")[0] == "dammi una mano"
+
+    shipped = Glossary.load("glossaries/warzone.toml")
+    assert set(shipped.filler_langs) <= {f.lower() for f in shipped.fillers}    # solo intercalari che esistono
+    real = Repairer(shipped, RepairConfig())
+    assert real.strip_fillers("dammi una mano", "it") == "dammi una mano"
+    assert real.strip_fillers("figa, sono a terra", "it") == "sono a terra"

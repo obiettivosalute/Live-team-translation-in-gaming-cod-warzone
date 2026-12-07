@@ -10,7 +10,7 @@
   "game_mic_off": "<b>Twój mikrofon.</b> Zostaw swój zwykły mikrofon. Zmienia się go tylko po włączeniu opcji „Twój głos przetłumaczony dla kolegów”: wtedy w grze ustaw „{cable_out}”.",
   "game_open_mic": "<b>Tryb mikrofonu.</b> Przy tłumaczonym głosie używaj <b>Otwartego mikrofonu</b>. W trybie „Naciśnij, aby mówić” puścisz klawisz, zanim tłumaczenie zostanie wypowiedziane, i koledzy nic nie usłyszą.",
   "game_windows": "<b>Windows.</b> Nie zmieniaj domyślnego mikrofonu w Windows: program musi nadal słuchać twojego prawdziwego mikrofonu.",
-  "mic_note": "W grze: Ustawienia › Dźwięk › Czat głosowy › Urządzenie mikrofonu = „{cable_out}”, tryb „Otwarty mikrofon”. Koledzy słyszą tylko przetłumaczony głos, nie twój. Nie zmieniaj domyślnego mikrofonu w Windows.",
+  "mic_note": "W grze: Ustawienia › Dźwięk › Czat głosowy › Urządzenie mikrofonu = „{cable_out}”, tryb „Otwarty mikrofon”. Koledzy słyszą przetłumaczony głos; twoja fraza, która nie zostaje przetłumaczona (źle zrozumiana lub bez tłumaczenia), przechodzi twoim prawdziwym głosem, żeby nie przepadła. Nie zmieniaj domyślnego mikrofonu w Windows.",
   "manual_title": "Instrukcja obsługi",
   "manual": [
     [
@@ -62,7 +62,7 @@
     ],
     [
       "Koledzy słyszą mój prawdziwy głos, nie tłumaczenie.",
-      "W grze nadal wybrany jest twój prawdziwy mikrofon: ustaw tam „{cable_out}”."
+      "W grze nadal wybrany jest twój prawdziwy mikrofon: ustaw tam „{cable_out}”. Jeśli zdarza się to tylko czasami, tak ma być: fraza źle zrozumiana lub bez tłumaczenia przechodzi twoim prawdziwym głosem, zamiast przepaść."
     ],
     [
       "Osoby mówiące w moim języku i tak są tłumaczone albo język jest błędny.",

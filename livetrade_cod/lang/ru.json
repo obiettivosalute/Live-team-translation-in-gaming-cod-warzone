@@ -180,6 +180,22 @@
   "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "По голосовому отпечатку: у напарника A всегда один голос, у B — другой. На очень коротких фразах берётся последний распознанный напарник. Буквы действуют в пределах сеанса.",
   "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Распознавание говорящего включено: у каждого напарника своя буква (A, B, C…) и свой голос.",
   "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "ВНИМАНИЕ: распознавание говорящего недоступно ({error}): один голос для всех.",
-  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Напарников различено по голосу: {n} ({unsure} фраз приписано без уверенности)."
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Напарников различено по голосу: {n} ({unsure} фраз приписано без уверенности).",
+  ", di cui {n} con la tua voce vera (non tradotte)": ", из них {n} твоим настоящим голосом (без перевода)",
+  "Le tue frasi: {said} dette tradotte, {live} con la tua voce vera in diretta, {again} con la tua voce vera perché non tradotte, {lost} non dette.": "Твои фразы: {said} произнесено в переводе, {live} твоим настоящим голосом напрямую, {again} твоим настоящим голосом из-за отсутствия перевода, {lost} не произнесено.",
+  "Precedenza alle frasi finite: {n} lavori rimandabili lasciati perdere perché i modelli erano occupati.": "Приоритет законченным фразам: {n} отложимых задач пропущено, потому что модели были заняты.",
+  "Una tua frase che non viene detta tradotta (non capita, incerta o senza traduzione) passa con la tua voce vera: niente va perso.": "Твоя фраза, которая не произносится в переводе (не понята, сомнительна или без перевода), проходит твоим настоящим голосом: ничего не теряется.",
+  "la tua voce vera": "твой настоящий голос",
+  "la tua voce vera, in diretta": "твой настоящий голос, напрямую",
+  "la tua voce vera ({why})": "твой настоящий голос ({why})",
+  "non detta ({why})": "не произнесена ({why})",
+  "non detta": "не произнесена",
+  "TU": "ТЫ",
+  "frase non capita": "фраза не понята",
+  "traduzione incerta": "сомнительный перевод",
+  "nessuna traduzione": "нет перевода",
+  "nessuna voce per quella lingua": "нет голоса для этого языка",
+  "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Показывать в субтитрах, как тебя слышат: твой язык, если проходит твой настоящий голос, или произносимый перевод",
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Субтитры твоих фраз: твой язык или произносимый перевод"
  }
 }

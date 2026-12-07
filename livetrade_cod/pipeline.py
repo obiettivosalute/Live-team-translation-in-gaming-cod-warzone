@@ -40,6 +40,49 @@ class Sink(Protocol):
     def emit(self, sub: Subtitle) -> None: ...
 
 
+class Turn:
+    """Un lavoro alla volta sui modelli, con precedenza alle frasi finite.
+
+    Due pipeline (la chat dei compagni e il tuo microfono) si dividono gli stessi modelli. Con un blocco
+    semplice una frase finita aspettava dietro ai lavori che possono aspettare (i pezzi del modo a flusso, la
+    lingua a frase in corso): nei registri, attese di 1-2 secondi prima ancora di cominciare. Qui la frase
+    finita passa davanti, e un lavoro rimandabile che non trova posto in tempo rinuncia."""
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._busy = False
+        self._waiting = 0   # frasi finite in attesa
+
+    def __enter__(self) -> "Turn":
+        with self._cond:
+            self._waiting += 1
+            while self._busy:
+                self._cond.wait()
+            self._waiting -= 1
+            self._busy = True
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.release()
+
+    def acquire_spare(self, timeout_s: float) -> bool:
+        """Per un lavoro rimandabile: entra solo se nessuna frase finita e' al lavoro o in attesa."""
+        deadline = time.perf_counter() + timeout_s
+        with self._cond:
+            while self._busy or self._waiting:
+                left = deadline - time.perf_counter()
+                if left <= 0:
+                    return False
+                self._cond.wait(left)
+            self._busy = True
+        return True
+
+    def release(self) -> None:
+        with self._cond:
+            self._busy = False
+            self._cond.notify_all()
+
+
 class Engine:
     """Modelli caricati una volta: riconoscimento, traduzione, glossario."""
 
@@ -57,7 +100,8 @@ class Engine:
             raise ValueError(f"asr.backend sconosciuto: {cfg.asr.backend} (whisper oppure parakeet)")
         self.translator = Translator(cfg.translate)
         self.phrasebook = Phrasebook.load(cfg.translate.phrasebook, cfg.translate.phrase_fuzzy)
-        self._lock = threading.Lock()  # un solo lavoro alla volta sulla GPU
+        self._lock = Turn()  # un solo lavoro alla volta sui modelli, prima le frasi finite
+        self.spare_skipped = 0   # lavori rimandabili lasciati perdere perche' i modelli erano occupati
         self._loading: set[tuple[str, str]] = set()   # modelli di traduzione in caricamento in sottofondo
         self._outside: set[str] = set()               # lingue fuori elenco gia' segnalate
 
@@ -96,26 +140,43 @@ class Engine:
             if src != target and self.translator.can_translate(src, target):
                 self.translator.translate("ok", src, target)
 
+    def _spare(self) -> bool:
+        """Posto per un lavoro rimandabile, se si libera entro `spare_wait_ms`."""
+        if self._lock.acquire_spare(self.cfg.asr.spare_wait_ms / 1000):
+            return True
+        self.spare_skipped += 1
+        return False
+
     def detect_language(self, audio) -> str:
-        with self._lock:
+        """Lingua a frase in corso; vuota se i modelli sono occupati con una frase finita (arriverebbe tardi)."""
+        if not self._spare():
+            return ""
+        try:
             return self.recognizer.detect(audio)
+        finally:
+            self._lock.release()
 
     def transcribe_partial(self, audio):
-        """Modo a flusso: trascrizione della frase in corso, senza confidenze per parola."""
-        with self._lock:
+        """Modo a flusso: trascrizione della frase in corso, senza confidenze per parola. None anche quando i
+        modelli sono occupati con una frase finita: il prossimo parziale conterra' comunque questo audio."""
+        if not self._spare():
+            return None
+        try:
             return self.recognizer.transcribe(audio, final=False)
+        finally:
+            self._lock.release()
 
     def translate_text(self, src_text: str, language: str, target: str) -> tuple[str, bool, str]:
         """Modo a flusso: resa di un pezzo di frase. Restituisce (testo, tradotto, percorso)."""
         if language == target:
             return src_text, False, ""
         with self._lock:
-            known = self.phrasebook.lookup(self.repairer.strip_fillers(src_text), language, target)
+            known = self.phrasebook.lookup(self.repairer.strip_fillers(src_text, language), language, target)
             if known:
                 return known, True, "frasario"
             if not self._can_translate_now(language, target):
                 return src_text, False, ""
-            protected, restored = self.repairer.protect(src_text, target)
+            protected, restored = self.repairer.protect(src_text, target, language)
             out = self.repairer.restore(self.translator.translate(protected, language, target), restored)
             if out is None:
                 out = self.translator.translate(src_text, language, target)
@@ -149,18 +210,24 @@ class Engine:
             if utt.final and expected and language not in expected:
                 self._note_outside(language)
             known = None
-            if language != target:   # frase di gioco nota: resa fissa, niente traduttore
-                known = self.phrasebook.lookup(self.repairer.strip_fillers(src_text), language, target)
+            bare = self.repairer.strip_fillers(src_text, language)
+            # Solo intercalari ("Bro.", "Zio."): tolti quelli non resta niente da tradurre ne' da dire. Nei
+            # registri "figa" detto al microfono arrivava ai compagni come "pussy".
+            empty = not re.search(r"\w", bare)
+            if language != target and not empty:   # frase di gioco nota: resa fissa, niente traduttore
+                known = self.phrasebook.lookup(bare, language, target)
             if known:
                 text, translated, via = known, True, "frasario"
-            elif language != target and self._can_translate_now(language, target):
-                protected, restored = self.repairer.protect(src_text, target)
+            elif language != target and not empty and self._can_translate_now(language, target):
+                protected, restored = self.repairer.protect(src_text, target, language)
                 out = self.repairer.restore(self.translator.translate(protected, language, target), restored)
                 if out is None:  # il traduttore ha perso un segnaposto: si traduce senza protezione
                     out = self.translator.translate(src_text, language, target)
                 text, translated, via = out, True, "mt"
                 a, b = normalize(src_text), normalize(out)
-                if utt.final and len(a) >= 8 and fuzz.ratio(a, b) >= self.cfg.translate.same_text:
+                # Sotto gli 8 caratteri vale solo l'uguaglianza esatta: nei registri "Yeah." tornava "Yeah." e
+                # veniva detto ai compagni dalla voce sintetica.
+                if utt.final and (a == b or len(a) >= 8 and fuzz.ratio(a, b) >= self.cfg.translate.same_text):
                     # il traduttore ha restituito quasi lo stesso testo: chi parlava usava gia' la lingua
                     # d'arrivo e la lingua e' stata riconosciuta male. Non e' una traduzione: non va detta.
                     text, translated, via = src_text, False, "uguale"
@@ -195,11 +262,12 @@ class Pipeline:
     segmenter = None
     early_phrasebook = False
     early_used = 0
+    own_voice = None
     _early: tuple[int, int] | None = None   # (uid, campioni) della frase gia' emessa in anticipo
 
     def __init__(self, engine: Engine, source: AudioSource, sinks: list[Sink], timing: TimingLog | None = None,
                  target: str | Callable[[], str] | None = None, on_language: Callable[[int, str], None] | None = None,
-                 on_end: Callable[[int], None] | None = None, speakers=None) -> None:
+                 on_end: Callable[[int], None] | None = None, speakers=None, own_voice=None) -> None:
         self.engine = engine
         self.source = source
         self.sinks = sinks
@@ -209,6 +277,7 @@ class Pipeline:
         self.on_language = on_language   # (uid, lingua) a frase in corso
         self.on_end = on_end             # (uid) quando la frase si chiude
         self.speakers = speakers         # speakers.SpeakerBook: chi ha parlato, dall'impronta della voce
+        self.own_voice = own_voice       # speech.OwnVoice: solo nel senso inverso, come ogni tua frase arriva ai compagni
         vad_cfg = engine.cfg.vad
         if engine.cfg.stream.enabled:
             from .stream import Streamer
@@ -281,10 +350,19 @@ class Pipeline:
         return sub
 
     def _emit(self, sub: Subtitle) -> None:
-        if sub.final and self.timing:
+        if self.own_voice is not None:
+            sub.own = True
+        if sub.final and self.timing and sub.src_text:   # senza testo: tua frase passata senza riconoscerla
             self.timing.add(sub.uid, sub.src_lang, sub.text, sub.timings)
         for sink in self.sinks:
             sink.emit(sub)
+
+    def _deliver(self, utt: Utterance, sub: Subtitle | None) -> None:
+        """Frase finita. Nel senso inverso esce sempre qualcosa: la traduzione, oppure la tua voce vera."""
+        if self.own_voice is not None:
+            sub = self.own_voice.route(utt, sub)
+        if sub is not None:
+            self._emit(sub)
 
     def _work(self) -> None:
         try:
@@ -307,10 +385,19 @@ class Pipeline:
                 if not utt.final and not self._queue.empty():
                     continue  # un parziale superato da audio piu' recente non vale il tempo di GPU
                 if utt.probe:
-                    if self.on_language:
-                        self.on_language(utt.uid, self.engine.detect_language(utt.audio))
+                    language = self.engine.detect_language(utt.audio) if self.on_language else ""
+                    if language:
+                        self.on_language(utt.uid, language)
                     continue
                 target = self.target() if callable(self.target) else self.target
+                own = self.own_voice
+                if own is not None and target == own.lang:
+                    # I compagni parlano la tua lingua: niente da riconoscere ne' da tradurre, i modelli restano
+                    # liberi per la chat in arrivo. Nei registri erano tre tue frasi su quattro.
+                    self._spec = None
+                    if utt.final:
+                        self._emit(own.untranslated(utt))
+                    continue
                 if utt.spec:
                     # Tentativo anticipato: si lavora durante il silenzio che il VAD sta ancora aspettando.
                     if self._spec is not None:
@@ -324,7 +411,7 @@ class Pipeline:
                         self.early_used += 1
                         if self.segmenter is not None:
                             self.segmenter.commit(utt.uid, len(utt.audio))
-                        self._emit(sub)
+                        self._deliver(utt, sub)
                     else:
                         self._spec = (utt.uid, len(utt.audio), sub)
                     continue
@@ -347,9 +434,7 @@ class Pipeline:
                     if spec is not None:
                         self.spec_wasted += 1
                     sub = self._process(utt, target)
-                if sub is None:
-                    continue
-                self._emit(sub)
+                self._deliver(utt, sub)
         except BaseException as exc:
             self.error = exc
         finally:

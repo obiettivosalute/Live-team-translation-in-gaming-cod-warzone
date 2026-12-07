@@ -50,22 +50,37 @@ class TextLanguage:
         return {self._codes[c.language]: c.value for c in self._detector.compute_language_confidence_values(text)}
 
 
+def session_options(cfg: AsrConfig):
+    """Opzioni di onnxruntime per Parakeet: quanti thread, e se restano svegli tra un'operazione e l'altra."""
+    import onnxruntime as rt
+
+    opts = rt.SessionOptions()
+    # Pochi thread e senza attesa attiva: altrimenti onnxruntime tiene occupati tutti i core anche
+    # a riposo e rallenta traduttore e gioco (misurato: traduzione da 35 a 450 ms; l'attesa predefinita
+    # dura 400 ms dopo ogni frase, 2 s di CPU buttati). Quattro thread: con due la frase dura il 30-50% in
+    # piu', con sei il 10-20% in meno ma con il 10-17% di CPU in piu'.
+    opts.intra_op_num_threads = cfg.cpu_threads if cfg.cpu_threads > 0 else 4
+    spin_us = int(getattr(cfg, "spin_us", 0))
+    opts.add_session_config_entry("session.intra_op.allow_spinning", "1" if spin_us > 0 else "0")
+    if spin_us > 0:
+        # Attesa attiva a tempo: i thread si fermano `spin_us` dopo l'ultima operazione, non 400 ms dopo.
+        # Con 1000 la frase dura il 20% in meno a macchina libera (10% con il gioco che gira), al prezzo di
+        # un 10-25% di CPU in piu'; ma con tutti i core occupati dura il 20-27% in PIU'. Per questo e' spenta.
+        opts.add_session_config_entry("session.intra_op.spin_duration_us", str(spin_us))
+    return opts
+
+
 class ParakeetRecognizer:
     """Stessa interfaccia di `asr.Recognizer`."""
 
     def __init__(self, cfg: AsrConfig, hotwords: str = "", prefer: str = "") -> None:
         import onnx_asr
-        import onnxruntime as rt
 
         self.cfg = cfg
         self.device, self.compute_type = "cpu", cfg.parakeet_quantization or "float32"
-        opts = rt.SessionOptions()
-        # Pochi thread e senza attesa attiva: altrimenti onnxruntime tiene occupati tutti i core anche
-        # a riposo e rallenta traduttore e gioco (misurato: traduzione da 35 a 450 ms).
-        opts.intra_op_num_threads = cfg.cpu_threads if cfg.cpu_threads > 0 else 4
-        opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.model = onnx_asr.load_model(cfg.parakeet_model, quantization=cfg.parakeet_quantization or None,
-                                         sess_options=opts, providers=["CPUExecutionProvider"]).with_timestamps()
+                                         sess_options=session_options(cfg),
+                                         providers=["CPUExecutionProvider"]).with_timestamps()
         self.prefer = prefer.lower()
         self._languages: list[str] = []
         self._recent: dict[str, float] = {}   # lingue delle ultime frasi dal testo chiaro, con peso che decade
@@ -109,7 +124,11 @@ class ParakeetRecognizer:
         return self.choose_language(self._lid.probs(text) if self._lid and text else {}, learn)
 
     def detect(self, audio: np.ndarray) -> str:
-        """Lingua a frase in corso: si trascrive l'inizio (costa poco) e si guarda il testo."""
+        """Lingua a frase in corso: si trascrive l'inizio e si guarda il testo. Non costa poco: su 0,9 s di
+        audio 90 ms, e 220 ms di CPU (l'encoder ha un costo fisso). Con una lingua sola non c'e' niente da
+        scegliere e la trascrizione non si fa."""
+        if len(self.languages) == 1:
+            return self.languages[0]
         return self._language_of(self.model.recognize(audio, sample_rate=SAMPLE_RATE).text.strip())
 
     def transcribe(self, audio: np.ndarray, final: bool = True) -> AsrResult | None:

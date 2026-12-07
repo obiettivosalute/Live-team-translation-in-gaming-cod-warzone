@@ -20,6 +20,23 @@ def format_words(sub: Subtitle) -> str:
     return " ".join(parts)
 
 
+# Senso inverso: perche' una tua frase e' passata con la tua voce vera invece che tradotta.
+OWN_WHY = {"non_capita": "frase non capita", "incerta": "traduzione incerta", "non_tradotta": "nessuna traduzione",
+           "senza_voce": "nessuna voce per quella lingua"}
+
+
+def own_voice_note(sub: Subtitle) -> str:
+    """Senso inverso: come la frase arriva ai compagni, a parole. Vuoto se viene detta tradotta."""
+    why = tr(OWN_WHY[sub.why]) if sub.why in OWN_WHY else ""
+    if sub.voice == "diretta":
+        return tr("la tua voce vera, in diretta")
+    if sub.voice == "ripetuta":
+        return tr("la tua voce vera ({why})", why=why) if why else tr("la tua voce vera")
+    if sub.voice == "persa":
+        return tr("non detta ({why})", why=why) if why else tr("non detta")
+    return ""
+
+
 class ConsoleSink:
     def __init__(self, show_partials: bool = False) -> None:
         self.show_partials = show_partials
@@ -27,10 +44,17 @@ class ConsoleSink:
     def emit(self, sub: Subtitle) -> None:
         if not sub.final and not self.show_partials and not sub.part:
             return
-        tag = (f"{sub.who} " if sub.who else "") + sub.src_lang.upper() + ("" if sub.final else " …")
+        tag = (f"{tr('TU')} · " if sub.own else "") + (f"{sub.who} " if sub.who else "") + sub.src_lang.upper() \
+            + ("" if sub.final else " …")
+        note = own_voice_note(sub)
+        if not sub.src_text:   # senso inverso: frase passata senza essere riconosciuta
+            print(f"[{tag}] => {note}", flush=True)
+            return
         t = sub.timings
         line = f"[{tag}] {format_words(sub)}"
-        if sub.translated:
+        if note:
+            line += f"\n   => {note}"
+        elif sub.translated:
             line += f"\n   => {(sub.chunk or sub.text) if sub.part and not sub.final else sub.text}"
         line += "\n" + tr("      audio {a}s | attesa VAD {v} | coda {q} | ASR {asr} | glossario {g} | MT {mt} | totale {tot} ms",
                           a=f"{t['audio_s']:.1f}", v=f"{t['vad_wait_ms']:.0f}", q=f"{t['queue_ms']:.0f}",
@@ -45,7 +69,7 @@ class JsonlSink:
         self._f = open(path, "w", encoding="utf-8")
 
     def emit(self, sub: Subtitle) -> None:
-        if not sub.final:
+        if not sub.final or not sub.src_text:
             return
         self._f.write(json.dumps({
             "uid": sub.uid, "lang": sub.src_lang, "source": sub.src_text, "text": sub.text,

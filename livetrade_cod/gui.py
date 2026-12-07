@@ -30,6 +30,7 @@ DEFAULTS = {
     "passthrough": True, "mic_on": False, "mic": "", "mic_target": "diretta", "mic_output": "CABLE Input",
     "silence_ms": 400, "share": False, "stream": False, "speakers": False, "close_to_tray": True,
     "close_asked": False,   # falso: alla chiusura della finestra si chiede se restare attivi in background
+    "own_subs": True,       # nei sottotitoli, una riga a parte dice come ti sentono i compagni
 }
 
 SHARE_TEXT = (
@@ -95,6 +96,8 @@ def build_args(s: dict, config_file: str | None = None) -> list[str]:
                  "--mic-target", "auto" if direct else s["mic_target"], "--mic-output", s["mic_output"]]
         if direct:
             args.append("--mic-direct")
+        if not s.get("own_subs", True):
+            args.append("--no-own-subtitles")
     return args
 
 
@@ -574,6 +577,11 @@ class MainWindow(QtWidgets.QMainWindow):
                          (t("microfono virtuale:"), self.mic_output)):
             row.addWidget(QtWidgets.QLabel(label))
             row.addWidget(w)
+        self.own_subs = QtWidgets.QCheckBox(t("Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta"))
+        self.own_subs.setToolTip(t("Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, "
+                                   "la traduzione se viene detta quella"))
+        self.own_subs.setChecked(bool(s.get("own_subs", True)))
+        col.addWidget(self.own_subs)
         col.addWidget(_note(self.help["mic_note"].format(cable_out=helptext.CABLE_OUT)))   # cosa mettere nel gioco
         lay.addWidget(box)
 
@@ -628,6 +636,7 @@ class MainWindow(QtWidgets.QMainWindow):
         s["voice_out"], s["asr"], s["silence_ms"] = self.voice_out.currentData(), self.asr.currentData(), self.silence.value()
         s["mic_on"], s["mic"] = self.mic_box.isChecked(), self.mic.currentData()
         s["mic_target"], s["mic_output"] = self.mic_target.currentData(), self.mic_output.currentData()
+        s["own_subs"] = self.own_subs.isChecked()
         s["share"] = self.share.isChecked()
         s["stream"] = bool(self.stream.currentData())
         s["speakers"] = self.speakers.isChecked()
@@ -1048,6 +1057,8 @@ class MainWindow(QtWidgets.QMainWindow):
             lang = (f"{r['speaker']} · " if r.get("speaker") else "") + r["lang"].upper() \
                 + (f" {t('(tu)')}" if r.get("dir") == "microfono" else "")
             via = names.get(r.get("via", "mt" if r.get("translated") else ""), r.get("via", ""))
+            if r.get("voice") == "ripetuta":      # tua frase non tradotta: e' passata con la tua voce
+                via = t("la tua voce vera")
             row = self.table.rowCount()
             self.table.insertRow(row)
             cells = [r.get("t", ""), lang, r["source"], r["text"] if r.get("translated") else "", via, f"{conf:.0%}"]

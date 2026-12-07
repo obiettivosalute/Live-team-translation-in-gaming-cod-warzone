@@ -13,8 +13,10 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from .config import OverlayConfig
 from .events import Subtitle
+from .i18n import lang_name, t as tr
 
 _COLORS = {"ok": "#ffffff", "term": "#ffffff", "corrected": "#9fe8ff", "uncertain": "#ffb347"}
+_OWN_VOICE, _OWN_SAID, _OWN_LOST = "#9be7a0", "#9fe8ff", "#ffb347"   # tua voce vera | traduzione detta | non detta
 
 
 def _source_html(sub: Subtitle) -> str:
@@ -33,6 +35,7 @@ class OverlayWindow(QtWidgets.QWidget):
         super().__init__()
         self.cfg = cfg
         self._lines: list[tuple[int, float, str, bool]] = []  # uid, scadenza, html, finale
+        self._own: tuple[float, str] | None = None            # scadenza, html: l'ultima tua frase, su una riga a parte
         flags = (QtCore.Qt.WindowType.FramelessWindowHint | QtCore.Qt.WindowType.WindowStaysOnTopHint
                  | QtCore.Qt.WindowType.Tool | QtCore.Qt.WindowType.WindowTransparentForInput
                  | QtCore.Qt.WindowType.WindowDoesNotAcceptFocus)
@@ -91,7 +94,29 @@ class OverlayWindow(QtWidgets.QWidget):
         """Chiamabile da qualsiasi thread."""
         self.subtitle.emit(sub)
 
+    def _own_html(self, sub: Subtitle) -> str:
+        """Senso inverso: come ti stanno sentendo i compagni. Il nome della tua lingua se passa la tua voce
+        vera, la traduzione se viene detta quella. Vuoto se non c'e' niente da mostrare."""
+        small = max(12, self.cfg.font_px * 6 // 10)
+        you = tr("TU")
+        if sub.voice in ("diretta", "ripetuta"):
+            tag, color, body = f"[{you}]", _OWN_VOICE, html.escape(lang_name(sub.src_lang))
+        elif sub.voice == "persa":
+            tag, color, body = f"[{you}]", _OWN_LOST, html.escape(tr("non detta"))
+        elif sub.translated:
+            tag, color = f"[{you} → {(sub.tgt_lang or '?').upper()}]", _OWN_SAID
+            body = html.escape(sub.text) if sub.final or sub.part else f"<i>{html.escape(sub.text)}</i>"
+        else:
+            return ""
+        return f'<span style="font-size:{small}px; color:{color}">{tag}</span> <span style="color:{color}">{body}</span>'
+
     def _on_subtitle(self, sub: Subtitle) -> None:
+        if sub.own:
+            line = self._own_html(sub) if self.cfg.own else ""
+            if line:   # una riga sola, a parte: non toglie posto ai sottotitoli dei compagni
+                self._own = (time.monotonic() + self.cfg.own_hold_s, line)
+                self._render()
+            return
         small = max(12, self.cfg.font_px * 6 // 10)
         main = html.escape(sub.text) if sub.translated else _source_html(sub)
         stable = sub.final or sub.part   # un pezzo del modo a flusso non cambia piu'
@@ -114,15 +139,17 @@ class OverlayWindow(QtWidgets.QWidget):
     def _expire(self) -> None:
         now = time.monotonic()
         kept = [l for l in self._lines if l[1] > now]
-        if len(kept) != len(self._lines):
-            self._lines = kept
+        own = self._own if self._own and self._own[0] > now else None
+        if len(kept) != len(self._lines) or own is not self._own:
+            self._lines, self._own = kept, own
             self._render()
 
     def _render(self) -> None:
-        if not self._lines:
+        rows = [l[2] for l in self._lines] + ([self._own[1]] if self._own else [])
+        if not rows:
             self.label.hide()
             return
-        text = '<div style="line-height:115%">' + "<br>".join(l[2] for l in self._lines) + "</div>"
+        text = '<div style="line-height:115%">' + "<br>".join(rows) + "</div>"
         # Il riquadro si stringe attorno al testo: largo quanto la riga piu' lunga, fino al massimo.
         self._doc.setHtml(text)
         self._doc.setTextWidth(self._width - 2 * self._PAD_H)

@@ -37,6 +37,7 @@ class Glossary:
     hints: list[str] = field(default_factory=list)   # attesi dal riconoscitore, ma tradotti normalmente
     aliases: dict[str, str] = field(default_factory=dict)
     fillers: list[str] = field(default_factory=list)  # intercalari tolti prima di tradurre
+    filler_langs: dict[str, list[str]] = field(default_factory=dict)  # intercalare -> lingue in cui lo e' (assente = tutte)
     translations: dict[str, dict[str, str]] = field(default_factory=dict)  # lingua -> termine -> resa
 
     @classmethod
@@ -48,6 +49,7 @@ class Glossary:
             keep=list(data.get("keep", [])),
             hints=list(data.get("hints", [])),
             fillers=list(data.get("fillers", [])),
+            filler_langs={k.lower(): list(v) for k, v in data.get("filler_langs", {}).items()},
             aliases={k.lower(): v for k, v in data.get("aliases", {}).items()},
             translations={lang: {k.lower(): v for k, v in terms.items()}
                           for lang, terms in data.get("translations", {}).items()},
@@ -66,7 +68,8 @@ class Repairer:
         self._single = {t.lower(): t for t in glossary.keep + glossary.hints if " " not in t}
         self._single_keys = list(self._single)
         self._keep_lower = {t.lower() for t in glossary.keep}
-        self._filler_res = [re.compile(rf"(?<!\w),?\s*{re.escape(f)}(?!\w)\s*,?", re.IGNORECASE)
+        self._filler_res = [(re.compile(rf"(?<!\w),?\s*{re.escape(f)}(?!\w)\s*,?", re.IGNORECASE),
+                             glossary.filler_langs.get(f.lower()))
                             for f in sorted(glossary.fillers, key=len, reverse=True)]
 
     # ---- passo 1 e 2: correzione dell'originale -------------------------------------------
@@ -101,15 +104,19 @@ class Repairer:
         return fixed, out
 
     # ---- passo 3: protezione dei termini durante la traduzione -----------------------------
-    def strip_fillers(self, text: str) -> str:
+    def strip_fillers(self, text: str, lang: str = "") -> str:
+        """`lang`: lingua della frase. Un intercalare legato a certe lingue si toglie solo in quelle: lo spagnolo
+        "mano" in una frase italiana e' una mano ("dammi una mano")."""
         stripped = text
-        for rx in self._filler_res:  # "marico", "loco": il traduttore li rende alla lettera e sbaglia
+        for rx, langs in self._filler_res:  # "marico", "loco": il traduttore li rende alla lettera e sbaglia
+            if langs and lang and lang not in langs:
+                continue
             stripped = rx.sub(" ", stripped)
         stripped = re.sub(r"\s+", " ", stripped).strip(" ,")
         return stripped or text
 
-    def protect(self, text: str, target: str) -> tuple[str, list[str]]:
-        text = self.strip_fillers(text)
+    def protect(self, text: str, target: str, lang: str = "") -> tuple[str, list[str]]:
+        text = self.strip_fillers(text, lang)
         fixed_tr = self.g.translations.get(target, {})
         terms = sorted(set(self.g.keep) | set(fixed_tr), key=len, reverse=True)
         restored: list[str] = []

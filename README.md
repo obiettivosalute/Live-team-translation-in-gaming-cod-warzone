@@ -80,6 +80,9 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
   (A, B, C…) nei sottotitoli e una voce sintetica sua, sempre la stessa per tutta la sessione.
 - **Senso inverso** (`--mic`): parli nella tua lingua, i compagni sentono una voce sintetica nella loro.
   Con «Auto + la tua voce vera» (`--mic-direct`) chi parla già la tua lingua sente te, non la voce sintetica.
+  Una frase che non viene detta tradotta (non capita, incerta, senza traduzione) passa con la tua voce vera
+  invece di andare persa, e nei sottotitoli una riga `[TU]` dice come ti stanno sentendo: il nome della tua
+  lingua oppure la traduzione detta.
 - **Chat del gioco tradotta, Discord con la tua voce**: nel gioco il microfono è `CABLE Output` (ci
   passa solo la voce tradotta), in Discord resta il tuo microfono vero. Le due cose convivono.
 - **Frasario di gioco** (`frasari/warzone.toml`): circa 120 frasi ricorrenti in italiano, inglese,
@@ -322,6 +325,16 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - `repair.min_confidence`: scarta le frasi capite male.
 - `speech.short_min_confidence` (0.6): soglia per dire a voce le frasi fino a `short_max_words` (4) parole.
   Le frasi del frasario usano la soglia normale (`speech.min_confidence`, 0.5).
+- `speech.mic_fallback` (true): senso inverso, una tua frase non tradotta passa con la tua voce vera.
+- `overlay.own` (true) e `overlay.own_hold_s` (3): riga `[TU]` nei sottotitoli e quanto resta.
+- `asr.spare_wait_ms` (150): i lavori che possono aspettare (pezzi del modo a flusso, lingua a frase in
+  corso) cedono il passo alle frasi finite e rinunciano dopo questa attesa.
+- `translate.intra_threads` (2): thread del traduttore. Quattro è un po' più veloce a macchina libera, due
+  regge meglio quando il gioco occupa i core. `translate.split_sentences` (true): più periodi nella stessa
+  frase vengono tradotti uno per volta, perché in blocco il modello ne perdeva.
+- `priority` (`normal`): priorità del motore in Windows. In ogni caso il motore chiede a Windows di non
+  rallentarlo come attività in sottofondo; `above_normal` aiuta se il gioco occupa tutti i core, ma gli
+  toglie tempo. Non misurato in partita.
 
 ## Limiti noti
 
@@ -331,7 +344,7 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - Il frasario è scritto a mano e non è stato rivisto da madrelingua di tutte le lingue.
 - I segnaposto che proteggono i termini rompono a volte l'articolo ("all'gulag").
 - I modelli di traduzione sono conversioni CTranslate2 di Opus-MT pubblicate da terzi su Hugging Face
-  (`Sams200/...`, `gaudi/...`): un repo può sparire. In `[translate.models]` si può indicare una
+  (`Sams200/...`, `gaudi/...`, `manancode/...`, `gabrielsmash/...`): un repo può sparire. In `[translate.models]` si può indicare una
   cartella locale.
 - Overlay, cattura e riproduzione sono stati provati su un solo PC.
 
@@ -351,7 +364,7 @@ Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.p
 
 Codice: Apache-2.0. I modelli non sono inclusi e vengono scaricati al primo avvio: Whisper,
 faster-whisper, Silero VAD (MIT); Parakeet TDT 0.6B v3 (CC-BY-4.0), `onnx-asr` (MIT), `lingua` (Apache-2.0); Opus-MT (Apache-2.0 per i modelli Helsinki-NLP, CC-BY-4.0 per le
-conversioni `Sams200`); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT); WeSpeaker ResNet34 per l'impronta della voce (CC-BY-4.0, scaricato
+conversioni `Sams200` e per `opus-mt-tc-big-en-pt` usato verso il portoghese); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT); WeSpeaker ResNet34 per l'impronta della voce (CC-BY-4.0, scaricato
 solo se attivi «Riconosci chi parla»). La voce usa eSpeak NG (GPL-3.0)
 come libreria esterna installata da pip, non distribuita con questo progetto. PySide6 è LGPL.
 VB-CABLE è un prodotto VB-Audio, da installare a parte.

@@ -10,7 +10,7 @@
   "game_mic_off": "<b>Tu micrófono.</b> Deja tu micrófono normal. Solo se cambia si activas «Tu voz traducida para los compañeros»: en ese caso en el juego se pone «{cable_out}».",
   "game_open_mic": "<b>Modo del micrófono.</b> Con tu voz traducida usa <b>Micrófono abierto</b>. Con «Pulsar para hablar» soltarías la tecla antes de que se diga la traducción y los compañeros no oirían nada.",
   "game_windows": "<b>Windows.</b> No cambies el micrófono predeterminado de Windows: el programa debe seguir escuchando tu micrófono real.",
-  "mic_note": "En el juego: Ajustes › Audio › Chat de voz › Dispositivo de micrófono = «{cable_out}», modo «Micrófono abierto». Los compañeros solo oyen la voz traducida, no la tuya. No cambies el micrófono predeterminado de Windows.",
+  "mic_note": "En el juego: Ajustes › Audio › Chat de voz › Dispositivo de micrófono = «{cable_out}», modo «Micrófono abierto». Los compañeros oyen la voz traducida; una frase tuya que no se traduce (mal entendida o sin traducción) pasa con tu voz real, así no se pierde. No cambies el micrófono predeterminado de Windows.",
   "manual_title": "Manual de uso",
   "manual": [
     [
@@ -62,7 +62,7 @@
     ],
     [
       "Los compañeros oyen mi voz real, no la traducción.",
-      "En el juego sigue seleccionado tu micrófono real: pon ahí «{cable_out}»."
+      "En el juego sigue seleccionado tu micrófono real: pon ahí «{cable_out}». Si solo ocurre de vez en cuando es intencionado: una frase mal entendida o sin traducción pasa con tu voz real en lugar de perderse."
     ],
     [
       "A quien habla mi idioma lo traduce igualmente, o el idioma es incorrecto.",

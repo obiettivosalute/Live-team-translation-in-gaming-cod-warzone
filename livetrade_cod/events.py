@@ -43,6 +43,11 @@ class Subtitle:
     part: int = 0               # modo a flusso: numero del pezzo di questa frase (0 = frase intera, come sempre)
     chunk: str = ""             # modo a flusso: solo il pezzo nuovo, quello che la voce deve ancora dire
     speaker: int = -1           # chi ha parlato: 0 = compagno A, 1 = B... -1 = non riconosciuto (o funzione spenta)
+    own: bool = False           # senso inverso: e' una frase tua, dal tuo microfono
+    voice: str = ""             # senso inverso, come la frase arriva ai compagni: tradotta (voce sintetica) |
+                                # diretta (la tua voce vera, che stava gia' passando) | ripetuta (la tua voce vera,
+                                # rimandata perche' la traduzione manca o e' incerta) | persa (non detta)
+    why: str = ""               # ...e perche' non e' stata tradotta: non_capita | incerta | non_tradotta | senza_voce
 
     @property
     def who(self) -> str:

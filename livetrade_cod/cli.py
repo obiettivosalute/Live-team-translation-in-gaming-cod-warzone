@@ -10,9 +10,9 @@ import time
 
 from . import __version__
 from . import i18n
-from .config import Config, load_config
+from .config import SAMPLE_RATE, Config, load_config
 from .i18n import t as tr
-from .runtime import add_nvidia_dll_dirs
+from .runtime import add_nvidia_dll_dirs, favor_process
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -76,6 +76,10 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--mic-output", help="Senso inverso: uscita che fa da microfono virtuale (es. CABLE Input)")
     r.add_argument("--mic-direct", action="store_true",
                    help="Con --mic-target auto: se l'ultimo compagno parla la tua lingua passa la tua voce vera, non tradotta")
+    r.add_argument("--no-mic-fallback", action="store_true",
+                   help="Senso inverso: una tua frase non tradotta resta muta invece di passare con la tua voce vera")
+    r.add_argument("--no-own-subtitles", action="store_true",
+                   help="Senso inverso: non mostrare nei sottotitoli come ti sentono i compagni")
     r.add_argument("--mic-wav", help="Prova: scrive la tua voce tradotta in un file WAV")
     r.add_argument("--mic-only", action="store_true", help="Solo senso inverso: non ascolta la chat")
     return p
@@ -145,6 +149,10 @@ def _apply_args(cfg: Config, a: argparse.Namespace) -> Config:
         sp.mic_output = a.mic_output
     if a.mic_direct:
         sp.mic_direct = True
+    if a.no_mic_fallback:
+        sp.mic_fallback = False
+    if a.no_own_subtitles:
+        cfg.overlay.own = False
     return cfg
 
 
@@ -234,6 +242,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     add_nvidia_dll_dirs()
+    favor_process(cfg.priority)   # con il gioco in primo piano non siamo "in sottofondo": i tempi contano
     from .audio import DeviceSource, FileSource
     from .pipeline import Engine, Pipeline
     from .sinks import ConsoleSink, JsonlSink
@@ -322,9 +331,8 @@ def cmd_run(a: argparse.Namespace) -> int:
                      "mentre la voce parla: ciò che i compagni dicono in quel momento va perso. Meglio la chat vocale "
                      "su un dispositivo separato."), flush=True)
 
-    passthrough = direct_voice = None
+    passthrough = direct_voice = own_voice = None
     if sp.passthrough and listen_on and not a.file:
-        from .config import SAMPLE_RATE
         from .speech import DeviceOutput, PassthroughSource
 
         dev = getattr(source, "device", None)
@@ -344,7 +352,7 @@ def cmd_run(a: argparse.Namespace) -> int:
                  "(riconosciuta dopo circa {ms} ms di parlato).", lang=cfg.translate.target,
                  gain=f"{sp.passthrough_foreign:g}", ms=cfg.vad.lang_probe_ms), flush=True)
 
-    app = None
+    app = window = None
     if cfg.overlay.enabled and listen_on:
         from PySide6 import QtCore, QtWidgets
         from .overlay import OverlayWindow
@@ -406,8 +414,6 @@ def cmd_run(a: argparse.Namespace) -> int:
             synth.warmup(candidates)
             mic_lang, mic_target = fallback, (lambda: follower.lang)
             if direct:
-                from .config import SAMPLE_RATE
-
                 live_out = DeviceOutput(sp.mic_output, buffer_ms=150)
                 mic_source = direct_voice = DirectVoiceSource(mic_source, live_out, SAMPLE_RATE,
                                                               lambda: follower.direct, sp.mic_direct_volume)
@@ -426,12 +432,22 @@ def cmd_run(a: argparse.Namespace) -> int:
                                on_outcome=mic_registry.voice if mic_registry else None)
         speech_sinks.append(mic_voice)
         mic_timing = TimingLog(None)
-        mic_pipeline = Pipeline(engine_for_languages(engine, [sp.mic_language]), mic_source,
-                                [ConsoleSink(), mic_voice] + ([mic_registry] if mic_registry else []),
-                                mic_timing, target=mic_target)
+        from .speech import OwnVoice
+
+        # Ogni tua frase arriva ai compagni in un modo o nell'altro: tradotta, oppure con la tua voce vera
+        own_voice = OwnVoice(mic_voice, sp.mic_language, SAMPLE_RATE,
+                             live=direct_voice.passed if direct_voice is not None else None, replay=sp.mic_fallback)
+        mic_sinks = [ConsoleSink(), mic_voice] + ([mic_registry] if mic_registry else [])
+        if window is not None and cfg.overlay.own:
+            mic_sinks.append(window)
+        mic_pipeline = Pipeline(engine_for_languages(engine, [sp.mic_language]), mic_source, mic_sinks,
+                                mic_timing, target=mic_target, own_voice=own_voice)
         pipelines.append(mic_pipeline)
         print(tr("Senso inverso: {mic} ({src}) -> {target} -> {out}", mic=mic_source.name, src=sp.mic_language,
                  target=sp.mic_target, out=mic_out.name), flush=True)
+        if sp.mic_fallback:
+            print(tr("Una tua frase che non viene detta tradotta (non capita, incerta o senza traduzione) passa con "
+                     "la tua voce vera: niente va perso."), flush=True)
         if sp.mic_target == "auto":
             told(follower.lang)
     if cfg.stream.enabled:
@@ -484,6 +500,11 @@ def cmd_run(a: argparse.Namespace) -> int:
         print("\n" + timing.summary())
     for voice in speech_sinks:
         print("\n" + voice.summary())
+    if own_voice is not None and own_voice.counts:
+        c = own_voice.counts
+        print(tr("Le tue frasi: {said} dette tradotte, {live} con la tua voce vera in diretta, {again} con la tua "
+                 "voce vera perché non tradotte, {lost} non dette.", said=c["tradotta"], live=c["diretta"],
+                 again=c["ripetuta"], lost=c["persa"]))
     pb = engine.phrasebook
     if pb.hits or pb.misses:
         print("\n" + tr("Frasario: {hits} ricerche su {total} risolte senza traduttore (contano anche i tentativi anticipati).",
@@ -498,6 +519,9 @@ def cmd_run(a: argparse.Namespace) -> int:
     chunks = sum(p.stream.chunks for p in pipelines if p.stream is not None)
     if chunks:
         print(tr("Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.", n=chunks))
+    if engine.spare_skipped:
+        print(tr("Precedenza alle frasi finite: {n} lavori rimandabili lasciati perdere perché i modelli erano "
+                 "occupati.", n=engine.spare_skipped))
     if synth is not None and synth.cache_hits:
         print(tr("Voce: {n} pezzi presi dalla memoria invece di essere sintetizzati.", n=synth.cache_hits))
     if book is not None and len(book):

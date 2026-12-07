@@ -16,6 +16,15 @@ DEFAULT_MT_MODELS.update({f"en-{l}": f"Sams200/opus-mt-en-{l}" for l in _VIA_EN 
 DEFAULT_MT_MODELS.update({
     "es-it": "gaudi/opus-mt-es-it-ctranslate2",
     "de-it": "gaudi/opus-mt-de-it-ctranslate2",
+    # Dall'italiano senza passare dall'inglese: meta' del tempo (37 ms contro 79) e rese uguali o migliori su 18
+    # frasi di squadra per lingua ("placas" invece di "platos"; il passaggio dall'inglese perdeva mezza frase).
+    "it-es": "manancode/opus-mt-it-es-ctranslate2-android",
+    "it-fr": "manancode/opus-mt-it-fr-ctranslate2-android",
+    "it-de": "manancode/opus-mt-it-de-ctranslate2-android",
+    # Portoghese: non c'e' un Opus-MT per la sola coppia. Da tutte le lingue romanze verso l'inglese, e
+    # dall'inglese con il segno della lingua voluta in coda al nome (pob = portoghese del Brasile, come la voce).
+    "pt-en": "gaudi/opus-mt-roa-en-ctranslate2",
+    "en-pt": "gabrielsmash/opus-mt-tc-big-en-pt-ct2-int8 >>pob<<",
 })
 
 
@@ -74,6 +83,10 @@ class AsrConfig:
     recent_weight: float = 2.0  # solo parakeet: su una frase dal testo ambiguo ("Come on.", "Oh no.") pesa la lingua
                                 # sentita nelle frasi chiare appena passate. 0 = spento
     recent_sure: float = 0.6    # probabilita' dal testo sopra cui una frase e' "chiara" e non serve altro
+    spin_us: int = 0            # solo parakeet: attesa attiva dei thread, in microsecondi. Con 1000 la frase dura il
+                                # 20% in meno a macchina libera ma il 20-27% in piu' con tutti i core occupati. 0 = spenta
+    spare_wait_ms: int = 150    # i lavori rimandabili (pezzi del modo a flusso, lingua a frase in corso) aspettano i
+                                # modelli al massimo cosi', e mai davanti a una frase finita; poi rinunciano
 
 
 @dataclass
@@ -82,6 +95,11 @@ class TranslateConfig:
     device: str = "cpu"         # cpu | cuda | auto. Opus-MT e' piccolo: su CPU e' veloce e non contende la GPU al gioco
     compute_type: str = "auto"
     beam_size: int = 2
+    intra_threads: int = 2      # thread del traduttore su CPU. Due: a macchina libera 7 ms in piu' di quattro, ma con
+                                # i core occupati dal gioco quattro thread crollano (mediana 667 ms contro 180).
+                                # 0 = decide CTranslate2 (quattro)
+    split_sentences: bool = True  # piu' periodi nella stessa frase si traducono uno per volta: in blocco il
+                                  # modello ne perdeva uno (31 volte su 36 nelle prove). Un periodo solo: identico
     models: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MT_MODELS))
     backend: str = "opus"       # opus = un modello piccolo per coppia; madlad = un modello grande per tutte le lingue
     madlad_model: str = "SoybeanMilk/madlad400-3b-mt-ct2-int8_float16"
@@ -114,6 +132,9 @@ class OverlayConfig:
     show_source: bool = False   # true: sopra la traduzione compare anche la frase originale, in piccolo
     opacity: int = 140          # sfondo del riquadro, 0 (invisibile) - 255 (nero pieno)
     show_latency: bool = False
+    own: bool = True            # senso inverso: una riga a parte dice come ti sentono i compagni (il nome della tua
+                                # lingua se passa la tua voce vera, la traduzione se viene detta quella)
+    own_hold_s: float = 3.0     # ...e resta visibile per questi secondi
 
 
 DEFAULT_VOICES = {"it": "im_nicola", "en": "am_michael", "es": "em_alex", "fr": "ff_siwis", "pt": "pm_alex"}
@@ -164,6 +185,8 @@ class SpeechConfig:
     mic_direct_volume: float = 1.0
     mic_direct_min_words: int = 3   # ...e la lingua cambia solo su frasi di almeno queste parole, capite con
                                     # confidenza media di almeno min_confidence: "No." e "Ok" non dicono che lingua e'
+    mic_fallback: bool = True   # una tua frase che non viene detta tradotta (non capita, incerta, senza traduzione)
+                                # passa sul microfono virtuale con la tua voce vera, invece di andare persa
 
 
 # Voci per compagno, scelte con una prova: ogni voce di Kokoro ha letto tre frasi in ogni lingua, il
@@ -185,7 +208,7 @@ class SpeakerConfig:
     model_repo: str = "Wespeaker/wespeaker-voxceleb-resnet34-LM"   # 26 MB, licenza CC-BY-4.0
     model_file: str = "voxceleb_resnet34_LM.onnx"
     model_path: str = ""        # file locale al posto del download
-    cpu_threads: int = 0        # 0 = due
+    cpu_threads: int = 0        # 0 = quattro
     same: float = 0.5           # somiglianza (coseno) da cui la frase e' di un compagno gia' sentito
     new: float = 0.3            # ...sotto cui e' di sicuro qualcun altro: nasce un compagno nuovo
     min_s: float = 0.8          # frasi piu' corte: impronta inaffidabile, vale l'ultimo compagno riconosciuto
@@ -213,6 +236,10 @@ class Config:
     # nell'interfaccia. Vuoto = l'invio non e' nemmeno selezionabile.
     share_url: str = "https://livetrad-raccolta.livetrad.workers.dev"
     registry_dir: str = "registro"  # un file per sessione, mai sovrascritto: serve a `livetrade-cod analyze`; vuoto = niente
+    # Priorita' del motore in Windows: normal | above_normal | high. In ogni caso il motore chiede di non essere
+    # rallentato come attivita' in sottofondo (vedi runtime.favor_process); alzare la priorita' aiuta quando il
+    # gioco occupa tutti i core, ma gli toglie tempo.
+    priority: str = "normal"
 
 
 def load_config(path: str | None) -> Config:

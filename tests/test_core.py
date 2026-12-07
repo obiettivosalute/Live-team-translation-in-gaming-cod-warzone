@@ -112,3 +112,14 @@ def test_glossary_file_loads():
     g = Glossary.load("glossaries/warzone.toml")
     assert "UAV" in g.keep and g.aliases["load out"] == "loadout" and "it" in g.translations
     assert len(g.hotwords().split(", ")) <= 80
+
+
+def test_engine_asks_windows_not_to_throttle_it_in_the_background():
+    import sys
+    from livetrade_cod.config import Config
+    from livetrade_cod.runtime import favor_process
+
+    assert Config().priority == "normal"               # la priorita' piu' alta toglie tempo al gioco: solo a richiesta
+    got = favor_process("normal")
+    assert got == (["qos"] if sys.platform == "win32" else [])
+    assert favor_process("inesistente") == got         # un valore sbagliato non ferma niente
