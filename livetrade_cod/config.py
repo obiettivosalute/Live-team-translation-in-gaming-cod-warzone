@@ -87,6 +87,12 @@ class AsrConfig:
                                 # 20% in meno a macchina libera ma il 20-27% in piu' con tutti i core occupati. 0 = spenta
     spare_wait_ms: int = 150    # i lavori rimandabili (pezzi del modo a flusso, lingua a frase in corso) aspettano i
                                 # modelli al massimo cosi', e mai davanti a una frase finita; poi rinunciano
+    single_pass: bool = True    # solo whisper: l'encoder gira una volta per frase e dalla stessa uscita escono lingua
+                                # e testo. false = API pubblica di faster-whisper (due passaggi con piu' lingue attese);
+                                # ci si torna da soli se la libreria installata non ha le funzioni interne che servono
+    max_tokens_base: int = 24   # solo whisper, con single_pass: tetto ai token generati = base + per_s x secondi di
+    max_tokens_per_s: float = 16.0  # audio. Chi lo tocca e' una ripetizione a vuoto del modello: la frase viene scartata
+                                    # (lo era gia', ma dopo 400-700 ms di GPU occupata). 0 = nessun tetto
 
 
 @dataclass
@@ -146,7 +152,7 @@ class SpeechConfig:
     enabled: bool = False       # voce in cuffia per la chat dei compagni
     device: str = ""            # uscita su cui suona: indice o parte del nome; vuoto = uscita predefinita
     compute: str = "cpu"        # cpu | cuda | auto (cuda richiede onnxruntime-gpu)
-    cpu_threads: int = 0        # 0 = decide onnxruntime
+    cpu_threads: int = 0        # 0 = decide onnxruntime, ma non piu' di 12 dove ne prenderebbe di piu' (tts.MAX_THREADS)
     speed: float = 1.15         # piu' veloce = la voce occupa meno tempo
     volume: float = 1.0
     max_age_s: float = 3.0      # se la voce partirebbe con piu' di questo ritardo, la frase non viene detta (0 = sempre)
@@ -166,6 +172,12 @@ class SpeechConfig:
     prewarm_phrasebook: bool = True  # all'avvio, in sottofondo, sintetizza le rese del frasario: la prima volta
                                      # che una frase di gioco viene detta la voce parte senza sintesi
     cache_dir: str = "voce_cache"    # dove restano su disco le voci del frasario gia' sintetizzate; vuoto = solo memoria
+    prewarm_pause_s: float = 1.0     # dopo una voce dal vivo la preparazione del frasario aspetta cosi' prima di
+                                     # riprendere: il resto della frase arriva subito e deve trovare la strada libera
+    trim_db: float = -40.0      # silenzio tolto in testa e in coda alla voce sintetica: il suono comincia dove supera
+                                # questo livello rispetto al picco del pezzo. 0 = non tagliare
+    trim_lead_ms: float = 10.0  # ...e se ne tengono questi millisecondi prima del primo suono
+    trim_tail_ms: float = 100.0  # ...e questi dopo l'ultimo
     speak_untranslated: bool = False  # di' anche le frasi gia' nella lingua d'arrivo
     voices: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_VOICES))
     model_repo: str = "fastrtc/kokoro-onnx"   # copia su Hugging Face dei file pubblicati da kokoro-onnx

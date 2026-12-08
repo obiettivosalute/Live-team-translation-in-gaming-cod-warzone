@@ -100,8 +100,8 @@ Misurati su RTX 5070 Ti, modello `large-v3-turbo`, frasi di 3 secondi, senza gio
 | Stadio | Tempo |
 |---|---|
 | Attesa del silenzio che chiude la frase (`end_silence_ms`) | 250 ms (400 nelle prove in partita) |
-| Riconoscimento, più lingue attese | circa 200 ms |
-| Riconoscimento, una sola lingua attesa | circa 130 ms |
+| Riconoscimento, più lingue attese | circa 110 ms (circa 180 fino alla 0.10.7) |
+| Riconoscimento, una sola lingua attesa | circa 105 ms |
 | Traduzione Opus-MT su CPU | circa 30 ms |
 | Frase del frasario | meno di 1 ms |
 | Sintesi del primo pezzo di voce (Kokoro su CPU) | 300-600 ms; 0 se la frase è già stata detta |
@@ -113,6 +113,14 @@ esce circa 410 ms dopo la fine del parlato con `end_silence_ms = 400`; senza ant
 Una frase del frasario è completa per definizione: se il tentativo anticipato la riconosce, esce subito,
 senza aspettare il resto del silenzio (`vad.early_phrasebook`). Nella prova su file l'attesa passa da 256
 a 192 ms. Se chi parlava riprende, il seguito è trattato come una frase nuova.
+
+Dalla 0.11.0 Whisper ascolta ogni frase una volta sola: dalla stessa passata escono la lingua e il testo,
+mentre prima, con più lingue attese, ne servivano due. Su 2245 frasi di prova (sei lingue attese) il tempo
+mediano scende da 156 a 89 ms, con le stesse frasi esatte (757 su 1166) e la lingua giusta 1031 volte su 1169
+contro 1033. La lingua può cambiare solo nei testa a testa: 23 frasi su 2245, quasi tutte sotto il secondo e
+con rumore. Un rumore senza voce, su cui il modello a volte non si ferma e ripete le stesse parole, teneva
+occupata la scheda video per 453 ms e ora per 120 (`asr.max_tokens_per_s`). Nella prova su file con quattro
+lingue attese e `end_silence_ms = 250` il sottotitolo esce 330 ms dopo la fine del parlato invece di 400.
 
 ### Modo a flusso (alternativo, a scelta)
 
@@ -140,7 +148,7 @@ CPU. Quanto guadagna in partita va ancora misurato: il programma registra i temp
 | | Opzione 1: Whisper (predefinita) | Opzione 2: Parakeet (`--asr parakeet`) |
 |---|---|---|
 | Dove gira | GPU NVIDIA, circa 1,5 GB di memoria video | CPU, 4 thread; la GPU resta tutta al gioco |
-| Tempo per una frase di 3 s (PC fermo) | circa 200 ms con più lingue, 130 con una | circa 90-150 ms |
+| Tempo per una frase di 3 s (PC fermo) | circa 110 ms, con una o più lingue | circa 90-150 ms |
 | Lingue | 99 | 25 europee (it, en, es, fr, de, pt...) |
 | Lingua della frase | riconosciuta dall'audio | dedotta dal testo: meno sicura su frasi di 1-2 parole |
 | Termini di gioco | suggeriti al modello (`hotwords`) | nessun suggerimento: sui file di prova "gulag" e "UAV" in spagnolo escono storpiati |
@@ -237,7 +245,8 @@ python -m livetrade_cod analyze                      analisi del registro
 ```
 
 `--languages` sono le lingue attese nel party. Metti anche la tua (`it`) se qualcuno la parla: quelle
-frasi non vengono tradotte né dette. Con una sola lingua il riconoscimento è più veloce.
+frasi non vengono tradotte né dette. Con una sola lingua non c'è niente da rilevare, quindi la lingua non
+può essere sbagliata; in velocità, dalla 0.11.0, cambia poco.
 
 **Lingua fuori elenco.** Se un compagno parla una lingua che non hai messo in elenco e il riconoscitore la
 sente in modo netto (`asr.outside_prob`, 0.8, su almeno 0,6 s di audio), la frase non viene più forzata su
@@ -329,6 +338,16 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - `overlay.own` (true) e `overlay.own_hold_s` (3): riga `[TU]` nei sottotitoli e quanto resta.
 - `asr.spare_wait_ms` (150): i lavori che possono aspettare (pezzi del modo a flusso, lingua a frase in
   corso) cedono il passo alle frasi finite e rinunciano dopo questa attesa.
+- `asr.single_pass` (true): Whisper ascolta la frase una volta sola e dalla stessa uscita ricava lingua e
+  testo. Con `false` torna ai due passaggi delle versioni fino alla 0.10.7; ci torna da solo, avvisando, se la
+  versione installata di faster-whisper non ha le funzioni interne che servono.
+- `asr.max_tokens_base` (24) e `asr.max_tokens_per_s` (16): tetto alla lunghezza del testo che Whisper può
+  generare per una frase, in proporzione alla sua durata. A volte il modello non si ferma e ripete le stesse
+  parole: quella frase veniva già scartata, ma solo dopo aver tenuto occupata la scheda video per mezzo
+  secondo. `max_tokens_per_s = 0` toglie il tetto.
+- `speech.trim_db` (-40), `speech.prewarm_pause_s` (1), `speech.cpu_threads` (0): silenzio tolto ai bordi della
+  voce sintetica, precedenza della voce dal vivo sulla preparazione del frasario, thread della sintesi (vedi
+  VOCE.md).
 - `translate.intra_threads` (2): thread del traduttore. Quattro è un po' più veloce a macchina libera, due
   regge meglio quando il gioco occupa i core. `translate.split_sentences` (true): più periodi nella stessa
   frase vengono tradotti uno per volta, perché in blocco il modello ne perdeva.

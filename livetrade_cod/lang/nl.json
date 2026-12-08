@@ -196,6 +196,7 @@
   "nessuna traduzione": "geen vertaling",
   "nessuna voce per quella lingua": "geen stem voor die taal",
   "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Toon in de ondertitels hoe ze je horen: je taal als je echte stem doorgaat, anders de uitgesproken vertaling",
-  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Ondertitels van wat je zegt: je taal of de uitgesproken vertaling"
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Ondertitels van wat je zegt: je taal of de uitgesproken vertaling",
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] snel pad niet beschikbaar ({error}): ik gebruik de publieke API."
  }
 }

@@ -196,6 +196,7 @@
   "nessuna traduzione": "sem tradução",
   "nessuna voce per quella lingua": "sem voz para essa língua",
   "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Mostrar nas legendas como te ouvem: a tua língua se passar a tua voz real, a tradução se for essa a ser dita",
-  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Legendas do que dizes: a tua língua ou a tradução que é dita"
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Legendas do que dizes: a tua língua ou a tradução que é dita",
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] caminho rápido indisponível ({error}): uso a API pública."
  }
 }

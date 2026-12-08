@@ -79,7 +79,7 @@ class Recognizer:
                                   cpu_threads=cfg.cpu_threads)
         self.languages = [l.lower() for l in cfg.languages]
         self.prefer = prefer.lower()   # lingua d'arrivo: nel dubbio vince lei (la frase resta non tradotta)
-        self._fast = bool(getattr(cfg, "single_pass", True))
+        self._fast = bool(cfg.single_pass)
 
     def choose_language(self, detected: str, probs: dict[str, float], seconds: float = 0.0) -> str:
         """Lingua da usare, data quella rilevata da Whisper e le probabilita'. Di norma una di quelle attese;
@@ -101,7 +101,10 @@ class Recognizer:
         fe = self.model.feature_extractor
         features = fe(audio)
         # La stessa finestra che `generate_segments` darebbe all'encoder: tutti i fotogrammi meno l'ultimo, portati
-        # con zeri ai 30 s dell'addestramento. WINDOW_NOTE
+        # con zeri ai 30 s dell'addestramento. Il testo e' quindi quello dell'API pubblica. La lingua non sempre:
+        # `detect_language` pubblica la decide su una finestra che comprende anche l'ultimo fotogramma, e nei testa
+        # a testa quel fotogramma sposta la scelta. Misurato su 2245 frasi con sei lingue attese: 23 lingue diverse,
+        # su frasi con le prime due lingue a 0,08 di distacco (mediana); lingua giusta 1031 volte su 1169 contro 1033.
         window = features[:, :min(features.shape[-1] - 1, fe.nb_max_frames)]
         window = np.pad(window, ((0, 0), (0, fe.nb_max_frames - window.shape[-1])))
         return features, self.model.encode(window)
@@ -131,8 +134,8 @@ class Recognizer:
         (misurato: meta' dei rumori senza voce, una frase vera su cento): il testo viene poi scartato perche'
         ripetitivo, ma la GPU e' rimasta occupata 400-700 ms. Una frase vera non passa i 12 token al secondo:
         qui il tetto e' 24 + 16 al secondo, e chi lo tocca e' una fuga riconosciuta subito."""
-        per_s = float(getattr(self.cfg, "max_tokens_per_s", 16.0))
-        cap = int(getattr(self.cfg, "max_tokens_base", 24) + per_s * seconds)
+        per_s = self.cfg.max_tokens_per_s
+        cap = int(self.cfg.max_tokens_base + per_s * seconds)
         return cap if 0 < per_s and cap < room else None
 
     def _single_pass(self, audio: np.ndarray, word_conf: bool):

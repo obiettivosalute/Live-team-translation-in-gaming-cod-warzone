@@ -330,6 +330,8 @@ EN.update({
         "Show in the subtitles how teammates hear you: your language when your real voice goes through, the translation when that is spoken",
     "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta":
         "Subtitles for what you say: your language or the spoken translation",
+    "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.":
+        "[asr] fast path not available ({error}): using the public API.",
 })
 
 missing: set[str] = set()      # scritte chieste e non trovate: serve ai test

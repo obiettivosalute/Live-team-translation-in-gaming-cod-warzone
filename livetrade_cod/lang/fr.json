@@ -196,6 +196,7 @@
   "nessuna traduzione": "pas de traduction",
   "nessuna voce per quella lingua": "pas de voix pour cette langue",
   "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Afficher dans les sous-titres comment on t'entend : ta langue si ta vraie voix passe, la traduction si c'est elle qui est dite",
-  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Sous-titres de ce que tu dis : ta langue ou la traduction prononcée"
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Sous-titres de ce que tu dis : ta langue ou la traduction prononcée",
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] chemin rapide indisponible ({error}) : j'utilise l'API publique."
  }
 }

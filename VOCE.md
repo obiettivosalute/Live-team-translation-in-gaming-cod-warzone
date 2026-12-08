@@ -42,6 +42,15 @@ di coda. La prima volta ci mette qualche decina di secondi; il risultato resta i
 avvii successivi viene letto dal disco. Per queste frasi la sintesi del primo pezzo costa 0 ms. Vale per
 una frase del frasario detta da sola; più frasi dette di fila vengono ancora sintetizzate al momento.
 
+La voce dal vivo passa davanti a questa preparazione: finché una frase è in sintesi, e per un secondo dopo
+(`prewarm_pause_s`), il frasario non comincia altri pezzi, e quello che ha già in corso non viene aspettato.
+
+Dalla 0.11.0 alla voce sintetica viene tolto il silenzio che il modello lascia prima del primo suono e dopo
+l'ultimo (`trim_db`, `trim_lead_ms`, `trim_tail_ms`): in media 56 ms in meno per pezzo, di cui 33 in testa. Il
+suono non viene toccato. Vale anche per le voci già salvate in `voce_cache/`. Misurato sulla sintesi dal vivo:
+il primo suono arriva 40-50 ms prima (da 307 a 259 ms per una frase corta, da 398 a 348 per il primo pezzo di
+una frase lunga), a parità di tempo di sintesi e con meno lavoro per la CPU.
+
 Nel modo a flusso (vedi README) la voce dice ogni pezzo appena è stabile e, a frase chiusa, solo la coda.
 
 Limite di principio, non di velocità: la voce tradotta **dura** quanto una frase. Se i compagni
@@ -210,6 +219,12 @@ dove rumore e compressione della chat possono richiedere di ritoccare `same` (0.
   frase a voce; la seconda vale per le frasi fino a `short_max_words` (4) parole, escluse quelle del frasario.
 - `cache_phrases` (300): frasi già sintetizzate tenute in memoria. Una frase ripetuta (tutte quelle
   del frasario hanno una resa fissa) parte senza sintesi.
+- `trim_db` (-40), `trim_lead_ms` (10), `trim_tail_ms` (100): silenzio tolto ai bordi della voce sintetica. Il
+  suono comincia dove supera `trim_db` rispetto al picco del pezzo; se ne tengono 10 ms prima e 100 dopo.
+  `trim_db = 0` lascia l'audio com'è.
+- `prewarm_pause_s` (1): dopo una voce dal vivo la preparazione del frasario aspetta così prima di riprendere.
+- `cpu_threads` (0): thread della sintesi su CPU. Con 0 decide onnxruntime, ma sui processori da 24 thread
+  in su se ne usano al massimo 12: gli altri non facevano partire prima la voce e consumavano soltanto.
 - `compute`: `cpu` (predefinito, non toglie GPU al gioco) oppure `cuda`. Per `cuda`:
   `pip uninstall onnxruntime` e `pip install onnxruntime-gpu`. Non provato.
 - `[speech.voices]`: `it = "if_sara"` per la voce femminile italiana.

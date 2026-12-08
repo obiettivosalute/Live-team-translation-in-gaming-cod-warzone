@@ -196,6 +196,7 @@
   "nessuna traduzione": "нет перевода",
   "nessuna voce per quella lingua": "нет голоса для этого языка",
   "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Показывать в субтитрах, как тебя слышат: твой язык, если проходит твой настоящий голос, или произносимый перевод",
-  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Субтитры твоих фраз: твой язык или произносимый перевод"
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Субтитры твоих фраз: твой язык или произносимый перевод",
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] быстрый путь недоступен ({error}): использую публичный API."
  }
 }

@@ -196,6 +196,7 @@
   "nessuna traduzione": "çeviri yok",
   "nessuna voce per quella lingua": "o dil için ses yok",
   "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Seni nasıl duyduklarını altyazıda göster: gerçek sesin geçiyorsa dilin, çeviri söyleniyorsa çeviri",
-  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Söylediklerinin altyazısı: kendi dilin veya söylenen çeviri"
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Söylediklerinin altyazısı: kendi dilin veya söylenen çeviri",
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] hızlı yol kullanılamıyor ({error}): genel API kullanılıyor."
  }
 }

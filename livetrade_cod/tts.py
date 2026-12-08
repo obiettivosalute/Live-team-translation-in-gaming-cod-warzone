@@ -188,11 +188,14 @@ class Synthesizer:
         Misurato su 30 frasi dette durante la preparazione: 435 ms di mediana e mai oltre 553, contro i 490 e fino
         a 749 di quando la frase aspettava il suo turno dietro lo stesso lucchetto."""
         self._live_until = float("inf")
-        try:
-            with self._create:
+        with self._create:
+            # di nuovo: la voce dal vivo che ha appena lasciato il lucchetto (ascolto e microfono insieme) ha fatto
+            # partire la pausa, e il frasario riprenderebbe mentre questa e' ancora in sintesi
+            self._live_until = float("inf")
+            try:
                 return self._render(text, voice, speed, lang)
-        finally:
-            self._live_until = time.monotonic() + getattr(self.cfg, "prewarm_pause_s", 1.0)
+            finally:
+                self._live_until = time.monotonic() + self.cfg.prewarm_pause_s
 
     def _render(self, text: str, voice: str, speed: float, lang: str) -> np.ndarray:
         audio, rate = self.kokoro.create(text, voice=voice, speed=speed, lang=ESPEAK_LANG[lang])
@@ -200,8 +203,7 @@ class Synthesizer:
         return self._trim(np.asarray(audio, dtype="float32")) * self.cfg.volume
 
     def _trim(self, audio: np.ndarray) -> np.ndarray:
-        return trim_silence(audio, self.sample_rate, getattr(self.cfg, "trim_db", -40.0),
-                            getattr(self.cfg, "trim_lead_ms", 10.0), getattr(self.cfg, "trim_tail_ms", 100.0))
+        return trim_silence(audio, self.sample_rate, self.cfg.trim_db, self.cfg.trim_lead_ms, self.cfg.trim_tail_ms)
 
     # --- voci del frasario preparate in anticipo -------------------------------------------------
 

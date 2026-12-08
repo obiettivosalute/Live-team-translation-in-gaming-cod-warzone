@@ -28,8 +28,7 @@ def _padded(lead_ms, tail_ms, noise=0.0):
 
 def _synth(kokoro, **cfg):
     s = Synthesizer.__new__(Synthesizer)
-    s.cfg, s.kokoro, s._known = SpeechConfig(**{"cache_dir": "", **cfg}), kokoro, {"im_nicola"}
-    s.cfg.trim_db, s.cfg.trim_lead_ms, s.cfg.trim_tail_ms, s.cfg.prewarm_pause_s = -40.0, 10.0, 100.0, 0.5
+    s.cfg, s.kokoro, s._known = SpeechConfig(**{"cache_dir": "", "prewarm_pause_s": 0.5, **cfg}), kokoro, {"im_nicola"}
     s._cache, s._pinned, s.cache_hits = collections.OrderedDict(), {}, 0
     s._create, s._stop = threading.Lock(), threading.Event()
     return s
@@ -181,6 +180,43 @@ def test_two_live_voices_take_turns():
     first.join(5)
     second.join(5)
     assert [(what, text) for what, text, _ in k.events][1:] == [("fine", "Uno"), ("inizio", "Microfono"), ("fine", "Microfono")]
+
+
+class Gated:
+    """Kokoro finto: ogni pezzo resta in sintesi finche' la prova non lo libera."""
+    def __init__(self, *texts):
+        self.events = []
+        self.started = {t: threading.Event() for t in texts}
+        self.release = {t: threading.Event() for t in texts}
+
+    def create(self, text, voice, speed, lang):
+        self.events.append(("inizio", text))
+        self.started[text].set()
+        self.release[text].wait(5)
+        self.events.append(("fine", text))
+        return np.full(100, 0.5, dtype="float32"), RATE
+
+
+def test_phrasebook_waits_for_the_second_of_two_live_voices():
+    k = Gated("Ascolto", "Microfono", "Frasario")
+    s = _synth(k, backlog_speed=1.15, prewarm_pause_s=0.05)
+    first = threading.Thread(target=s.synthesize, args=("Ascolto", "it"), daemon=True)
+    first.start()
+    assert k.started["Ascolto"].wait(5)
+    second = threading.Thread(target=s.synthesize, args=("Microfono", "it"), daemon=True)
+    second.start()                                                        # aspetta il lucchetto della prima
+    time.sleep(0.05)
+    k.release["Ascolto"].set()                                            # la prima finisce: parte la sua pausa...
+    assert k.started["Microfono"].wait(5)
+    thread = s.prewarm_async([(["Frasario"], "it")])
+    time.sleep(0.25)                                                      # ...che e' passata da un pezzo
+    assert not k.started["Frasario"].is_set()                             # ma la seconda e' ancora in sintesi
+    k.release["Microfono"].set()
+    assert k.started["Frasario"].wait(5)                                  # finita anche lei, il frasario riprende
+    k.release["Frasario"].set()
+    for t in (first, second, thread):
+        t.join(5)
+    assert k.events.index(("fine", "Microfono")) < k.events.index(("inizio", "Frasario")) and s.prewarmed == 1
 
 
 # ---- sessione e pezzi --------------------------------------------------------------------------------

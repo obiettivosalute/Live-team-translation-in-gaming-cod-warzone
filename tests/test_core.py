@@ -108,6 +108,19 @@ def test_config_file(tmp_path):
     assert load_config(None).translate.target == Config().translate.target
 
 
+def test_example_config_is_the_defaults_and_names_the_new_keys():
+    """Il file d'esempio dichiara di contenere i valori predefiniti: una chiave rinominata o un valore cambiato
+    solo nel codice lo farebbero mentire (o non caricare affatto)."""
+    from pathlib import Path
+
+    example = Path(__file__).parent.parent / "config.example.toml"
+    assert load_config(str(example)) == Config()
+    text = example.read_text(encoding="utf-8")
+    for key in ("single_pass", "max_tokens_base", "max_tokens_per_s",                 # riconoscitore
+                "trim_db", "trim_lead_ms", "trim_tail_ms", "prewarm_pause_s"):        # voce
+        assert any(line.startswith(f"{key} = ") for line in text.splitlines()), key
+
+
 def test_glossary_file_loads():
     g = Glossary.load("glossaries/warzone.toml")
     assert "UAV" in g.keep and g.aliases["load out"] == "loadout" and "it" in g.translations

@@ -196,6 +196,7 @@
   "nessuna traduzione": "keine Übersetzung",
   "nessuna voce per quella lingua": "keine Stimme für diese Sprache",
   "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "In den Untertiteln zeigen, wie man dich hört: deine Sprache, wenn deine echte Stimme durchgeht, sonst die gesprochene Übersetzung",
-  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Untertitel für das, was du sagst: deine Sprache oder die Übersetzung"
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Untertitel für das, was du sagst: deine Sprache oder die Übersetzung",
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] schneller Pfad nicht verfügbar ({error}); ich verwende die öffentliche API."
  }
 }

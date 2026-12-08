@@ -30,12 +30,15 @@ model = "large-v3-turbo"  # su CPU usare "small" o "base"
 device = "auto"           # auto | cuda | cpu
 compute_type = "auto"
 beam_size = 1
-languages = ["en", "es"]  # lingue dei compagni. Una sola lingua = niente rilevamento, piu' veloce
+languages = ["en", "es"]  # lingue dei compagni. Una sola lingua = niente rilevamento: la lingua non puo' essere sbagliata
 word_confidence = true    # false = niente correzione/marcatura delle parole incerte
 outside_prob = 0.8        # lingua fuori elenco sentita con almeno questa probabilita': tradotta da quella, non forzata. 0 = spento
 outside_min_s = 0.6       # ... solo su almeno questi secondi di audio
 target_bias = 2.0         # nel dubbio tra la tua lingua e un'altra vince la tua (la frase non viene tradotta)
 spare_wait_ms = 150       # i lavori rimandabili (pezzi del modo a flusso, lingua a frase in corso) cedono il passo alle frasi finite e rinunciano dopo questa attesa
+single_pass = true        # whisper: il modello ascolta la frase una volta sola e ne ricava lingua e testo. false = due passaggi, come fino alla 0.10.7
+max_tokens_base = 24      # whisper: tetto alla lunghezza del testo generato = base + per_s x secondi di audio. Chi lo tocca e' una ripetizione a vuoto: la frase viene scartata subito
+max_tokens_per_s = 16.0   # 0 = nessun tetto
 
 [translate]
 target = "it"
@@ -76,6 +79,7 @@ own_hold_s = 3.0       # ...e per quanti secondi resta
 enabled = false        # true (o --speak): la traduzione viene anche detta ad alta voce
 device = ""            # uscita su cui suona (vedi: python -m livetrade_cod devices). Vuoto = uscita predefinita
 compute = "cpu"        # cpu | cuda | auto. cuda richiede onnxruntime-gpu (vedi VOCE.md)
+cpu_threads = 0        # thread della sintesi su CPU. 0 = decide onnxruntime, con un tetto di 12 sui processori da 24 thread in su
 speed = 1.15           # piu' veloce = la voce occupa meno tempo
 volume = 1.0
 max_age_s = 3.0        # se la voce partirebbe con oltre 3 s di ritardo la frase non viene detta (resta nei sottotitoli). 0 = sempre
@@ -89,6 +93,10 @@ passthrough_foreign = 0.15  # volume dell'originale quando la frase in corso e' 
 cache_phrases = 300    # frasi sintetizzate tenute in memoria
 prewarm_phrasebook = true  # all'avvio, in sottofondo, prepara la voce delle frasi del frasario
 cache_dir = "voce_cache"   # dove restano su disco le voci gia' preparate. Vuoto = solo in memoria
+prewarm_pause_s = 1.0  # dopo una voce dal vivo la preparazione del frasario aspetta cosi' prima di riprendere
+trim_db = -40.0        # silenzio tolto in testa e in coda alla voce sintetica: il suono comincia dove supera questo livello rispetto al picco. 0 = non tagliare
+trim_lead_ms = 10.0    # ...tenendo questi millisecondi prima del primo suono
+trim_tail_ms = 100.0   # ...e questi dopo l'ultimo
 backlog_speed = 1.4    # velocita' usata quando una voce sta gia' suonando
 speak_untranslated = false
 # Senso inverso: il tuo microfono, tradotto, su un microfono virtuale (richiede VB-CABLE)
