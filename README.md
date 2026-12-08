@@ -1,12 +1,12 @@
 # Live team translation in gaming (COD Warzone)
 
 **🇬🇧 [⬇ Download livetrade-cod-setup.exe](https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/releases/latest/download/livetrade-cod-setup.exe)** and run it: that is the whole installation (Windows 10/11).
-You download it only once: it always installs the latest version, and from then on the program tells you when a
-new one is out and updates itself with one click.
+You download it only once: it always installs the latest version. When a new release is out, a notice appears
+at the top of the program window: click **Update** and it downloads the new version. It never updates on its own.
 
 **🇮🇹 [⬇ Scarica livetrade-cod-setup.exe](https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/releases/latest/download/livetrade-cod-setup.exe)** ed eseguilo: l'installazione è tutta qui (Windows 10/11).
-Lo scarichi una volta sola: installa sempre l'ultima versione, e da lì in poi è il programma ad avvisarti quando
-ne esce una nuova e ad aggiornarsi con un clic.
+Lo scarichi una volta sola: installa sempre l'ultima versione. Quando esce una versione nuova, in alto nella
+finestra del programma compare un avviso: premi **Aggiorna** e il programma la scarica. Da solo non si aggiorna mai.
 
 ---
 
