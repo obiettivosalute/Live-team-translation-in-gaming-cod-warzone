@@ -236,3 +236,265 @@ def test_passthrough_plays_live_and_ducks_under_voice():
     src._thread.join(2)
     assert out.peaks == [0.25, 0.25, 0.25]
     sink.close(5)
+
+
+# ---- 0.11.0: nel senso inverso niente va perso, e si vede come ti sentono --------------------------
+
+def _utt(uid, seconds=1.0, rate=16000):
+    """Frase del tuo microfono: 250 ms di silenzio (il margine tenuto dal VAD), poi voce."""
+    from livetrade_cod.events import Utterance
+
+    audio = np.zeros(int(seconds * rate), dtype="float32")
+    audio[rate // 4:] = 0.2
+    now = time.perf_counter()
+    return Utterance(audio, now, now + 0.4, uid=uid)
+
+
+def test_resample_keeps_pitch_and_trim_quiet_cuts_the_leading_silence():
+    from livetrade_cod.speech import resample, trim_quiet
+
+    t = np.arange(16000) / 16000
+    tone = (0.5 * np.sin(2 * np.pi * 440 * t)).astype("float32")
+    out = resample(tone, 16000, 24000)
+    assert len(out) == 24000 and out.dtype == np.float32
+    expect = 0.5 * np.sin(2 * np.pi * 440 * np.arange(24000) / 24000)
+    assert float(np.abs(out - expect)[200:-200].max()) < 0.02        # stessa nota, stessa ampiezza
+    assert resample(tone, 16000, 16000) is not None and len(resample(tone[:1], 16000, 24000)) == 1
+
+    phrase = np.concatenate([np.zeros(3200), tone[:4800], np.zeros(1600)]).astype("float32")   # 200 + 300 + 100 ms
+    cut = trim_quiet(phrase, 16000)
+    assert 4800 <= len(cut) <= 4800 + 2 * 800 + 320                  # resta la voce con 50 ms di margine per lato
+    assert abs(float(cut[0])) < 1e-6 and float(np.abs(cut).max()) > 0.4
+    silence = np.zeros(8000, dtype="float32")
+    assert len(trim_quiet(silence, 16000)) == 8000                   # niente voce: non si tocca
+
+
+def test_own_voice_never_loses_a_phrase():
+    from livetrade_cod.events import Word
+    from livetrade_cod.speech import OwnVoice
+
+    synth, out, seen = FakeSynth(langs=("en",)), FakeOutput(), []
+    cfg = SpeechConfig()
+    cfg.max_age_s = 0                                    # cinque frasi una sull'altra: qui il ritardo non conta
+    sink = SpeechSink(synth, out, cfg, "en", on_outcome=lambda uid, o, ms: seen.append((uid, o)))
+    own = OwnVoice(sink, "it", 16000)
+
+    def heard(uid, text, render, prob, **kw):
+        return Subtitle(uid, True, "it", text, render, kw.pop("translated", True),
+                        [Word(w, prob) for w in text.split()], {"total_ms": 300.0}, tgt_lang=kw.pop("tgt", "en"), **kw)
+
+    def route(uid, sub):                                 # come fa la pipeline: decide, poi consegna alle uscite
+        sub = own.route(_utt(uid), sub)
+        sink.emit(sub)                                   # la voce sintetica dice solo la frase tradotta
+        return sub
+
+    said = route(1, heard(1, "sono sul tetto dove siamo scesi", "On the roof where we went down.", 0.9))
+    lost = route(2, None)                                                       # scartata dal riconoscimento
+    unsure = route(3, heard(3, "vengo a te", "I'll come to you.", 0.47))
+    same = route(4, heard(4, "here you go", "here you go", 0.9, translated=False, via="uguale"))
+    mute = route(5, heard(5, "sono sul tetto dove siamo scesi", "Auf dem Dach.", 0.9, tgt="de"))
+    assert [(s.voice, s.why) for s in (said, lost, unsure, same, mute)] == [
+        ("tradotta", ""), ("ripetuta", "non_capita"), ("ripetuta", "incerta"), ("ripetuta", "non_tradotta"),
+        ("ripetuta", "senza_voce")]
+    assert all(s.own for s in (said, lost, unsure, same, mute)) and lost.src_text == "" and lost.src_lang == "it"
+    sink.close(5)
+    assert [c[0] for c in synth.calls] == ["On the roof where we went down."]
+    assert seen == [(1, "detta"), (2, "voce_vera"), (3, "voce_vera"), (4, "voce_vera"), (5, "voce_vera")]
+    assert sink.originals == 4 and sink.skipped_unsure == 0 and "4 con la tua voce vera" in sink.summary()
+    one = (16000 * 3 // 4 + 800) * 3 // 2                # 750 ms di voce + 50 ms di margine, portati a 24 kHz
+    assert out.samples == 2400 + 4 * one
+    assert own.counts == {"tradotta": 1, "ripetuta": 4}
+
+
+def test_own_voice_can_be_switched_off_and_covers_a_failed_synthesis():
+    from livetrade_cod.events import Word
+    from livetrade_cod.speech import OwnVoice
+
+    class Broken(FakeSynth):
+        def synthesize(self, text, lang, speed=None):
+            raise ValueError("fonemi")
+
+    sub = lambda uid, prob: Subtitle(uid, True, "it", "vengo a te", "I'll come to you.", True,
+                                     [Word(w, prob) for w in "vengo a te".split()], {"total_ms": 300.0}, tgt_lang="en")
+    synth, out, seen = FakeSynth(langs=("en",)), FakeOutput(), []
+    sink = SpeechSink(synth, out, SpeechConfig(), "en", on_outcome=lambda uid, o, ms: seen.append((uid, o)))
+    off = OwnVoice(sink, "it", 16000, replay=False)
+    lost = off.route(_utt(1), sub(1, 0.47))
+    sink.emit(lost)
+    assert off.route(_utt(2), None).voice == "persa"
+    sink.close(5)
+    assert lost.voice == "persa" and lost.why == "incerta" and out.samples == 0
+    assert seen == [(1, "incerta")] and sink.skipped_unsure == 1         # come prima: resta muta, e si sa perche'
+
+    out, seen = FakeOutput(), []
+    sink = SpeechSink(Broken(langs=("en",)), out, SpeechConfig(), "en", on_outcome=lambda uid, o, ms: seen.append((uid, o)))
+    own = OwnVoice(sink, "it", 16000)
+    ok = own.route(_utt(7), sub(7, 0.9))
+    sink.emit(ok)
+    sink.close(5)
+    assert ok.voice == "tradotta" and seen == [(7, "voce_vera")] and out.samples > 0 and sink.failed == 1
+
+
+def test_own_voice_is_live_only_if_the_real_voice_was_open_for_the_whole_phrase():
+    from livetrade_cod.speech import DirectVoiceSource, OwnVoice
+
+    class Src:
+        name = "mic"
+        def chunks(self): return iter(())
+        def stop(self): pass
+
+    state = {"direct": False}
+    live = DirectVoiceSource(Src(), FakeOutput(), 16000, lambda: state["direct"], step=0.5)
+    before = time.perf_counter()
+    assert live.gain() == 0.0 and not live.passed(before - 1.0)       # chiusa: la frase non e' passata
+    state["direct"] = True
+    assert live.gain() == 0.5 and live.gain() == 1.0                  # si apre sfumando
+    time.sleep(0.08)
+    opened = time.perf_counter()
+    assert live.gain() == 1.0 and live.passed(opened) and not live.passed(before - 1.0)
+    live.error = OSError("uscita persa")
+    assert not live.passed(opened)                                    # dispositivo in errore: non e' passato niente
+    list(live.chunks())
+
+    synth, out = FakeSynth(langs=("en",)), FakeOutput()
+    sink = SpeechSink(synth, out, SpeechConfig(), "en")
+    flag = {"passed": True}
+    own = OwnVoice(sink, "it", 16000, live=lambda since: flag["passed"])
+    a = own.untranslated(_utt(1))
+    flag["passed"] = False                                            # i compagni hanno cambiato lingua a meta' frase
+    b = own.untranslated(_utt(2))
+    sink.close(5)
+    assert (a.voice, b.voice) == ("diretta", "ripetuta") and a.src_text == "" and a.final and a.own
+    assert out.samples > 0 and sink.originals == 1 and synth.calls == []
+
+
+def test_pipeline_skips_recognition_when_teammates_speak_your_language():
+    import queue
+    import threading
+    from livetrade_cod.events import Utterance
+    from livetrade_cod.pipeline import Pipeline
+    from livetrade_cod.speech import OwnVoice
+
+    class Eng:
+        calls = 0
+        def process(self, utt, target):
+            Eng.calls += 1
+            return None                                  # il riconoscimento non ci ha capito niente
+
+    class Voice:                                         # al posto di SpeechSink
+        originals = []
+        def unspoken(self, sub): return ""
+        def keep_original(self, *a): pass
+        def say_original(self, uid, audio, rate, t_end, lang=""): Voice.originals.append(uid)
+
+    got, heard = [], {"lang": "it"}
+    p = Pipeline.__new__(Pipeline)
+    p.engine, p.sinks, p.timing = Eng(), [type("S", (), {"emit": lambda self, s: got.append(s)})()], None
+    p.target, p.on_language, p._spec, p.spec_used, p.spec_wasted, p.error = (lambda: heard["lang"]), None, None, 0, 0, None
+    p.own_voice = OwnVoice(Voice(), "it", 16000, live=lambda since: True)
+    p._queue, p.done = queue.Queue(), threading.Event()
+    worker = threading.Thread(target=p._work)
+    worker.start()
+    a = np.zeros(1600, dtype="float32")
+    p._queue.put(Utterance(a, 1.0, 1.2, final=False, uid=1, spec=True)); time.sleep(0.05)
+    p._queue.put(Utterance(a, 1.0, 1.4, uid=1)); time.sleep(0.05)
+    assert Eng.calls == 0 and [(s.uid, s.voice, s.own) for s in got] == [(1, "diretta", True)]   # modelli lasciati liberi
+    heard["lang"] = "en"                                 # ora l'ultimo compagno sentito e' straniero
+    p._queue.put(Utterance(a, 2.0, 2.4, uid=2)); p._queue.put(None)
+    worker.join(5)
+    assert Eng.calls == 1 and [(s.uid, s.voice, s.why) for s in got][1:] == [(2, "ripetuta", "non_capita")]
+    assert Voice.originals == [2]
+
+
+def test_finished_phrases_go_before_deferrable_jobs():
+    import threading
+    from livetrade_cod.config import Config
+    from livetrade_cod.pipeline import Engine, Turn
+
+    turn, order = Turn(), []
+    turn.__enter__()                                     # i modelli sono occupati
+    assert not turn.acquire_spare(0.02)                  # un lavoro rimandabile non aspetta oltre il suo tempo
+
+    def spare():
+        if turn.acquire_spare(2.0):
+            order.append("rimandabile")
+            turn.release()
+
+    def final():
+        with turn:
+            order.append("finita")
+
+    threads = [threading.Thread(target=spare), threading.Thread(target=final)]
+    threads[0].start(); time.sleep(0.05)                 # il rimandabile e' in coda da prima...
+    threads[1].start(); time.sleep(0.05)
+    turn.release()
+    for t in threads:
+        t.join(5)
+    assert order == ["finita", "rimandabile"]            # ...ma passa prima la frase finita
+
+    class Rec:
+        def detect(self, audio): return "en"
+        def transcribe(self, audio, final=True): return "testo"
+
+    eng = Engine.__new__(Engine)
+    eng.cfg, eng.recognizer, eng._lock, eng.spare_skipped = Config(), Rec(), Turn(), 0
+    eng.cfg.asr.spare_wait_ms = 20
+    assert eng.detect_language(None) == "en" and eng.transcribe_partial(None) == "testo"
+    with eng._lock:
+        assert eng.detect_language(None) == "" and eng.transcribe_partial(None) is None
+    assert eng.spare_skipped == 2 and eng.detect_language(None) == "en"
+
+
+def test_console_and_registry_tell_how_your_phrase_went_out(tmp_path, capsys):
+    import json
+    from livetrade_cod.events import Word
+    from livetrade_cod.registry import RegistrySink
+    from livetrade_cod.sinks import ConsoleSink
+
+    timings = {"audio_s": 1.0, "vad_wait_ms": 380.0, "queue_ms": 1.0, "asr_ms": 200.0, "repair_ms": 0.1, "mt_ms": 20.0,
+               "total_ms": 420.0}
+    live = Subtitle(1, True, "it", "", "", False, [], dict(timings), tgt_lang="it", own=True, voice="diretta")
+    again = Subtitle(2, True, "it", "vengo a te", "I'll come to you.", True, [Word("vengo", 0.4)], dict(timings),
+                     tgt_lang="en", own=True, voice="ripetuta", why="incerta")
+    said = Subtitle(3, True, "it", "sono a terra", "I'm down", True, [Word("sono", 0.9)], dict(timings), "frasario",
+                    "en", own=True, voice="tradotta")
+    console, reg = ConsoleSink(), RegistrySink(str(tmp_path), {"target": "it"}).for_direction("microfono")
+    for sub in (live, again, said):
+        console.emit(sub)
+        reg.emit(sub)
+    text = capsys.readouterr().out
+    assert "[TU · IT] => la tua voce vera, in diretta" in text
+    assert "[TU · IT] vengo\n   => la tua voce vera (traduzione incerta)" in text and "I'll come to you." not in text
+    assert "[TU · IT] sono\n   => I'm down" in text
+    reg._root._f.close()
+    rows = [json.loads(l) for l in reg.path.read_text(encoding="utf-8").splitlines()][1:]
+    assert [(r["uid"], r["voice"], r.get("why")) for r in rows] == [(2, "ripetuta", "incerta"), (3, "tradotta", None)]
+
+
+def test_overlay_shows_how_teammates_hear_you_on_its_own_line(monkeypatch):
+    import pytest
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6 import QtWidgets
+    from livetrade_cod.config import OverlayConfig
+    from livetrade_cod.overlay import OverlayWindow
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    w = OverlayWindow(OverlayConfig(max_lines=1))
+    w._on_subtitle(Subtitle(5, True, "en", "on the roof", "Sul tetto", True, [], {"total_ms": 300.0}))
+    w._on_subtitle(Subtitle(5, True, "it", "", "", False, own=True, voice="diretta"))      # stesso numero: altra pipeline
+    assert "Sul tetto" in w.label.text() and "[TU]" in w.label.text() and "Italiano" in w.label.text()
+    w._on_subtitle(Subtitle(6, True, "it", "vengo a te", "I'll come to you.", True, tgt_lang="en", own=True, voice="tradotta"))
+    assert "[TU → EN]" in w.label.text() and "I&#x27;ll come to you." in w.label.text() and "Sul tetto" in w.label.text()
+    w._on_subtitle(Subtitle(7, True, "it", "vengo a te", "I'll come to you.", True, tgt_lang="en", own=True, voice="ripetuta"))
+    assert "Italiano" in w.label.text() and "come to you" not in w.label.text()     # passa l'italiano: niente traduzione
+    w._own = (0.0, w._own[1])                                                        # scaduta: sparisce solo la tua riga
+    w._expire()
+    assert "[TU]" not in w.label.text() and "Sul tetto" in w.label.text()
+
+    quiet = OverlayWindow(OverlayConfig(own=False))
+    quiet._on_subtitle(Subtitle(8, True, "it", "", "", False, own=True, voice="diretta"))
+    assert quiet._own is None and not quiet._lines
+    for win in (w, quiet):
+        win._timer.stop()
+        win._top_timer.stop()

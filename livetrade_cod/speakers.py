@@ -64,7 +64,10 @@ class SpeakerEmbedder:
 
         path = cfg.model_path or hf_hub_download(cfg.model_repo, cfg.model_file)
         opts = rt.SessionOptions()
-        opts.intra_op_num_threads = cfg.cpu_threads if cfg.cpu_threads > 0 else 2
+        # Quattro thread: l'impronta si calcola a frase gia' tradotta, quando gli altri modelli sono fermi, e il
+        # sottotitolo la aspetta. Rispetto a due dura il 25-45% in meno (frase di 3 s: da 54 a 32-38 ms; con
+        # tutti i core occupati da altro da 119 a 64) con un 10% di CPU in piu' al massimo.
+        opts.intra_op_num_threads = cfg.cpu_threads if cfg.cpu_threads > 0 else 4
         opts.add_session_config_entry("session.intra_op.allow_spinning", "0")   # a riposo non occupa i core
         opts.log_severity_level = 4
         self.session = rt.InferenceSession(path, sess_options=opts, providers=["CPUExecutionProvider"])

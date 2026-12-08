@@ -296,6 +296,44 @@ EN.update({
         "Contributions not downloaded ({error}).",
 })
 
+# 0.11.0: la tua voce non va mai persa, sottotitoli di cio' che dici
+EN.update({
+    ", di cui {n} con la tua voce vera (non tradotte)":
+        ", {n} of them with your real voice (not translated)",
+    "Le tue frasi: {said} dette tradotte, {live} con la tua voce vera in diretta, {again} con la tua voce vera perché non tradotte, {lost} non dette.":
+        "Your phrases: {said} spoken translated, {live} with your real voice live, {again} with your real voice because not translated, {lost} not spoken.",
+    "Precedenza alle frasi finite: {n} lavori rimandabili lasciati perdere perché i modelli erano occupati.":
+        "Finished phrases first: {n} deferrable jobs dropped because the models were busy.",
+    "Una tua frase che non viene detta tradotta (non capita, incerta o senza traduzione) passa con la tua voce vera: niente va perso.":
+        "A phrase of yours that is not spoken translated (not understood, uncertain or without a translation) goes through with your real voice: nothing is lost.",
+    "la tua voce vera":
+        "your real voice",
+    "la tua voce vera, in diretta":
+        "your real voice, live",
+    "la tua voce vera ({why})":
+        "your real voice ({why})",
+    "non detta ({why})":
+        "not spoken ({why})",
+    "non detta":
+        "not spoken",
+    "TU":
+        "YOU",
+    "frase non capita":
+        "phrase not understood",
+    "traduzione incerta":
+        "uncertain translation",
+    "nessuna traduzione":
+        "no translation",
+    "nessuna voce per quella lingua":
+        "no voice for that language",
+    "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella":
+        "Show in the subtitles how teammates hear you: your language when your real voice goes through, the translation when that is spoken",
+    "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta":
+        "Subtitles for what you say: your language or the spoken translation",
+    "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.":
+        "[asr] fast path not available ({error}): using the public API.",
+})
+
 missing: set[str] = set()      # scritte chieste e non trovate: serve ai test
 _table: dict[str, str] = EN
 _names: dict[str, str] = LANG_NAMES["en"]

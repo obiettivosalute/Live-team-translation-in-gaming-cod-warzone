@@ -5,12 +5,18 @@ il testo viene spezzato alle virgole e ai punti (`split_text`): il primo pezzo s
 sintetizzano gli altri.
 
 Lingue con una voce in Kokoro v1.0: it, en, es, fr, pt (piu' hi, ja, zh). Non c'e' il tedesco.
+
+Dove va il tempo (misurato su CPU): il 99,5% e' la rete, il resto (fonemi di eSpeak 0,1-0,4 ms, lettura della
+voce 0,4 ms, rifinitura 0,3-1 ms) non conta. La rete costa in proporzione alla durata dell'audio: circa 70 ms
+fissi piu' 150 ms per ogni secondo di voce.
 """
 from __future__ import annotations
 
 import collections
+import os
 import re
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +26,14 @@ from .i18n import t as tr
 
 # lingua (codice a due lettere) -> codice eSpeak usato per trasformare il testo in fonemi
 ESPEAK_LANG = {"it": "it", "en": "en-us", "es": "es", "fr": "fr-fr", "pt": "pt-br"}
+
+# Tetto ai thread della rete quando `cpu_threads` e' 0. onnxruntime ne prende uno per core fisico, core E compresi:
+# 16 su un i9-12900KF. Li' gli ultimi quattro non fanno partire prima la voce, consumano e basta. Misurato su
+# pezzi di 1,3 / 2,2 / 7,6 s di voce, con un gioco finto che occupa 10 core: 16 thread 303 / 456 / 1334 ms e
+# 1,9 / 2,9 / 9,5 s di CPU; 12 thread 300 / 458 / 1356 ms e 1,7 / 2,6 / 8,4 s (a macchina libera fino al 26% di
+# CPU in meno). Scendere ancora costa ritardo proprio mentre si gioca: 8 thread +10-15%, 6 thread +30%, 4 +50%
+# (a macchina libera invece 8 thread vanno come 16, con il 35% di CPU in meno).
+MAX_THREADS = 12
 
 _SPLIT_RE = re.compile(r"(?<=[,;:.!?…])\s+")
 _NOISE_RE = re.compile(r"\(\?\)|\(\*\)|XZQ\d+|[\[\]{}<>|_*#]")
@@ -52,6 +66,54 @@ def split_text(text: str, first_min_chars: int = 18, min_chars: int = 40) -> lis
     return out
 
 
+def trim_silence(audio: np.ndarray, rate: int, db: float = -40.0, lead_ms: float = 10.0,
+                 tail_ms: float = 100.0) -> np.ndarray:
+    """Toglie il silenzio prima del primo suono e dopo l'ultimo: la voce si sente prima e occupa meno tempo.
+
+    `kokoro-onnx` taglia gia' (a -60 dB, su finestre di 85 ms) ma lascia in media 40 ms prima del primo suono
+    udibile (fino a 120; 330 sul francese "Hé") e 87 ms dopo l'ultimo (183 con la voce inglese). Qui il suono
+    comincia dove l'ampiezza supera `db` rispetto al picco del pezzo; se ne tengono `lead_ms` prima e `tail_ms`
+    dopo, sfumati per non far sentire uno schiocco. `db` = 0 lascia l'audio com'e'.
+
+    Misurato su 90 frasi ritrascritte dal riconoscitore: a -40 dB con 10 ms le parole capite sono le stesse
+    (99,2% contro 98,2% senza taglio); l'inizio delle frasi si perde solo scendendo a -20 dB senza margine.
+    Tagliare un audio gia' tagliato non lo cambia: per questo vale anche per le voci gia' salvate su disco."""
+    if db >= 0 or not len(audio):
+        return audio
+    level = np.abs(audio)
+    loud = np.flatnonzero(level > float(level.max()) * 10 ** (db / 20))
+    if not len(loud):
+        return audio
+    lead, tail = int(lead_ms * rate / 1000), int(tail_ms * rate / 1000)
+    start, end = max(0, int(loud[0]) - lead), min(len(audio), int(loud[-1]) + 1 + tail)
+    if start == 0 and end == len(audio):
+        return audio
+    out = audio[start:end].copy()
+    fade = min(lead, tail)   # la sfumatura sta tutta nel margine tenuto: il suono non viene toccato
+    if fade and start:
+        out[:fade] *= np.linspace(0.0, 1.0, fade, dtype="float32")
+    if fade and end < len(audio):
+        out[-fade:] *= np.linspace(1.0, 0.0, fade, dtype="float32")
+    return out
+
+
+def session_options(cfg: SpeechConfig):
+    """Opzioni di onnxruntime per la rete della voce: nessuna attesa attiva e non piu' thread di quelli che servono."""
+    import onnxruntime as rt
+
+    opts = rt.SessionOptions()
+    # Senza attesa attiva i thread a riposo non occupano i core (con quella predefinita di onnxruntime il processo
+    # brucia 0,6-0,9 s di CPU nei 200 ms dopo ogni frase). Provata anche accesa solo durante la sintesi
+    # (`session.force_spinning_stop`, `session.intra_op.spin_duration_us`): la voce non parte prima
+    # (307 contro 309 ms) e costa il 25-70% di CPU in piu'.
+    opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    if cfg.cpu_threads > 0:
+        opts.intra_op_num_threads = cfg.cpu_threads
+    elif (os.cpu_count() or 0) >= 2 * MAX_THREADS:   # solo dove onnxruntime ne prenderebbe almeno altrettanti
+        opts.intra_op_num_threads = MAX_THREADS
+    return opts
+
+
 class Synthesizer:
     """Carica Kokoro una volta. `synthesize` restituisce audio float32 mono a `sample_rate` Hz."""
 
@@ -60,6 +122,7 @@ class Synthesizer:
     _pinned: dict = {}
     _create = threading.Lock()
     _stop = threading.Event()
+    _live_until = 0.0
     prewarmed = 0
     prewarm_new = 0
 
@@ -76,18 +139,15 @@ class Synthesizer:
         if cfg.compute == "cuda" and not want_gpu:
             print(tr("ATTENZIONE: voce su GPU richiesta ma onnxruntime-gpu non è installato: uso la CPU."))
         providers = (["CUDAExecutionProvider"] if want_gpu else []) + ["CPUExecutionProvider"]
-        opts = rt.SessionOptions()
-        opts.add_session_config_entry("session.intra_op.allow_spinning", "0")  # a riposo non occupa i core
-        if cfg.cpu_threads > 0:
-            opts.intra_op_num_threads = cfg.cpu_threads
-        session = rt.InferenceSession(model, sess_options=opts, providers=providers)
+        session = rt.InferenceSession(model, sess_options=session_options(cfg), providers=providers)
         self.device = "cuda" if "CUDAExecutionProvider" in session.get_providers() else "cpu"
         self.kokoro = Kokoro.from_session(session, voices)
         self._known = set(self.kokoro.get_voices())
         self._cache: collections.OrderedDict = collections.OrderedDict()
         self._pinned: dict = {}            # voci del frasario preparate in anticipo: non escono mai dalla memoria
-        self._create = threading.Lock()    # una sintesi alla volta (la voce dal vivo e la preparazione in sottofondo)
+        self._create = threading.Lock()    # una voce dal vivo alla volta (ascolto e microfono)
         self._stop = threading.Event()
+        self._live_until = 0.0             # fino a quando la preparazione del frasario lascia il passo alla voce dal vivo
         self.cache_hits = 0
         self.prewarmed = 0                 # pezzi del frasario pronti
         self.prewarm_new = 0               # ...di cui sintetizzati in questa sessione (gli altri letti dal disco)
@@ -122,10 +182,28 @@ class Synthesizer:
         return audio
 
     def _make(self, text: str, voice: str, speed: float, lang: str) -> np.ndarray:
+        """Sintesi dal vivo. Passa davanti alla preparazione del frasario (`prewarm`), che finche' `_live_until` non
+        e' passato non comincia altri pezzi; quello che il frasario ha gia' in corso non viene aspettato, gli si
+        lavora accanto (la sessione di onnxruntime lo permette, e i fonemi hanno il loro lucchetto in kokoro-onnx).
+        Misurato su 30 frasi dette durante la preparazione: 435 ms di mediana e mai oltre 553, contro i 490 e fino
+        a 749 di quando la frase aspettava il suo turno dietro lo stesso lucchetto."""
+        self._live_until = float("inf")
         with self._create:
-            audio, rate = self.kokoro.create(text, voice=voice, speed=speed, lang=ESPEAK_LANG[lang])
+            # di nuovo: la voce dal vivo che ha appena lasciato il lucchetto (ascolto e microfono insieme) ha fatto
+            # partire la pausa, e il frasario riprenderebbe mentre questa e' ancora in sintesi
+            self._live_until = float("inf")
+            try:
+                return self._render(text, voice, speed, lang)
+            finally:
+                self._live_until = time.monotonic() + self.cfg.prewarm_pause_s
+
+    def _render(self, text: str, voice: str, speed: float, lang: str) -> np.ndarray:
+        audio, rate = self.kokoro.create(text, voice=voice, speed=speed, lang=ESPEAK_LANG[lang])
         assert rate == self.sample_rate
-        return np.asarray(audio, dtype="float32") * self.cfg.volume
+        return self._trim(np.asarray(audio, dtype="float32")) * self.cfg.volume
+
+    def _trim(self, audio: np.ndarray) -> np.ndarray:
+        return trim_silence(audio, self.sample_rate, self.cfg.trim_db, self.cfg.trim_lead_ms, self.cfg.trim_tail_ms)
 
     # --- voci del frasario preparate in anticipo -------------------------------------------------
 
@@ -168,16 +246,20 @@ class Synthesizer:
                 pieces += split_text(text, self.cfg.first_chunk_chars, self.cfg.chunk_chars)
         pieces = list(dict.fromkeys(pieces))
         path = self._store_path(lang, voice, speed)
-        old = self._load_store(path)
+        # i file salvati dalle versioni precedenti hanno ancora il silenzio in testa e in coda: si toglie leggendoli
+        old = {text: self._trim(audio) for text, audio in self._load_store(path).items()}
         store: dict[str, np.ndarray] = {}
         unsaved = ready = 0
         for piece in pieces:
+            audio = old.get(piece)
+            # prima la voce dal vivo: si aspetta che finisca e che passi la pausa (il resto della frase arriva subito)
+            while audio is None and time.monotonic() < self._live_until and not self._stop.wait(0.02):
+                pass
             if self._stop.is_set():
                 break
-            audio = old.get(piece)
             if audio is None:
                 try:
-                    audio = self._make(piece, voice, speed, lang)
+                    audio = self._render(piece, voice, speed, lang)
                 except Exception:   # una frase che la sintesi non digerisce: si salta
                     continue
                 unsaved += 1

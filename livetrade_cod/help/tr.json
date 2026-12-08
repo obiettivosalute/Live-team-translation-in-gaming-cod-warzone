@@ -10,7 +10,7 @@
   "game_mic_off": "<b>Mikrofonun.</b> Normal mikrofonunu bırak. Yalnızca “Senin sesin takım arkadaşların için çevrilir” seçeneğini açarsan değiştirilir: o durumda oyunda “{cable_out}” seçilir.",
   "game_open_mic": "<b>Mikrofon modu.</b> Çevrilmiş sesinle <b>Açık mikrofon</b> kullan. “Bas konuş” ile çeviri söylenmeden tuşu bırakırsın ve takım arkadaşların hiçbir şey duymaz.",
   "game_windows": "<b>Windows.</b> Windows'un varsayılan mikrofonunu değiştirme: program gerçek mikrofonunu dinlemeye devam etmelidir.",
-  "mic_note": "Oyunda: Ayarlar › Ses › Sesli sohbet › Mikrofon aygıtı = “{cable_out}”, mod “Açık mikrofon”. Takım arkadaşların yalnızca çevrilmiş sesi duyar, seninkini değil. Windows'un varsayılan mikrofonunu değiştirme.",
+  "mic_note": "Oyunda: Ayarlar › Ses › Sesli sohbet › Mikrofon aygıtı = “{cable_out}”, mod “Açık mikrofon”. Takım arkadaşların çevrilmiş sesi duyar; çevrilmeyen bir cümlen (iyi anlaşılmadıysa veya çevirisi yoksa) kaybolmasın diye gerçek sesinle iletilir. Windows'un varsayılan mikrofonunu değiştirme.",
   "manual_title": "Kullanım kılavuzu",
   "manual": [
     [
@@ -62,7 +62,7 @@
     ],
     [
       "Takım arkadaşlarım çeviriyi değil gerçek sesimi duyuyor.",
-      "Oyunda hâlâ gerçek mikrofonun seçili: oraya “{cable_out}” koy."
+      "Oyunda hâlâ gerçek mikrofonun seçili: oraya “{cable_out}” koy. Yalnızca ara sıra oluyorsa bu bilerek yapılır: iyi anlaşılmayan veya çevirisi olmayan bir cümle kaybolmak yerine gerçek sesinle iletilir."
     ],
     [
       "Benim dilimi konuşanlar yine de çevriliyor ya da dil yanlış.",

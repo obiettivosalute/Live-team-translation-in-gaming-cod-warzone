@@ -180,6 +180,23 @@
   "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "D'après l'empreinte vocale : le coéquipier A a toujours la même voix, le B une autre. Sur les phrases très courtes, c'est le dernier coéquipier reconnu qui compte. Les lettres valent pour la session.",
   "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Reconnaissance du locuteur active : chaque coéquipier a une lettre (A, B, C…) et sa propre voix.",
   "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "ATTENTION : reconnaissance du locuteur indisponible ({error}) : une seule voix pour tous.",
-  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Coéquipiers distingués par la voix : {n} ({unsure} phrases attribuées sans certitude)."
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Coéquipiers distingués par la voix : {n} ({unsure} phrases attribuées sans certitude).",
+  ", di cui {n} con la tua voce vera (non tradotte)": ", dont {n} avec ta vraie voix (non traduites)",
+  "Le tue frasi: {said} dette tradotte, {live} con la tua voce vera in diretta, {again} con la tua voce vera perché non tradotte, {lost} non dette.": "Tes phrases : {said} dites traduites, {live} avec ta vraie voix en direct, {again} avec ta vraie voix faute de traduction, {lost} non dites.",
+  "Precedenza alle frasi finite: {n} lavori rimandabili lasciati perdere perché i modelli erano occupati.": "Priorité aux phrases terminées : {n} tâches reportables abandonnées car les modèles étaient occupés.",
+  "Una tua frase che non viene detta tradotta (non capita, incerta o senza traduzione) passa con la tua voce vera: niente va perso.": "Une de tes phrases qui n'est pas dite en traduction (non comprise, incertaine ou sans traduction) passe avec ta vraie voix : rien n'est perdu.",
+  "la tua voce vera": "ta vraie voix",
+  "la tua voce vera, in diretta": "ta vraie voix, en direct",
+  "la tua voce vera ({why})": "ta vraie voix ({why})",
+  "non detta ({why})": "non dite ({why})",
+  "non detta": "non dite",
+  "TU": "TOI",
+  "frase non capita": "phrase non comprise",
+  "traduzione incerta": "traduction incertaine",
+  "nessuna traduzione": "pas de traduction",
+  "nessuna voce per quella lingua": "pas de voix pour cette langue",
+  "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Afficher dans les sous-titres comment on t'entend : ta langue si ta vraie voix passe, la traduction si c'est elle qui est dite",
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Sous-titres de ce que tu dis : ta langue ou la traduction prononcée",
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] chemin rapide indisponible ({error}) : j'utilise l'API publique."
  }
 }

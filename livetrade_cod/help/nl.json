@@ -10,7 +10,7 @@
   "game_mic_off": "<b>Je microfoon.</b> Laat je gewone microfoon staan. Die verander je alleen als je “Jouw stem vertaald voor je teamgenoten” aanzet: zet dan in het spel “{cable_out}”.",
   "game_open_mic": "<b>Microfoonmodus.</b> Gebruik met je vertaalde stem <b>Open microfoon</b>. Met “Push-to-talk” zou je de toets loslaten voordat de vertaling is uitgesproken, en teamgenoten zouden niets horen.",
   "game_windows": "<b>Windows.</b> Verander de standaardmicrofoon van Windows niet: het programma moet naar je echte microfoon blijven luisteren.",
-  "mic_note": "In het spel: Instellingen › Audio › Voicechat › Microfoonapparaat = “{cable_out}”, modus “Open microfoon”. Teamgenoten horen alleen de vertaalde stem, niet de jouwe. Verander de standaardmicrofoon van Windows niet.",
+  "mic_note": "In het spel: Instellingen › Audio › Voicechat › Microfoonapparaat = “{cable_out}”, modus “Open microfoon”. Teamgenoten horen de vertaalde stem; een zin van jou die niet vertaald wordt (slecht verstaan of zonder vertaling) gaat door met je echte stem, zodat hij niet verloren gaat. Verander de standaardmicrofoon van Windows niet.",
   "manual_title": "Gebruiksaanwijzing",
   "manual": [
     [
@@ -62,7 +62,7 @@
     ],
     [
       "Teamgenoten horen mijn echte stem, niet de vertaling.",
-      "In het spel is nog je echte microfoon gekozen: zet daar “{cable_out}”."
+      "In het spel is nog je echte microfoon gekozen: zet daar “{cable_out}”. Gebeurt het alleen af en toe, dan is dat de bedoeling: een slecht verstane zin of een zin zonder vertaling gaat door met je echte stem in plaats van verloren te gaan."
     ],
     [
       "Wie mijn taal spreekt wordt toch vertaald, of de taal klopt niet.",

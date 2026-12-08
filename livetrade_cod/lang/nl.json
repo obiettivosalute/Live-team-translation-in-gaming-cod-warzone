@@ -180,6 +180,23 @@
   "Dall'impronta della voce: il compagno A ha sempre la stessa voce, il B un'altra. Sulle frasi molto corte vale l'ultimo compagno riconosciuto. Le lettere valgono per la sessione.": "Op basis van de stemafdruk: teamgenoot A heeft altijd dezelfde stem, B een andere. Bij heel korte zinnen geldt de laatst herkende teamgenoot. De letters gelden voor de sessie.",
   "Riconoscimento di chi parla attivo: ogni compagno ha una lettera (A, B, C…) e una voce sua.": "Sprekerherkenning aan: elke teamgenoot krijgt een letter (A, B, C…) en een eigen stem.",
   "ATTENZIONE: riconoscimento di chi parla non disponibile ({error}): una voce sola per tutti.": "LET OP: sprekerherkenning niet beschikbaar ({error}): één stem voor iedereen.",
-  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Teamgenoten onderscheiden op stem: {n} ({unsure} zinnen zonder zekerheid toegewezen)."
+  "Compagni distinti dalla voce: {n} ({unsure} frasi attribuite senza certezza).": "Teamgenoten onderscheiden op stem: {n} ({unsure} zinnen zonder zekerheid toegewezen).",
+  ", di cui {n} con la tua voce vera (non tradotte)": ", waarvan {n} met je echte stem (niet vertaald)",
+  "Le tue frasi: {said} dette tradotte, {live} con la tua voce vera in diretta, {again} con la tua voce vera perché non tradotte, {lost} non dette.": "Jouw zinnen: {said} vertaald uitgesproken, {live} live met je echte stem, {again} met je echte stem omdat ze niet vertaald zijn, {lost} niet uitgesproken.",
+  "Precedenza alle frasi finite: {n} lavori rimandabili lasciati perdere perché i modelli erano occupati.": "Voorrang voor afgeronde zinnen: {n} uitstelbare taken overgeslagen omdat de modellen bezet waren.",
+  "Una tua frase che non viene detta tradotta (non capita, incerta o senza traduzione) passa con la tua voce vera: niente va perso.": "Een zin van jou die niet vertaald wordt uitgesproken (niet verstaan, onzeker of zonder vertaling) gaat door met je echte stem: er gaat niets verloren.",
+  "la tua voce vera": "je echte stem",
+  "la tua voce vera, in diretta": "je echte stem, live",
+  "la tua voce vera ({why})": "je echte stem ({why})",
+  "non detta ({why})": "niet uitgesproken ({why})",
+  "non detta": "niet uitgesproken",
+  "TU": "JIJ",
+  "frase non capita": "zin niet verstaan",
+  "traduzione incerta": "onzekere vertaling",
+  "nessuna traduzione": "geen vertaling",
+  "nessuna voce per quella lingua": "geen stem voor die taal",
+  "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Toon in de ondertitels hoe ze je horen: je taal als je echte stem doorgaat, anders de uitgesproken vertaling",
+  "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Ondertitels van wat je zegt: je taal of de uitgesproken vertaling",
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] snel pad niet beschikbaar ({error}): ik gebruik de publieke API."
  }
 }

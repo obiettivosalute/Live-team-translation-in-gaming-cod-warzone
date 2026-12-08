@@ -10,7 +10,7 @@
   "game_mic_off": "<b>Ton micro.</b> Garde ton micro habituel. Il ne faut le changer que si tu actives « Ta voix traduite pour tes équipiers » : dans ce cas, mets « {cable_out} » dans le jeu.",
   "game_open_mic": "<b>Mode du micro.</b> Avec ta voix traduite, utilise <b>Micro ouvert</b>. Avec « Appuyer pour parler », tu relâcherais la touche avant que la traduction soit dite, et les coéquipiers n'entendraient rien.",
   "game_windows": "<b>Windows.</b> Ne change pas le micro par défaut de Windows : le programme doit continuer à écouter ton vrai micro.",
-  "mic_note": "Dans le jeu : Paramètres › Audio › Chat vocal › Périphérique micro = « {cable_out} », mode « Micro ouvert ». Les coéquipiers n'entendent que la voix traduite, pas la tienne. Ne change pas le micro par défaut de Windows.",
+  "mic_note": "Dans le jeu : Paramètres › Audio › Chat vocal › Périphérique micro = « {cable_out} », mode « Micro ouvert ». Les coéquipiers entendent la voix traduite ; une de tes phrases qui n'est pas traduite (mal comprise ou sans traduction) passe avec ta vraie voix, pour ne pas être perdue. Ne change pas le micro par défaut de Windows.",
   "manual_title": "Mode d'emploi",
   "manual": [
     [
@@ -62,7 +62,7 @@
     ],
     [
       "Les coéquipiers entendent ma vraie voix, pas la traduction.",
-      "Ton vrai micro est encore sélectionné dans le jeu : mets-y « {cable_out} »."
+      "Ton vrai micro est encore sélectionné dans le jeu : mets-y « {cable_out} ». Si cela n'arrive que de temps en temps, c'est voulu : une phrase mal comprise ou sans traduction passe avec ta vraie voix au lieu d'être perdue."
     ],
     [
       "Ceux qui parlent ma langue sont traduits quand même, ou la langue est fausse.",

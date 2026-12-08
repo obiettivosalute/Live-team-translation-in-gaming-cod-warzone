@@ -10,7 +10,7 @@
   "game_mic_off": "<b>Dein Mikrofon.</b> Lass dein normales Mikrofon. Es wird nur geändert, wenn du „Deine Stimme übersetzt für die Teammates“ einschaltest: Dann stellst du im Spiel „{cable_out}“ ein.",
   "game_open_mic": "<b>Mikrofonmodus.</b> Mit deiner übersetzten Stimme nutze <b>Offenes Mikrofon</b>. Bei „Push-to-Talk“ würdest du die Taste loslassen, bevor die Übersetzung gesprochen ist, und die Mitspieler würden nichts hören.",
   "game_windows": "<b>Windows.</b> Ändere das Standardmikrofon von Windows nicht: Das Programm muss weiter dein echtes Mikrofon hören.",
-  "mic_note": "Im Spiel: Einstellungen › Audio › Sprachchat › Mikrofongerät = „{cable_out}“, Modus „Offenes Mikrofon“. Die Mitspieler hören nur die übersetzte Stimme, nicht deine. Ändere das Standardmikrofon von Windows nicht.",
+  "mic_note": "Im Spiel: Einstellungen › Audio › Sprachchat › Mikrofongerät = „{cable_out}“, Modus „Offenes Mikrofon“. Die Mitspieler hören die übersetzte Stimme; ein Satz von dir, der nicht übersetzt wird (schlecht verstanden oder ohne Übersetzung), geht mit deiner echten Stimme durch, damit er nicht verloren geht. Ändere das Standardmikrofon von Windows nicht.",
   "manual_title": "Bedienungsanleitung",
   "manual": [
     [
@@ -62,7 +62,7 @@
     ],
     [
       "Die Mitspieler hören meine echte Stimme, nicht die Übersetzung.",
-      "Im Spiel ist noch dein echtes Mikrofon ausgewählt: Stelle dort „{cable_out}“ ein."
+      "Im Spiel ist noch dein echtes Mikrofon ausgewählt: Stelle dort „{cable_out}“ ein. Passiert es nur gelegentlich, ist das gewollt: Ein schlecht verstandener Satz oder einer ohne Übersetzung geht mit deiner echten Stimme durch, statt verloren zu gehen."
     ],
     [
       "Wer meine Sprache spricht, wird trotzdem übersetzt, oder die Sprache ist falsch.",

@@ -1,5 +1,15 @@
 # Live team translation in gaming (COD Warzone)
 
+**🇬🇧 [⬇ Download livetrade-cod-setup.exe](https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/releases/latest/download/livetrade-cod-setup.exe)** and run it: that is the whole installation (Windows 10/11).
+You download it only once: it always installs the latest version, and from then on the program tells you when a
+new one is out and updates itself with one click.
+
+**🇮🇹 [⬇ Scarica livetrade-cod-setup.exe](https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/releases/latest/download/livetrade-cod-setup.exe)** ed eseguilo: l'installazione è tutta qui (Windows 10/11).
+Lo scarichi una volta sola: installa sempre l'ultima versione, e da lì in poi è il programma ad avvisarti quando
+ne esce una nuova e ad aggiornarsi con un clic.
+
+---
+
 **🇬🇧 English** · [🇮🇹 Italiano](#-italiano)
 
 Real-time translation of in-game voice chat for multilingual squads. `livetrade-cod` listens to your
@@ -8,9 +18,9 @@ can translate your own voice for them. Everything runs locally on your PC with f
 
 - **Any language as yours**: everything is translated into it; teammates who already speak it are
   left untouched and you hear them as they are.
-- **Built for game talk**: a hand-written phrasebook of about 120 Warzone callouts in English,
+- **Built for game talk**: a hand-written phrasebook of about 300 Warzone callouts in English,
   Spanish, Italian, French and German, plus a glossary of game terms.
-- **Low latency**: subtitles about 0.4 s after a teammate stops talking (RTX 5070 Ti, no game running).
+- **Low latency**: subtitles about a third of a second after a teammate stops talking (RTX 5070 Ti, no game running).
 - **Two speech recognizers**: Whisper on the GPU, or a lightweight one on the CPU that leaves the GPU
   to the game.
 - **Safe for the game**: no DLL injection, no hooks, no memory reading. Windows audio APIs only.
@@ -80,9 +90,12 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
   (A, B, C…) nei sottotitoli e una voce sintetica sua, sempre la stessa per tutta la sessione.
 - **Senso inverso** (`--mic`): parli nella tua lingua, i compagni sentono una voce sintetica nella loro.
   Con «Auto + la tua voce vera» (`--mic-direct`) chi parla già la tua lingua sente te, non la voce sintetica.
+  Una frase che non viene detta tradotta (non capita, incerta, senza traduzione) passa con la tua voce vera
+  invece di andare persa, e nei sottotitoli una riga `[TU]` dice come ti stanno sentendo: il nome della tua
+  lingua oppure la traduzione detta.
 - **Chat del gioco tradotta, Discord con la tua voce**: nel gioco il microfono è `CABLE Output` (ci
   passa solo la voce tradotta), in Discord resta il tuo microfono vero. Le due cose convivono.
-- **Frasario di gioco** (`frasari/warzone.toml`): circa 120 frasi ricorrenti in italiano, inglese,
+- **Frasario di gioco** (`frasari/warzone.toml`): circa 300 frasi ricorrenti in italiano, inglese,
   spagnolo, francese e tedesco con resa fissa. Una frase del frasario non passa dal traduttore: è
   giusta anche col gergo e non costa tempo.
 - **Glossario** (`glossaries/warzone.toml`): termini suggeriti al riconoscitore, storpiature note
@@ -97,8 +110,8 @@ Misurati su RTX 5070 Ti, modello `large-v3-turbo`, frasi di 3 secondi, senza gio
 | Stadio | Tempo |
 |---|---|
 | Attesa del silenzio che chiude la frase (`end_silence_ms`) | 250 ms (400 nelle prove in partita) |
-| Riconoscimento, più lingue attese | circa 200 ms |
-| Riconoscimento, una sola lingua attesa | circa 130 ms |
+| Riconoscimento, più lingue attese | circa 110 ms (circa 180 fino alla 0.10.7) |
+| Riconoscimento, una sola lingua attesa | circa 105 ms |
 | Traduzione Opus-MT su CPU | circa 30 ms |
 | Frase del frasario | meno di 1 ms |
 | Sintesi del primo pezzo di voce (Kokoro su CPU) | 300-600 ms; 0 se la frase è già stata detta |
@@ -110,6 +123,15 @@ esce circa 410 ms dopo la fine del parlato con `end_silence_ms = 400`; senza ant
 Una frase del frasario è completa per definizione: se il tentativo anticipato la riconosce, esce subito,
 senza aspettare il resto del silenzio (`vad.early_phrasebook`). Nella prova su file l'attesa passa da 256
 a 192 ms. Se chi parlava riprende, il seguito è trattato come una frase nuova.
+
+Dalla 0.11.0 Whisper ascolta ogni frase una volta sola: dalla stessa passata escono la lingua e il testo,
+mentre prima, con più lingue attese, ne servivano due. Su 2245 frasi di prova (sei lingue attese) il tempo
+mediano scende da 156 a 89 ms, con le stesse frasi esatte (757 su 1166) e la lingua giusta 1031 volte su 1169
+contro 1033. La lingua può cambiare solo nei testa a testa: 23 frasi su 2245, tutte brevissime (0,9 s di
+mediana); dove la lingua giusta era nota, 8 volte aveva ragione il vecchio percorso, 6 il nuovo e 7 nessuno
+dei due. Un rumore senza voce, su cui il modello a volte non si ferma e ripete le stesse parole, teneva
+occupata la scheda video per 453 ms e ora per 120 (`asr.max_tokens_per_s`). Nella prova su file con quattro
+lingue attese e `end_silence_ms = 250` il sottotitolo esce 330 ms dopo la fine del parlato invece di 400.
 
 ### Modo a flusso (alternativo, a scelta)
 
@@ -137,7 +159,7 @@ CPU. Quanto guadagna in partita va ancora misurato: il programma registra i temp
 | | Opzione 1: Whisper (predefinita) | Opzione 2: Parakeet (`--asr parakeet`) |
 |---|---|---|
 | Dove gira | GPU NVIDIA, circa 1,5 GB di memoria video | CPU, 4 thread; la GPU resta tutta al gioco |
-| Tempo per una frase di 3 s (PC fermo) | circa 200 ms con più lingue, 130 con una | circa 90-150 ms |
+| Tempo per una frase di 3 s (PC fermo) | circa 110 ms, con una o più lingue | circa 90-150 ms |
 | Lingue | 99 | 25 europee (it, en, es, fr, de, pt...) |
 | Lingua della frase | riconosciuta dall'audio | dedotta dal testo: meno sicura su frasi di 1-2 parole |
 | Termini di gioco | suggeriti al modello (`hotwords`) | nessun suggerimento: sui file di prova "gulag" e "UAV" in spagnolo escono storpiati |
@@ -234,7 +256,8 @@ python -m livetrade_cod analyze                      analisi del registro
 ```
 
 `--languages` sono le lingue attese nel party. Metti anche la tua (`it`) se qualcuno la parla: quelle
-frasi non vengono tradotte né dette. Con una sola lingua il riconoscimento è più veloce.
+frasi non vengono tradotte né dette. Con una sola lingua non c'è niente da rilevare, quindi la lingua non
+può essere sbagliata; in velocità, dalla 0.11.0, cambia poco.
 
 **Lingua fuori elenco.** Se un compagno parla una lingua che non hai messo in elenco e il riconoscitore la
 sente in modo netto (`asr.outside_prob`, 0.8, su almeno 0,6 s di audio), la frase non viene più forzata su
@@ -322,6 +345,26 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - `repair.min_confidence`: scarta le frasi capite male.
 - `speech.short_min_confidence` (0.6): soglia per dire a voce le frasi fino a `short_max_words` (4) parole.
   Le frasi del frasario usano la soglia normale (`speech.min_confidence`, 0.5).
+- `speech.mic_fallback` (true): senso inverso, una tua frase non tradotta passa con la tua voce vera.
+- `overlay.own` (true) e `overlay.own_hold_s` (3): riga `[TU]` nei sottotitoli e quanto resta.
+- `asr.spare_wait_ms` (150): i lavori che possono aspettare (pezzi del modo a flusso, lingua a frase in
+  corso) cedono il passo alle frasi finite e rinunciano dopo questa attesa.
+- `asr.single_pass` (true): Whisper ascolta la frase una volta sola e dalla stessa uscita ricava lingua e
+  testo. Con `false` torna ai due passaggi delle versioni fino alla 0.10.7; ci torna da solo, avvisando, se la
+  versione installata di faster-whisper non ha le funzioni interne che servono.
+- `asr.max_tokens_base` (24) e `asr.max_tokens_per_s` (16): tetto alla lunghezza del testo che Whisper può
+  generare per una frase, in proporzione alla sua durata. A volte il modello non si ferma e ripete le stesse
+  parole: quella frase veniva già scartata, ma solo dopo aver tenuto occupata la scheda video per mezzo
+  secondo. `max_tokens_per_s = 0` toglie il tetto.
+- `speech.trim_db` (-40), `speech.prewarm_pause_s` (1), `speech.cpu_threads` (0): silenzio tolto ai bordi della
+  voce sintetica, precedenza della voce dal vivo sulla preparazione del frasario, thread della sintesi (vedi
+  VOCE.md).
+- `translate.intra_threads` (2): thread del traduttore. Quattro è un po' più veloce a macchina libera, due
+  regge meglio quando il gioco occupa i core. `translate.split_sentences` (true): più periodi nella stessa
+  frase vengono tradotti uno per volta, perché in blocco il modello ne perdeva.
+- `priority` (`normal`): priorità del motore in Windows. In ogni caso il motore chiede a Windows di non
+  rallentarlo come attività in sottofondo; `above_normal` aiuta se il gioco occupa tutti i core, ma gli
+  toglie tempo. Non misurato in partita.
 
 ## Limiti noti
 
@@ -331,7 +374,7 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - Il frasario è scritto a mano e non è stato rivisto da madrelingua di tutte le lingue.
 - I segnaposto che proteggono i termini rompono a volte l'articolo ("all'gulag").
 - I modelli di traduzione sono conversioni CTranslate2 di Opus-MT pubblicate da terzi su Hugging Face
-  (`Sams200/...`, `gaudi/...`): un repo può sparire. In `[translate.models]` si può indicare una
+  (`Sams200/...`, `gaudi/...`, `manancode/...`, `gabrielsmash/...`): un repo può sparire. In `[translate.models]` si può indicare una
   cartella locale.
 - Overlay, cattura e riproduzione sono stati provati su un solo PC.
 
@@ -351,7 +394,7 @@ Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.p
 
 Codice: Apache-2.0. I modelli non sono inclusi e vengono scaricati al primo avvio: Whisper,
 faster-whisper, Silero VAD (MIT); Parakeet TDT 0.6B v3 (CC-BY-4.0), `onnx-asr` (MIT), `lingua` (Apache-2.0); Opus-MT (Apache-2.0 per i modelli Helsinki-NLP, CC-BY-4.0 per le
-conversioni `Sams200`); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT); WeSpeaker ResNet34 per l'impronta della voce (CC-BY-4.0, scaricato
+conversioni `Sams200` e per `opus-mt-tc-big-en-pt` usato verso il portoghese); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT); WeSpeaker ResNet34 per l'impronta della voce (CC-BY-4.0, scaricato
 solo se attivi «Riconosci chi parla»). La voce usa eSpeak NG (GPL-3.0)
 come libreria esterna installata da pip, non distribuita con questo progetto. PySide6 è LGPL.
 VB-CABLE è un prodotto VB-Audio, da installare a parte.

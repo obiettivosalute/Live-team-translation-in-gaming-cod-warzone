@@ -10,9 +10,13 @@ Solo API audio di Windows (WASAPI tramite `soundcard`): nessun accesso al proces
 Regola sulla latenza: una traduzione parlata che arriva tardi copre la frase successiva, quindi le
 frasi piu' vecchie di `max_age_s` al momento di essere sintetizzate vengono saltate (restano nei
 sottotitoli e nel CSV, segnate come saltate).
+
+Nel senso inverso niente deve andare perso: una tua frase che non viene detta tradotta (non capita,
+incerta, senza traduzione) passa con la tua voce vera (`OwnVoice`).
 """
 from __future__ import annotations
 
+import collections
 import copy
 import csv
 import queue
@@ -25,7 +29,7 @@ from typing import Iterator, Protocol
 import numpy as np
 
 from .config import SpeechConfig
-from .events import Subtitle
+from .events import Subtitle, Utterance
 from .i18n import t as tr
 from .tts import Synthesizer, clean_text, split_text
 
@@ -88,6 +92,37 @@ def play_exact(player, audio: np.ndarray) -> None:
         ffi.memmove(buffer(n)[0], raw, len(raw))
         release(n)
         data = data[n:]
+
+
+def resample(audio: np.ndarray, src: int, dst: int) -> np.ndarray:
+    """Cambia frequenza di campionamento passando dallo spettro: per una frase di pochi secondi costa meno di
+    un millisecondo e non aggiunge il velo metallico dell'interpolazione lineare."""
+    if src == dst or len(audio) < 2:
+        return np.asarray(audio, dtype="float32")
+    n = int(round(len(audio) * dst / src))
+    return (np.fft.irfft(np.fft.rfft(audio), n) * (n / len(audio))).astype("float32")
+
+
+def trim_quiet(audio: np.ndarray, rate: int, keep_ms: int = 50, floor: float = 0.05) -> np.ndarray:
+    """Toglie il silenzio in testa e in coda a una frase ritagliata dal VAD (che ne tiene 200 ms prima della
+    voce): ogni millisecondo tolto in testa e' ritardo in meno. Resta un margine, sfumato per non fare schiocchi."""
+    audio = np.asarray(audio, dtype="float32")
+    win = max(1, rate // 100)
+    n = len(audio) // win
+    if n < 3:
+        return audio
+    rms = np.sqrt((audio[:n * win].reshape(n, win) ** 2).mean(axis=1))
+    loud = np.nonzero(rms >= max(float(rms.max()) * floor, 1e-4))[0]
+    if not len(loud):
+        return audio
+    keep = keep_ms * rate // 1000
+    out = audio[max(0, int(loud[0]) * win - keep):min(len(audio), (int(loud[-1]) + 1) * win + keep)].copy()
+    fade = min(len(out) // 2, rate * 5 // 1000)
+    if fade:
+        ramp = np.linspace(0.0, 1.0, fade, dtype="float32")
+        out[:fade] *= ramp
+        out[-fade:] *= ramp[::-1]
+    return out
 
 
 class DeviceOutput:
@@ -164,6 +199,7 @@ class SpeechSink:
         self.skipped_old = 0
         self.skipped_lang = 0
         self.skipped_unsure = 0
+        self.originals = 0                  # senso inverso: frasi passate con la tua voce vera
         self.failed = 0
         self.on_outcome = on_outcome        # (uid, esito, millisecondi): per il registro della sessione
         self.speaker_voices = speaker_voices or {}   # lingua -> voci, una per compagno riconosciuto
@@ -172,6 +208,7 @@ class SpeechSink:
         self.t_quiet = 0.0                  # istante in cui l'ultimo audio ha finito di suonare
         self._todo: queue.Queue = queue.Queue()
         self._audio: queue.Queue = queue.Queue(maxsize=8)
+        self._spare: dict[int, tuple] = {}  # senso inverso: voce vera delle frasi in sintesi, se la sintesi fallisce
         self._lock = threading.Lock()
         self._file = open(csv_path, "w", newline="", encoding="utf-8") if csv_path else None
         self._writer = None
@@ -185,17 +222,17 @@ class SpeechSink:
 
     # --- lato pipeline -------------------------------------------------------------------------
 
-    def emit(self, sub: Subtitle) -> None:
+    def _plan(self, sub: Subtitle) -> tuple[str, str]:
+        """(testo da dire, motivo per cui la frase non si dice). Tutti e due vuoti: niente da fare."""
         if sub.part:
-            text = clean_text(sub.chunk)   # modo a flusso: si dice solo il pezzo nuovo, il resto e' gia' stato detto
-        elif not sub.final:
-            return
-        elif not sub.translated and not self.cfg.speak_untranslated:
-            return  # frase gia' nella lingua d'arrivo: la voce originale e' gia' comprensibile
-        else:
-            text = clean_text(sub.text)
+            return clean_text(sub.chunk), ""   # modo a flusso: si dice solo il pezzo nuovo, il resto e' gia' stato detto
+        if not sub.final:
+            return "", ""
+        if not sub.translated and not self.cfg.speak_untranslated:
+            return "", "non_tradotta"  # frase gia' nella lingua d'arrivo: la voce originale e' gia' comprensibile
+        text = clean_text(sub.text)
         if not text:
-            return
+            return "", "non_tradotta"
         if sub.words:
             # un errore detto a voce pesa piu' di uno scritto: le frasi incerte restano solo sottotitolo.
             # Per quelle brevi la soglia e' piu' alta (in partita: rumori presi per "another, another");
@@ -204,14 +241,51 @@ class SpeechSink:
             if sub.via != "frasario" and len(sub.words) <= self.cfg.short_max_words:
                 need = max(need, self.cfg.short_min_confidence)
             if need > 0 and sum(w.prob for w in sub.words) / len(sub.words) < need:
-                self.skipped_unsure += 1
-                self._outcome(sub.uid, "incerta")
-                return
+                return "", "incerta"
+        return text, ""
+
+    def unspoken(self, sub: Subtitle) -> str:
+        """Perche' questa frase finita non verrebbe detta; vuoto se verra' detta."""
+        text, why = self._plan(sub)
+        if text and not self.synth.can_speak(sub.tgt_lang or self.lang):
+            return "senza_voce"
+        return why
+
+    def emit(self, sub: Subtitle) -> None:
+        if sub.voice in ("diretta", "ripetuta"):
+            return   # senso inverso: passa la tua voce vera, ci ha gia' pensato OwnVoice
+        text, why = self._plan(sub)
+        if why == "incerta":
+            self.skipped_unsure += 1
+            self._outcome(sub.uid, "incerta")
+        if not text:
+            return
         now = time.perf_counter()
         # istante di fine del parlato, ricostruito dai tempi misurati dalla pipeline
         t_speech_end = now - sub.timings.get("total_ms", 0.0) / 1000
         lang = sub.tgt_lang or self.lang
         self._todo.put((sub.uid, sub.src_lang, text, t_speech_end, now, lang, self.voice_of(sub.speaker, lang)))
+
+    def say_original(self, uid: int, audio: np.ndarray, rate: int, t_speech_end: float, lang: str = "") -> None:
+        """Senso inverso: fa passare la frase com'e' stata detta, in coda come una frase sintetizzata (stesso
+        ordine, stessa regola sulle frasi troppo vecchie)."""
+        self._todo.put(("originale", uid, lang, audio, rate, t_speech_end, time.perf_counter()))
+
+    def keep_original(self, uid: int, audio: np.ndarray, rate: int) -> None:
+        """Senso inverso: tiene da parte la voce vera di una frase che sta per essere detta tradotta. Serve solo
+        se la sintesi di quella frase fallisce: allora passa lei."""
+        with self._lock:
+            self._spare[uid] = (audio, rate)
+            for old in list(self._spare)[:-8]:
+                del self._spare[old]
+
+    def _queue_original(self, row: dict, source: np.ndarray, rate: int, t_speech_end: float, t0: float) -> None:
+        audio = resample(trim_quiet(source, rate), rate, self.synth.sample_rate) * self.cfg.mic_direct_volume
+        row["_original"] = True
+        row["tts_first_ms"] = row["tts_all_ms"] = (time.perf_counter() - t0) * 1000
+        row["speech_s"] = len(audio) / self.synth.sample_rate
+        row["_ready"] = time.perf_counter()
+        self._audio.put((audio, t_speech_end, row, True))
 
     def voice_of(self, speaker: int, lang: str) -> str | None:
         """Voce del compagno: A ha sempre la prima, B la seconda... Chi non e' stato riconosciuto ha la solita."""
@@ -240,11 +314,16 @@ class SpeechSink:
                 item = self._todo.get()
                 if item is None:
                     break
-                uid, src_lang, text, t_speech_end, t_emit, lang, voice = item
+                original = item[0] == "originale"
+                if original:
+                    _, uid, src_lang, source, rate, t_speech_end, t_emit = item
+                    text, lang, voice = "", src_lang, None
+                else:
+                    uid, src_lang, text, t_speech_end, t_emit, lang, voice = item
                 t0 = time.perf_counter()
                 row = {"uid": uid, "lang": src_lang, "text": text, "skipped": "",
                        "wait_ms": (t0 - t_emit) * 1000}
-                if not self.synth.can_speak(lang):
+                if not original and not self.synth.can_speak(lang):
                     self.skipped_lang += 1
                     self._outcome(uid, "senza_voce")
                     continue
@@ -254,10 +333,13 @@ class SpeechSink:
                     row["skipped"] = "vecchia"
                     self._record(row)
                     continue
+                if original:
+                    self._queue_original(row, source, rate, t_speech_end, t0)
+                    continue
                 # con una voce gia' in corso si parla piu' in fretta per smaltire la coda
                 speed = max(self.cfg.speed, self.cfg.backlog_speed) if backlog > 0.3 else self.cfg.speed
                 pieces = split_text(text, self.cfg.first_chunk_chars, self.cfg.chunk_chars)
-                total = 0
+                total, synthesized = 0, True
                 for i, piece in enumerate(pieces):
                     try:
                         audio = self.synth.synthesize(piece, lang, speed, voice) if voice \
@@ -268,7 +350,11 @@ class SpeechSink:
                         self.failed += 1
                         if self.failed == 1:
                             print(tr("ERRORE: {error}", error=repr(exc)), flush=True)
-                        if i == 0:
+                        spare = self._spare.pop(uid, None)
+                        if i == 0 and spare is not None:
+                            self._queue_original(row, *spare, t_speech_end, t0)   # senso inverso: passa la voce vera
+                            synthesized = False
+                        elif i == 0:
                             row["skipped"] = "errore"
                             self._record(row)
                         else:
@@ -276,12 +362,12 @@ class SpeechSink:
                         break
                     total += len(audio)
                     if i == 0:
-                        row["tts_first_ms"] = (time.perf_counter() - t0) * 1000
-                    if i == 0:
                         row["_ready"] = time.perf_counter()
+                        row["tts_first_ms"] = (row["_ready"] - t0) * 1000
                     self._audio.put((audio, t_speech_end if i == 0 else None, row, i == len(pieces) - 1))
-                row["tts_all_ms"] = (time.perf_counter() - t0) * 1000
-                row["speech_s"] = total / self.synth.sample_rate
+                if synthesized:
+                    row["tts_all_ms"] = (time.perf_counter() - t0) * 1000
+                    row["speech_s"] = total / self.synth.sample_rate
         except BaseException as exc:
             self.error = exc
         finally:
@@ -335,7 +421,12 @@ class SpeechSink:
         with self._lock:
             self.rows.append(row)
             row.pop("_ready", None)
-            self._outcome(row["uid"], {"": "detta", "vecchia": "in_ritardo"}.get(row["skipped"], row["skipped"]),
+            self._spare.pop(row["uid"], None)
+            said = "detta"
+            if row.pop("_original", False):
+                said = "voce_vera"
+                self.originals += not row["skipped"]
+            self._outcome(row["uid"], {"": said, "vecchia": "in_ritardo"}.get(row["skipped"], row["skipped"]),
                           row.get("voice_total_ms"))
             if self._writer:
                 self._writer.writerow({k: (round(v, 1) if isinstance(v, float) else v) for k, v in row.items()})
@@ -352,6 +443,8 @@ class SpeechSink:
                   out=self.output.name, n=len(spoken))
         if self.skipped_old:
             head += tr(", {n} saltate perché in ritardo di oltre {s} s", n=self.skipped_old, s=f"{self.cfg.max_age_s:g}")
+        if self.originals:
+            head += tr(", di cui {n} con la tua voce vera (non tradotte)", n=self.originals)
         if self.skipped_unsure:
             head += tr(", {n} non dette perché riconosciute con confidenza sotto {c}", n=self.skipped_unsure,
                        c=f"{self.cfg.min_confidence:g}")
@@ -496,13 +589,79 @@ class DirectVoiceSource(PassthroughSource):
         self.direct = direct
         self.step = step
         self._gain = 1.0 if direct() else 0.0
+        self.t_muted = 0.0 if self._gain >= 1.0 else time.perf_counter()   # ultimo istante in cui non passava piena
         super().__init__(source, output, rate, volume)
         self.name = tr("{name}, originale in diretta su {out}", name=source.name, out=output.name)
 
     def gain(self) -> float:
         goal = 1.0 if self.direct() else 0.0
         self._gain = min(goal, self._gain + self.step) if goal > self._gain else max(goal, self._gain - self.step)
+        if self._gain < 1.0:
+            self.t_muted = time.perf_counter()
         return self._gain
+
+    def passed(self, since: float, slack_s: float = 0.05) -> bool:
+        """Vero se da `since` la voce vera e' passata sempre piena: quella frase i compagni l'hanno sentita."""
+        return self.error is None and self.t_muted < since + slack_s
+
+
+class OwnVoice:
+    """Senso inverso: per ogni tua frase finita decide come arriva ai compagni e lo scrive nel sottotitolo.
+
+    - `tradotta`: la dice la voce sintetica;
+    - `diretta`: i compagni parlano la tua lingua e la tua voce vera stava gia' passando;
+    - `ripetuta`: la traduzione manca o non e' affidabile (frase non capita, confidenza bassa, resa uguale
+      all'originale, lingua senza voce). Invece del silenzio passa la tua voce vera, registrata, appena lo si
+      sa. Nei registri una tua frase su quattro restava muta, quasi sempre corta ("vengo a te", "sparito"):
+      nel gioco l'icona del microfono non si accendeva e toccava ripetere;
+    - `persa`: non detta (solo con `replay` spento).
+    """
+
+    def __init__(self, sink: SpeechSink, lang: str, rate: int, live=None, replay: bool = True) -> None:
+        self.sink = sink
+        self.lang = lang                 # la lingua che parli
+        self.rate = rate                 # frequenza dell'audio delle frasi
+        self.live = live                 # (istante) -> vero se da allora la voce vera e' passata in diretta
+        self.replay = replay
+        self.counts: collections.Counter = collections.Counter()
+
+    def _blank(self, utt: Utterance) -> Subtitle:
+        """Sottotitolo di una frase senza testo: non riconosciuta, o che non serviva riconoscere."""
+        now = time.perf_counter()
+        timings = {"audio_s": len(utt.audio) / self.rate, "vad_wait_ms": (utt.t_closed - utt.t_speech_end) * 1000,
+                   "queue_ms": (now - utt.t_closed) * 1000, "asr_ms": 0.0, "repair_ms": 0.0, "mt_ms": 0.0,
+                   "total_ms": (now - utt.t_speech_end) * 1000}
+        return Subtitle(utt.uid, True, self.lang, "", "", False, [], timings, tgt_lang=self.lang)
+
+    def _mark(self, sub: Subtitle, voice: str, why: str = "") -> Subtitle:
+        sub.own, sub.voice, sub.why = True, voice, why
+        self.counts[voice] += 1
+        return sub
+
+    def _original(self, utt: Utterance, sub: Subtitle, why: str) -> Subtitle:
+        if not self.replay:
+            return self._mark(sub, "persa", why)
+        self.sink.say_original(utt.uid, utt.audio, self.rate, utt.t_speech_end, self.lang)
+        return self._mark(sub, "ripetuta", why)
+
+    def untranslated(self, utt: Utterance) -> Subtitle:
+        """La lingua d'arrivo e' la tua: niente da riconoscere ne' da tradurre. Se pero' la voce vera era chiusa
+        mentre parlavi (i compagni hanno cambiato lingua a meta'), la frase si rimanda."""
+        start = utt.t_speech_end - len(utt.audio) / self.rate
+        if self.live is not None and self.live(start):
+            return self._mark(self._blank(utt), "diretta")
+        return self._original(utt, self._blank(utt), "")
+
+    def route(self, utt: Utterance, sub: Subtitle | None) -> Subtitle:
+        """`sub`: cio' che la pipeline ha ricavato dalla frase (None = scartata dal riconoscimento)."""
+        if sub is not None and sub.part:
+            return self._mark(sub, "tradotta")   # modo a flusso: i primi pezzi sono gia' stati detti tradotti
+        why = "non_capita" if sub is None else self.sink.unspoken(sub)
+        if not why:
+            if self.replay:
+                self.sink.keep_original(utt.uid, utt.audio, self.rate)
+            return self._mark(sub, "tradotta")
+        return self._original(utt, sub if sub is not None else self._blank(utt), why)
 
 
 class LanguageFollower:

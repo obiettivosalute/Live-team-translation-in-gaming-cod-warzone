@@ -42,6 +42,15 @@ di coda. La prima volta ci mette qualche decina di secondi; il risultato resta i
 avvii successivi viene letto dal disco. Per queste frasi la sintesi del primo pezzo costa 0 ms. Vale per
 una frase del frasario detta da sola; più frasi dette di fila vengono ancora sintetizzate al momento.
 
+La voce dal vivo passa davanti a questa preparazione: finché una frase è in sintesi, e per un secondo dopo
+(`prewarm_pause_s`), il frasario non comincia altri pezzi, e quello che ha già in corso non viene aspettato.
+
+Dalla 0.11.0 alla voce sintetica viene tolto il silenzio che il modello lascia prima del primo suono e dopo
+l'ultimo (`trim_db`, `trim_lead_ms`, `trim_tail_ms`): in media 56 ms in meno per pezzo, di cui 33 in testa. Il
+suono non viene toccato. Vale anche per le voci già salvate in `voce_cache/`. Misurato sulla sintesi dal vivo:
+il primo suono arriva 40-50 ms prima (da 307 a 259 ms per una frase corta, da 398 a 348 per il primo pezzo di
+una frase lunga), a parità di tempo di sintesi e con meno lavoro per la CPU.
+
 Nel modo a flusso (vedi README) la voce dice ogni pezzo appena è stabile e, a frase chiusa, solo la coda.
 
 Limite di principio, non di velocità: la voce tradotta **dura** quanto una frase. Se i compagni
@@ -102,7 +111,7 @@ Se nel gioco l'indicatore del microfono non si muove: il dispositivo microfono d
 proprio `CABLE Output (VB-Audio Virtual Cable)` (non «predefinito»: quello è il tuo microfono vero) e la
 modalità «Microfono aperto». Il percorso voce sintetica → `CABLE Input` → `CABLE Output` è stato misurato:
 il segnale arriva integro, allo stesso livello. Una frase capita con poca sicurezza non viene detta
-(nel registro: «incerta»), quindi non tutte le frasi fanno muovere l'indicatore.
+tradotta: dalla 0.11.0 passa con la tua voce vera (vedi sotto), quindi l'indicatore si muove comunque.
 
 Con gli amici su Discord e gli altri nella chat del gioco: in Discord lascia il tuo microfono vero, nel
 gioco metti `CABLE Output`. Gli amici sentono te, la chat del gioco sente la voce tradotta.
@@ -125,8 +134,52 @@ parlato; il cambio avviene a frase finita, e una tua frase a cavallo del cambio 
 voce e poi anche tradotta. Provato con file audio e misurando ciò che arriva su `CABLE Output`; non ancora in
 partita.
 
-Senza `--mic-direct` i compagni sentono solo la voce sintetica, non la tua. Tutto ciò che il microfono sente viene
-tradotto e inviato: non c'è ancora un tasto "premi per parlare".
+Senza `--mic-direct` i compagni sentono la voce sintetica, e la tua solo quando la traduzione manca (vedi
+sotto). Tutto ciò che il microfono sente viene tradotto e inviato: non c'è ancora un tasto "premi per parlare".
+
+Mentre i compagni parlano la tua lingua le tue frasi non vengono più riconosciute né tradotte: passano e
+basta. I modelli restano liberi per la chat in arrivo (nei registri erano tre tue frasi su quattro). Di
+conseguenza quelle frasi non compaiono più nel registro della sessione.
+
+### Niente va perso: la tua voce vera di riserva
+
+Prima della 0.11.0 una tua frase restava muta in tre casi: riconoscimento incerto (nei registri una frase su
+quattro, quasi sempre corta: «vengo a te», «sparito»), frase scartata perché non capita, resa uguale
+all'originale. Nel gioco l'indicatore del microfono non si accendeva e toccava ripetere. Ora in quei casi sul
+microfono virtuale passa la tua voce vera, registrata: i compagni sentono la frase com'è stata detta, nella tua
+lingua, invece del silenzio. Lo stesso succede se la sintesi di una frase fallisce o se per la lingua
+d'arrivo non c'è una voce.
+
+- La frase parte quando il programma sa che non la dirà tradotta: a frase finita più il tempo del
+  riconoscimento, quindi con lo stesso ritardo della voce sintetica. È ritagliata dal silenzio ai bordi e
+  portata da 16 a 24 kHz.
+- Segue le stesse regole della voce sintetica: stesso ordine, e oltre `max_age_s` di ritardo non parte.
+- Le soglie di confidenza non sono cambiate: una traduzione detta su una frase capita male farebbe più danni
+  della frase nella tua lingua.
+- Nel registro l'esito è `voce_vera`; nella tabella della sessione, colonna «Come»: «la tua voce vera».
+- Per tornare al comportamento di prima: `--no-mic-fallback`, oppure `mic_fallback = false` in `[speech]`.
+
+Provato con frasi registrate e uscite finte; non ancora in partita.
+
+Dalla 0.11.0 dovrebbe anche servire meno spesso. Una parte delle frasi «incerte» lo era solo per come i
+termini del glossario venivano suggeriti a Whisper: tutti in minuscolo, e il modello cominciava in minuscolo
+anche la frase, restando in dubbio sulla prima parola («wait» o «Wait»). Ora i termini hanno l'iniziale
+maiuscola. Sulle frasi di prova quelle capite bene che restavano senza voce tradotta scendono da 168 su 757 a
+54 su 785, e la prima parola passa da 0,45 a 0,68 di confidenza media. Vale per i due sensi. Le prove sono
+fatte con voci sintetiche: nei registri delle partite il difetto si vede (prima parola a 0,26 quando la frase
+esce in minuscolo, 0,58 altrimenti), ma quanto migliori in partita è da verificare.
+
+### Sottotitoli di ciò che dici
+
+Con l'overlay acceso una riga a parte, sotto i sottotitoli dei compagni, dice come ti stanno sentendo:
+
+- `[TU] Italiano` (il nome della tua lingua, in verde): passa la tua voce vera, in diretta o di riserva;
+- `[TU → EN] I'm coming to you` (in azzurro): viene detta questa traduzione, in quella lingua.
+
+La riga resta 3 secondi (`own_hold_s` in `[overlay]`) e non toglie posto alle righe dei compagni. Si spegne
+con la casella «Mostra nei sottotitoli come ti sentono» accanto al microfono, con `--no-own-subtitles` o con
+`own = false` in `[overlay]`. Nella console le tue frasi hanno il prefisso `TU ·`, e sotto compare la
+traduzione detta oppure «la tua voce vera» con il motivo.
 
 ## Una lettera e una voce per ogni compagno (`--speakers`)
 
@@ -174,6 +227,12 @@ dove rumore e compressione della chat possono richiedere di ritoccare `same` (0.
   frase a voce; la seconda vale per le frasi fino a `short_max_words` (4) parole, escluse quelle del frasario.
 - `cache_phrases` (300): frasi già sintetizzate tenute in memoria. Una frase ripetuta (tutte quelle
   del frasario hanno una resa fissa) parte senza sintesi.
+- `trim_db` (-40), `trim_lead_ms` (10), `trim_tail_ms` (100): silenzio tolto ai bordi della voce sintetica. Il
+  suono comincia dove supera `trim_db` rispetto al picco del pezzo; se ne tengono 10 ms prima e 100 dopo.
+  `trim_db = 0` lascia l'audio com'è.
+- `prewarm_pause_s` (1): dopo una voce dal vivo la preparazione del frasario aspetta così prima di riprendere.
+- `cpu_threads` (0): thread della sintesi su CPU. Con 0 decide onnxruntime, ma sui processori da 24 thread
+  in su se ne usano al massimo 12: gli altri non facevano partire prima la voce e consumavano soltanto.
 - `compute`: `cpu` (predefinito, non toglie GPU al gioco) oppure `cuda`. Per `cuda`:
   `pip uninstall onnxruntime` e `pip install onnxruntime-gpu`. Non provato.
 - `[speech.voices]`: `it = "if_sara"` per la voce femminile italiana.
