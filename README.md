@@ -117,8 +117,9 @@ a 192 ms. Se chi parlava riprende, il seguito è trattato come una frase nuova.
 Dalla 0.11.0 Whisper ascolta ogni frase una volta sola: dalla stessa passata escono la lingua e il testo,
 mentre prima, con più lingue attese, ne servivano due. Su 2245 frasi di prova (sei lingue attese) il tempo
 mediano scende da 156 a 89 ms, con le stesse frasi esatte (757 su 1166) e la lingua giusta 1031 volte su 1169
-contro 1033. La lingua può cambiare solo nei testa a testa: 23 frasi su 2245, quasi tutte sotto il secondo e
-con rumore. Un rumore senza voce, su cui il modello a volte non si ferma e ripete le stesse parole, teneva
+contro 1033. La lingua può cambiare solo nei testa a testa: 23 frasi su 2245, tutte brevissime (0,9 s di
+mediana); dove la lingua giusta era nota, 8 volte aveva ragione il vecchio percorso, 6 il nuovo e 7 nessuno
+dei due. Un rumore senza voce, su cui il modello a volte non si ferma e ripete le stesse parole, teneva
 occupata la scheda video per 453 ms e ora per 120 (`asr.max_tokens_per_s`). Nella prova su file con quattro
 lingue attese e `end_silence_ms = 250` il sottotitolo esce 330 ms dopo la fine del parlato invece di 400.
 

@@ -105,6 +105,10 @@ class Recognizer:
         # `detect_language` pubblica la decide su una finestra che comprende anche l'ultimo fotogramma, e nei testa
         # a testa quel fotogramma sposta la scelta. Misurato su 2245 frasi con sei lingue attese: 23 lingue diverse,
         # su frasi con le prime due lingue a 0,08 di distacco (mediana); lingua giusta 1031 volte su 1169 contro 1033.
+        # Una finestra piu' corta dei 30 s e' stata provata e scartata: l'encoder costa meno (88 ms per frase a 30 s,
+        # 74 a 25, 63 a 22, 46 a 20, 42 a 18) ma il modello non e' stato addestrato cosi'. Gia' a 25 s meta' dei
+        # testi cambia e la lingua e' sbagliata 141 volte invece di 125 su 1150; da 22 s in giu' crescono le fughe
+        # (13, poi 20, 33, 45 su 1166 frasi) e da 20 s l'errore sulle parole (16,3% a 30 s, 17,5% a 20, 19,8% a 18).
         window = features[:, :min(features.shape[-1] - 1, fe.nb_max_frames)]
         window = np.pad(window, ((0, 0), (0, fe.nb_max_frames - window.shape[-1])))
         return features, self.model.encode(window)
