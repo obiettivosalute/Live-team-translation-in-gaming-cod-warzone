@@ -1,5 +1,15 @@
 # Live team translation in gaming (COD Warzone)
 
+**🇬🇧 [⬇ Download livetrade-cod-setup.exe](https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/releases/latest/download/livetrade-cod-setup.exe)** and run it: that is the whole installation (Windows 10/11).
+You download it only once: it always installs the latest version, and from then on the program tells you when a
+new one is out and updates itself with one click.
+
+**🇮🇹 [⬇ Scarica livetrade-cod-setup.exe](https://github.com/obiettivosalute/Live-team-translation-in-gaming-cod-warzone/releases/latest/download/livetrade-cod-setup.exe)** ed eseguilo: l'installazione è tutta qui (Windows 10/11).
+Lo scarichi una volta sola: installa sempre l'ultima versione, e da lì in poi è il programma ad avvisarti quando
+ne esce una nuova e ad aggiornarsi con un clic.
+
+---
+
 **🇬🇧 English** · [🇮🇹 Italiano](#-italiano)
 
 Real-time translation of in-game voice chat for multilingual squads. `livetrade-cod` listens to your
@@ -8,9 +18,9 @@ can translate your own voice for them. Everything runs locally on your PC with f
 
 - **Any language as yours**: everything is translated into it; teammates who already speak it are
   left untouched and you hear them as they are.
-- **Built for game talk**: a hand-written phrasebook of about 120 Warzone callouts in English,
+- **Built for game talk**: a hand-written phrasebook of about 300 Warzone callouts in English,
   Spanish, Italian, French and German, plus a glossary of game terms.
-- **Low latency**: subtitles about 0.4 s after a teammate stops talking (RTX 5070 Ti, no game running).
+- **Low latency**: subtitles about a third of a second after a teammate stops talking (RTX 5070 Ti, no game running).
 - **Two speech recognizers**: Whisper on the GPU, or a lightweight one on the CPU that leaves the GPU
   to the game.
 - **Safe for the game**: no DLL injection, no hooks, no memory reading. Windows audio APIs only.
@@ -85,7 +95,7 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
   lingua oppure la traduzione detta.
 - **Chat del gioco tradotta, Discord con la tua voce**: nel gioco il microfono è `CABLE Output` (ci
   passa solo la voce tradotta), in Discord resta il tuo microfono vero. Le due cose convivono.
-- **Frasario di gioco** (`frasari/warzone.toml`): circa 120 frasi ricorrenti in italiano, inglese,
+- **Frasario di gioco** (`frasari/warzone.toml`): circa 300 frasi ricorrenti in italiano, inglese,
   spagnolo, francese e tedesco con resa fissa. Una frase del frasario non passa dal traduttore: è
   giusta anche col gergo e non costa tempo.
 - **Glossario** (`glossaries/warzone.toml`): termini suggeriti al riconoscitore, storpiature note
