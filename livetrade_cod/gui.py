@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -24,6 +25,8 @@ SETTINGS_FILE = "impostazioni.json"
 INSTANCE_NAME = "livetrade-cod-interfaccia"   # una sola interfaccia aperta per utente
 LANG_CODES = ["en", "it", "es", "fr", "de", "pt", "pl", "ru", "nl", "tr"]
 VOICE_LANGS = ["it", "en", "es", "fr", "pt"]   # lingue per cui Kokoro ha una voce
+UPDATE_EVERY_H = 6       # a programma lasciato aperto: ogni quante ore si ricontrolla se c'e' una versione nuova
+UPDATE_TICK_MIN = 30     # ogni quanto si guarda se quelle ore sono passate (sull'ora vera: regge la sospensione del PC)
 DEFAULTS = {
     "first_run_done": False, "mode": "dedicata", "capture": "", "voice_out": "", "languages": ["es", "it", "fr", "de"],
     "target": "en", "asr": "whisper", "overlay": True, "show_source": False, "latency": False, "speak": True,
@@ -392,6 +395,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._watch = QtCore.QTimer(self)             # a traduzione in corso: le scelte sono cambiate?
         self._watch.timeout.connect(self._check_changes)
         self._watch.start(600)
+        self._checked_at = 0.0                        # quando e' riuscito l'ultimo controllo degli aggiornamenti
+        self._recheck = QtCore.QTimer(self)           # finestra lasciata aperta per giorni: l'avviso arriva lo stesso
+        self._recheck.timeout.connect(self._check_if_due)
+        self._recheck.start(UPDATE_TICK_MIN * 60_000)
         self.share_done.connect(self._log)
         self.update_found.connect(self._show_update)
         self.update_done.connect(self._update_finished)
@@ -813,14 +820,16 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ---- aggiornamenti ---------------------------------------------------------------------------
 
-    def check_updates(self) -> None:
-        """In un thread: avvisa se c'e' una versione nuova e scarica da solo frasario e glossario."""
+    def check_updates(self, startup: bool = True) -> None:
+        """In un thread: avvisa se c'e' una versione nuova e scarica da solo frasario e glossario.
+        `startup` falso = controllo ripetuto a programma aperto: stesse cose, senza la parte di chi gestisce la raccolta."""
         def work() -> None:
             from . import update
 
             info = update.check()
             if info is None:
-                return
+                return                      # senza rete l'ora dell'ultimo controllo non cambia: si riprova al giro dopo
+            self._checked_at = time.time()
             try:
                 changed = update.update_data(info)
                 if changed:
@@ -832,7 +841,7 @@ class MainWindow(QtWidgets.QMainWindow):
             # Solo per chi gestisce la raccolta (ha la parola segreta del servizio): scarica i contributi nuovi
             # e lo dice, cosi' si vede subito se qualcuno ha contribuito.
             token, url = os.environ.get("LIVETRADE_ADMIN_TOKEN", ""), self.cfg.share_url
-            if token and url:
+            if startup and token and url:
                 from .share import fetch_contributions
                 try:
                     n = fetch_contributions(url, token, "contributi")
@@ -842,6 +851,14 @@ class MainWindow(QtWidgets.QMainWindow):
                     self.share_done.emit(t("Contributi non scaricati ({error}).", error=exc))
 
         threading.Thread(target=work, daemon=True).start()
+
+    def _check_if_due(self, now: float | None = None) -> None:
+        """Chi lascia il programma aperto, anche nell'area di notifica, deve ricevere l'avviso lo stesso: ogni
+        UPDATE_EVERY_H ore si ricontrolla. Mai a traduzione in corso (niente rete ne' avvisi durante la partita: si fa
+        appena finisce) e mai mentre un aggiornamento sta scaricando (il pulsante e' spento: la striscia dice quello)."""
+        now = time.time() if now is None else now
+        if self.proc is None and self.banner_button.isEnabled() and now - self._checked_at >= UPDATE_EVERY_H * 3600:
+            self.check_updates(startup=False)
 
     # ---- scheda Supporto -------------------------------------------------------------------------
 

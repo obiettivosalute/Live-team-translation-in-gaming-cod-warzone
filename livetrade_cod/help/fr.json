@@ -43,7 +43,7 @@
     ],
     [
       "Mises à jour et désinstallation",
-      "À l'ouverture, le programme vérifie s'il existe une nouvelle version et te prévient par un bandeau en haut : appuie sur METTRE À JOUR pour l'installer. Les corrections des traductions arrivent toutes seules. Pour retirer le programme : Paramètres Windows › Applications › livetrade-cod › Désinstaller."
+      "À l'ouverture, puis toutes les six heures si tu le laisses ouvert, le programme vérifie s'il existe une nouvelle version et te prévient par un bandeau en haut : appuie sur METTRE À JOUR pour l'installer. Les corrections des traductions arrivent toutes seules. Pour retirer le programme : Paramètres Windows › Applications › livetrade-cod › Désinstaller."
     ]
   ],
   "faq_title": "Questions fréquentes",

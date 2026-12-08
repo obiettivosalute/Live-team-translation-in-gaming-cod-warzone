@@ -1,5 +1,5 @@
 {
-  "version": "0.11.0",
+  "version": "0.11.1",
   "data_version": "2026-12-08",
-  "notes": "Your phrases are never lost: one that is not spoken translated goes through with your real voice. Phrasebook from 123 to 298 phrases; recognition about 40% faster with several teammate languages; the synthetic voice starts sooner. / Le tue frasi non vanno più perse: quella che non viene detta tradotta passa con la tua voce vera. Frasario da 123 a 298 frasi; riconoscimento circa il 40% più rapido con più lingue dei compagni; la voce sintetica parte prima."
+  "notes": "Your phrases are never lost: one that is not spoken translated goes through with your real voice. Phrasebook from 123 to 298 phrases; recognition about 40% faster with several teammate languages. New in 0.11.1: the program also checks for a new version every six hours while it stays open. / Le tue frasi non vanno più perse: quella che non viene detta tradotta passa con la tua voce vera. Frasario da 123 a 298 frasi; riconoscimento circa il 40% più rapido con più lingue dei compagni. Nella 0.11.1: il programma controlla se c'è una versione nuova anche ogni sei ore, finché resta aperto."
 }

@@ -312,7 +312,8 @@ project's collection service. No audio, timestamps, device names or IP addresses
 
 ## Aggiornamenti
 
-All'apertura l'interfaccia controlla il repository del progetto.
+All'apertura l'interfaccia controlla il repository del progetto, e poi lo ricontrolla ogni sei ore finché
+resta aperta, anche nell'area di notifica. A traduzione in corso non lo fa: aspetta che sia finita.
 
 - **Traduzioni** (frasario e glossario): se sono cambiate vengono scaricate da sole. È così che le
   correzioni nate dalle frasi raccolte arrivano a tutti senza reinstallare niente. Valgono dal

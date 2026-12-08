@@ -43,7 +43,7 @@
     ],
     [
       "Actualizaciones y desinstalación",
-      "Al abrirse, el programa comprueba si hay una versión nueva y te avisa con una franja arriba: pulsa ACTUALIZAR para instalarla. Las correcciones de las traducciones llegan solas. Para quitar el programa: Configuración de Windows › Aplicaciones › livetrade-cod › Desinstalar."
+      "Al abrirse, y después cada seis horas si lo dejas abierto, el programa comprueba si hay una versión nueva y te avisa con una franja arriba: pulsa ACTUALIZAR para instalarla. Las correcciones de las traducciones llegan solas. Para quitar el programa: Configuración de Windows › Aplicaciones › livetrade-cod › Desinstalar."
     ]
   ],
   "faq_title": "Preguntas frecuentes",

@@ -43,7 +43,7 @@
     ],
     [
       "Atualizações e desinstalação",
-      "Ao abrir, o programa verifica se há uma versão nova e avisa com uma faixa no topo: aperte ATUALIZAR para instalar. As correções das traduções chegam sozinhas. Para remover o programa: Configurações do Windows › Aplicativos › livetrade-cod › Desinstalar."
+      "Ao abrir, e depois a cada seis horas se ficar aberto, o programa verifica se há uma versão nova e avisa com uma faixa no topo: aperte ATUALIZAR para instalar. As correções das traduções chegam sozinhas. Para remover o programa: Configurações do Windows › Aplicativos › livetrade-cod › Desinstalar."
     ]
   ],
   "faq_title": "Perguntas frequentes",

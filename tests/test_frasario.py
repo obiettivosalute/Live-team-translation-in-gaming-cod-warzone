@@ -522,6 +522,94 @@ def test_update_versions_data_and_archive(tmp_path):
     assert ran[0][:1] == ["git"] and "pull" in ran[0]
 
 
+def test_update_result_is_told_in_the_interface_language(tmp_path):
+    """La riga «cosa e' stato fatto» finisce dentro «Aggiornamento completato (...)»: stessa lingua del resto."""
+    import io, zipfile
+    import pytest
+    from livetrade_cod import i18n, update
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("Repo-main/livetrade_cod/x.py", "nuovo")
+        z.writestr("Repo-main/README.md", "r")
+    class Done:
+        returncode, stdout, stderr = 0, "", ""
+    class Failed:
+        returncode, stdout, stderr = 1, "", "rete assente"
+    quiet = lambda args, **kw: Done()
+    try:
+        for code, said in [("it", "2 file aggiornati"), ("en", "2 files updated"), ("de", "2 Dateien aktualisiert"),
+                           ("ru", "обновлено файлов: 2")]:
+            i18n.set_language(code)
+            assert update.update_program(str(tmp_path), get=lambda url, timeout=0: buf.getvalue(), run=quiet) == said
+        (tmp_path / "requirements.txt").write_text("x\n", encoding="utf-8")      # pip che fallisce: lo si dice, tradotto
+        i18n.set_language("en")
+        told = update.update_program(str(tmp_path), get=lambda url, timeout=0: buf.getvalue(), run=lambda args, **kw: Failed())
+        assert told.startswith("2 files updated; WARNING") and "install.bat" in told
+        (tmp_path / ".git").mkdir()
+        with pytest.raises(RuntimeError, match="git pull failed: rete assente"):
+            update.update_program(str(tmp_path), run=lambda args, **kw: Failed())
+    finally:
+        i18n.set_language("it")
+
+
+def test_open_window_checks_again_for_updates_every_few_hours(monkeypatch, tmp_path):
+    """Chi lascia il programma aperto per giorni riceve l'avviso lo stesso; mai a traduzione o aggiornamento in corso."""
+    pytest = __import__("pytest")
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.chdir(tmp_path)
+    from PySide6 import QtWidgets
+    from livetrade_cod import gui, update
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    devices = {"default": "Cuffie", "outputs": ["Cuffie"], "mics": [], "lines": []}
+    w = gui.MainWindow(dict(gui.DEFAULTS, first_run_done=True), devices)
+    try:
+        assert w._recheck.isActive() and w._recheck.interval() == gui.UPDATE_TICK_MIN * 60_000
+        calls = []
+        w.check_updates = lambda startup=True: calls.append(startup)
+        hour, now = 3600, 1_000_000.0
+        w._checked_at = now - (gui.UPDATE_EVERY_H - 1) * hour
+        w._check_if_due(now)
+        assert calls == []                                    # controllato da poco: niente
+        w._checked_at = now - gui.UPDATE_EVERY_H * hour
+        w.proc = object()
+        w._check_if_due(now)
+        assert calls == []                                    # ore passate, ma si sta traducendo: dopo
+        w.proc = None
+        w.banner_button.setEnabled(False)
+        w._check_if_due(now)
+        assert calls == []                                    # sta scaricando un aggiornamento: non si tocca la striscia
+        w.banner_button.setEnabled(True)
+        w._check_if_due(now)
+        assert calls == [False]                               # controllo ripetuto, non quello d'apertura
+        del w.check_updates                                   # torna la vera
+
+        # Senza rete l'ora dell'ultimo controllo resta ferma (si riprova al giro dopo); con la rete avanza.
+        class Now:                                            # il controllo gira subito, qui, invece che in un thread
+            def __init__(self, target, daemon=None):
+                self.target = target
+            def start(self):
+                self.target()
+        monkeypatch.setattr(gui, "threading", type("T", (), {"Thread": Now}))
+        monkeypatch.setattr(update, "update_data", lambda info, root=".", get=None: [])
+        w.tray = None
+        def run_check(answer):
+            monkeypatch.setattr(update, "check", lambda get=None: answer)
+            w._checked_at = 0.0
+            w.check_updates(startup=False)
+        run_check(None)
+        assert w._checked_at == 0.0 and w._update is None
+        run_check({"version": "0.0.1"})                       # versione piu' vecchia: controllo riuscito, nessun avviso
+        assert w._checked_at > 0 and w._update is None and not w.banner.isVisibleTo(w)
+        run_check({"version": "99.0.0", "notes": "prova"})
+        assert w._update == ("99.0.0", "prova") and w.banner.isVisibleTo(w)
+    finally:
+        w._watch.stop()
+        w._recheck.stop()
+
+
 def test_update_removes_files_no_longer_shipped_and_cable_package(tmp_path):
     import io, zipfile
     from livetrade_cod import cable
@@ -564,7 +652,7 @@ def _engine_strings():
     from livetrade_cod.sinks import OWN_WHY
 
     found = {"ascolto", "microfono", *OWN_WHY.values()}   # etichette passate per variabile
-    for name in ("cli", "sinks", "timing", "speech", "audio", "vad", "tts", "pipeline", "overlay"):
+    for name in ("cli", "sinks", "timing", "speech", "audio", "vad", "tts", "pipeline", "overlay", "update"):
         tree = ast.parse((Path(livetrade_cod.__file__).parent / f"{name}.py").read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr" and node.args \

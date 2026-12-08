@@ -43,7 +43,7 @@
     ],
     [
       "Güncellemeler ve kaldırma",
-      "Program açılırken yeni sürüm olup olmadığını denetler ve üstteki bir şeritle bildirir: kurmak için GÜNCELLE'ye bas. Çeviri düzeltmeleri kendiliğinden gelir. Programı kaldırmak için: Windows Ayarları › Uygulamalar › livetrade-cod › Kaldır."
+      "Program açılırken ve açık kaldığı sürece her altı saatte bir yeni sürüm olup olmadığını denetler ve üstteki bir şeritle bildirir: kurmak için GÜNCELLE'ye bas. Çeviri düzeltmeleri kendiliğinden gelir. Programı kaldırmak için: Windows Ayarları › Uygulamalar › livetrade-cod › Kaldır."
     ]
   ],
   "faq_title": "Sık sorulan sorular",

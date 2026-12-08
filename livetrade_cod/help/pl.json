@@ -43,7 +43,7 @@
     ],
     [
       "Aktualizacje i odinstalowanie",
-      "Przy otwarciu program sprawdza, czy jest nowa wersja, i informuje o tym paskiem u góry: naciśnij AKTUALIZUJ, aby ją zainstalować. Poprawki tłumaczeń przychodzą same. Aby usunąć program: Ustawienia Windows › Aplikacje › livetrade-cod › Odinstaluj."
+      "Przy otwarciu, a potem co sześć godzin, jeśli pozostaje otwarty, program sprawdza, czy jest nowa wersja, i informuje o tym paskiem u góry: naciśnij AKTUALIZUJ, aby ją zainstalować. Poprawki tłumaczeń przychodzą same. Aby usunąć program: Ustawienia Windows › Aplikacje › livetrade-cod › Odinstaluj."
     ]
   ],
   "faq_title": "Najczęstsze pytania",

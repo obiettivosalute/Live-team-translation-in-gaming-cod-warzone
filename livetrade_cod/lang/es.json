@@ -197,6 +197,10 @@
   "nessuna voce per quella lingua": "sin voz para ese idioma",
   "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Mostrar en los subtítulos cómo te oyen: tu idioma si pasa tu voz real, la traducción si se dice esa",
   "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Subtítulos de lo que dices: tu idioma o la traducción que se dice",
-  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] ruta rápida no disponible ({error}): uso la API pública."
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] ruta rápida no disponible ({error}): uso la API pública.",
+  "{n} file aggiornati": "{n} archivos actualizados",
+  "aggiornato con git pull": "actualizado con git pull",
+  "git pull non riuscito: {error}": "git pull falló: {error}",
+  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; ATENCIÓN: no se pudieron instalar las dependencias, vuelve a ejecutar install.bat"
  }
 }

@@ -11,7 +11,7 @@ explicit opt-in box.**
 | When | To | What is transferred | How to avoid it |
 |---|---|---|---|
 | Installation and "Update" button | GitHub (this repository), PyPI, python.org via winget if Python is missing | A download request. No personal data. | Install by hand from the ZIP |
-| Every time the interface opens | GitHub (`raw.githubusercontent.com`, this repository) | A request for `version.json` and, if they changed, the phrasebook and glossary files. The request carries the program version in the User-Agent. No personal data. | Block the program in your firewall; it keeps working |
+| Every time the interface opens, then every six hours while it stays open (not while translating) | GitHub (`raw.githubusercontent.com`, this repository) | A request for `version.json` and, if they changed, the phrasebook and glossary files. The request carries the program version in the User-Agent. No personal data. | Block the program in your firewall; it keeps working |
 | First start, and when you enable a new option | Hugging Face | Download of the speech, translation, voice and voice-print models | Provide local model files in `config.toml` |
 | Only if you press the button | vb-audio.com | Download of the VB-CABLE driver installer | Do not press the button |
 | Donation buttons | paypal.com, in your browser | Whatever you enter on PayPal's page | Do not press the buttons |
@@ -56,8 +56,9 @@ Connessioni che il programma fa:
 
 - **Installazione e pulsante «Aggiorna»**: scarica i file da GitHub (questo repository), le librerie da PyPI
   e, se manca, Python tramite winget. Nessun dato personale.
-- **A ogni apertura dell'interfaccia**: chiede a GitHub `version.json` e, se sono cambiati, frasario e
-  glossario. Nella richiesta c'è solo la versione del programma.
+- **A ogni apertura dell'interfaccia, e poi ogni sei ore finché resta aperta** (non a traduzione in corso):
+  chiede a GitHub `version.json` e, se sono cambiati, frasario e glossario. Nella richiesta c'è solo la
+  versione del programma.
 - **Primo avvio e nuove opzioni**: scarica i modelli da Hugging Face.
 - **Solo se premi il pulsante**: scarica l'installatore di VB-CABLE da vb-audio.com; apre PayPal nel browser.
 - **Solo con la spunta «Invia automaticamente…»** (spenta finché non la metti tu, chiesta nella configurazione

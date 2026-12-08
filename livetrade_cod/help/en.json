@@ -43,7 +43,7 @@
     ],
     [
       "Updates and uninstalling",
-      "When it opens, the program checks for a new version and tells you with a strip at the top: press UPDATE to install it. Translation fixes arrive by themselves. To remove the program: Windows Settings › Apps › livetrade-cod › Uninstall."
+      "When it opens, and then every six hours if you leave it open, the program checks for a new version and tells you with a strip at the top: press UPDATE to install it. Translation fixes arrive by themselves. To remove the program: Windows Settings › Apps › livetrade-cod › Uninstall."
     ]
   ],
   "faq_title": "Frequently asked questions",

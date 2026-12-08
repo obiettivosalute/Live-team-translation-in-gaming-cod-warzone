@@ -197,6 +197,10 @@
   "nessuna voce per quella lingua": "brak głosu dla tego języka",
   "Mostra nei sottotitoli come ti sentono: la tua lingua se passa la tua voce vera, la traduzione se viene detta quella": "Pokazuj w napisach, jak cię słyszą: twój język, gdy przechodzi twój prawdziwy głos, albo wypowiadane tłumaczenie",
   "Sottotitoli di ciò che dici: la tua lingua oppure la traduzione detta": "Napisy tego, co mówisz: twój język albo wypowiadane tłumaczenie",
-  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] szybka ścieżka niedostępna ({error}): używam publicznego API."
+  "[asr] percorso veloce non disponibile ({error}): uso l'API pubblica.": "[asr] szybka ścieżka niedostępna ({error}): używam publicznego API.",
+  "{n} file aggiornati": "zaktualizowano plików: {n}",
+  "aggiornato con git pull": "zaktualizowano przez git pull",
+  "git pull non riuscito: {error}": "git pull nie powiodło się: {error}",
+  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; UWAGA: instalacja zależności nie powiodła się, uruchom ponownie install.bat"
  }
 }

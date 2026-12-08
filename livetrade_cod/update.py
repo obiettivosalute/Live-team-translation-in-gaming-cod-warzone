@@ -21,6 +21,7 @@ import zipfile
 from pathlib import Path
 
 from . import __version__
+from .i18n import t as tr
 
 REPO = "obiettivosalute/Live-team-translation-in-gaming-cod-warzone"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
@@ -154,15 +155,16 @@ def rebuild_launcher(root: str = ".", run=subprocess.run) -> bool:
 
 
 def update_program(root: str = ".", get=fetch, run=subprocess.run) -> str:
-    """Porta il programma all'ultima versione. Restituisce una riga che dice cosa e' stato fatto."""
+    """Porta il programma all'ultima versione. Restituisce una riga che dice cosa e' stato fatto, nella lingua
+    dell'interfaccia: finisce dentro il messaggio «Aggiornamento completato»."""
     base = Path(root)
     if (base / ".git").is_dir():     # cartella di sviluppo: si lascia fare a git, senza sovrascrivere il lavoro in corso
         done = run(["git", "-C", str(base), "pull", "--ff-only"], capture_output=True, text=True)
         if done.returncode != 0:
-            raise RuntimeError("git pull non riuscito: " + (done.stderr or done.stdout).strip()[-300:])
-        what = "aggiornato con git pull"
+            raise RuntimeError(tr("git pull non riuscito: {error}", error=(done.stderr or done.stdout).strip()[-300:]))
+        what = tr("aggiornato con git pull")
     else:
-        what = f"{extract(get(ZIP, 120.0), root)} file aggiornati"
+        what = tr("{n} file aggiornati", n=extract(get(ZIP, 120.0), root))
         remove_obsolete(root)
     reqs = [str(base / r) for r in ("requirements.txt", "requirements-parakeet.txt") if (base / r).is_file()]
     if reqs:
@@ -171,7 +173,7 @@ def update_program(root: str = ".", get=fetch, run=subprocess.run) -> str:
             args += ["-r", r]
         done = run(args, capture_output=True, text=True)
         if done.returncode != 0:
-            what += "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat"
+            what += tr("; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat")
     register_version(root)
     rebuild_launcher(root, run)
     return what

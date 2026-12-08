@@ -153,6 +153,11 @@ EN = {
     "Aggiornamento in corso… non chiudere il programma.": "Updating… do not close the program.",
     "Aggiornamento non riuscito: {error}": "Update failed: {error}",
     "Aggiornamento completato ({what}). Il programma si riavvia.": "Update complete ({what}). The program will restart.",
+    "{n} file aggiornati": "{n} files updated",
+    "aggiornato con git pull": "updated with git pull",
+    "git pull non riuscito: {error}": "git pull failed: {error}",
+    "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat":
+        "; WARNING: installing the dependencies failed, run install.bat again",
     "Traduzioni aggiornate: {files}. Valgono dal prossimo avvio.": "Translations updated: {files}. They apply from the next start.",
     "Aggiornamento del frasario non riuscito ({error}).": "Phrasebook update failed ({error}).",
 }
