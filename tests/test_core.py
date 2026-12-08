@@ -127,6 +127,16 @@ def test_glossary_file_loads():
     assert len(g.hotwords().split(", ")) <= 80
 
 
+def test_hotwords_look_like_a_sentence():
+    """Iniziali maiuscole e punto finale: dopo un elenco in minuscolo Whisper scrive in minuscolo anche l'inizio
+    della frase, e la prima parola esce con una confidenza troppo bassa per essere detta a voce."""
+    g = Glossary(keep=["UAV", "gulag"], hints=["buy station", "Verdansk", "res me"])
+    assert g.hotwords() == "UAV, Gulag, Buy station, Verdansk, Res me."
+    assert g.hotwords(limit=2) == "UAV, Gulag."
+    assert Glossary().hotwords() == ""                     # nessun termine: nessun suggerimento (e nessun punto)
+    assert g.keep == ["UAV", "gulag"]                      # il glossario resta com'e': cambia solo cio' che vede Whisper
+
+
 def test_engine_asks_windows_not_to_throttle_it_in_the_background():
     import sys
     from livetrade_cod.config import Config

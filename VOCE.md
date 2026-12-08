@@ -161,6 +161,14 @@ d'arrivo non c'è una voce.
 
 Provato con frasi registrate e uscite finte; non ancora in partita.
 
+Dalla 0.11.0 dovrebbe anche servire meno spesso. Una parte delle frasi «incerte» lo era solo per come i
+termini del glossario venivano suggeriti a Whisper: tutti in minuscolo, e il modello cominciava in minuscolo
+anche la frase, restando in dubbio sulla prima parola («wait» o «Wait»). Ora i termini hanno l'iniziale
+maiuscola. Sulle frasi di prova quelle capite bene che restavano senza voce tradotta scendono da 168 su 757 a
+54 su 785, e la prima parola passa da 0,45 a 0,68 di confidenza media. Vale per i due sensi. Le prove sono
+fatte con voci sintetiche: nei registri delle partite il difetto si vede (prima parola a 0,26 quando la frase
+esce in minuscolo, 0,58 altrimenti), ma quanto migliori in partita è da verificare.
+
 ### Sottotitoli di ciò che dici
 
 Con l'overlay acceso una riga a parte, sotto i sottotitoli dei compagni, dice come ti stanno sentendo:
