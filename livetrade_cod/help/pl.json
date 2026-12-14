@@ -35,7 +35,7 @@
     ],
     [
       "Szybkość i dokładność",
-      "„Koniec zdania po” to cisza, na którą program czeka przed tłumaczeniem: niższa wartość to szybciej, ale zdania są dzielone na pauzach. „Tryb”: całe zdanie tłumaczy, gdy mówiący przestaje; strumieniowy zaczyna tłumaczyć, gdy ktoś jeszcze mówi, co przydaje się przy długich zdaniach. „Rozpoznawanie”: Whisper jest dokładniejszy i używa karty graficznej; Parakeet jest lżejszy i zostawia kartę graficzną grze."
+      "„Koniec zdania po” to cisza, na którą program czeka przed tłumaczeniem: niższa wartość to szybciej, ale zdania są dzielone na pauzach. „Tryb”: całe zdanie tłumaczy, gdy mówiący przestaje; strumieniowy zaczyna tłumaczyć, gdy ktoś jeszcze mówi, co przydaje się przy długich zdaniach. „Rozpoznawanie”: Whisper jest dokładniejszy i używa karty graficznej; Parakeet jest lżejszy i zostawia kartę graficzną grze. Domyślny jest tryb całego zdania: tryb strumieniowy znacznie mocniej obciąża kartę graficzną (w testach ponad dwukrotnie), a jeśli gra lekko się zacina, lepiej wrócić do całego zdania."
     ],
     [
       "Dziennik i udostępnianie",
@@ -70,11 +70,11 @@
     ],
     [
       "Tłumaczenie przychodzi późno.",
-      "Zmniejsz „Koniec zdania po” (na przykład do 250 ms). Przy kolegach mówiących długimi zdaniami wypróbuj tryb strumieniowy. Jeśli gra mocno obciąża kartę graficzną, wypróbuj rozpoznawanie Parakeet."
+      "Zmniejsz „Koniec zdania po” (na przykład do 250 ms). Przy kolegach mówiących długimi zdaniami wypróbuj tryb strumieniowy. Jeśli gra mocno obciąża kartę graficzną, wypróbuj rozpoznawanie Parakeet. Uwaga: tryb strumieniowy znacznie mocniej używa karty graficznej; jeśli pojawią się drobne zacięcia, wróć do całego zdania."
     ],
     [
       "Gra się zacina, odkąd używam programu.",
-      "Wybierz rozpoznawanie Parakeet: działa na procesorze i zostawia kartę graficzną grze. Zostaw tryb całego zdania, który jest najlżejszy."
+      "Jeśli używasz trybu strumieniowego, wróć do całego zdania: to najczęstsza przyczyna. Wybierz rozpoznawanie Parakeet: działa na procesorze i zostawia kartę graficzną grze. Zostaw tryb całego zdania, który jest najlżejszy."
     ],
     [
       "Nie ma głosu dla mojego języka.",

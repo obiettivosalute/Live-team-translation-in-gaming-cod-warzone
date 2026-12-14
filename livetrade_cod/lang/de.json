@@ -168,6 +168,7 @@
   "Modo:": "Modus:",
   "A frase intera — traduce quando chi parla si ferma": "Ganzer Satz — übersetzt, wenn der Sprecher aufhört",
   "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "Fortlaufend — übersetzt stückweise, während gesprochen wird (belastet die Grafikkarte stärker)",
+  "Attenzione: il modo a flusso impegna molto di più la scheda video (nelle prove più del doppio; con Parakeet, il processore). Se in partita noti piccoli scatti del gioco, torna al modo a frase intera.": "Achtung: Der fortlaufende Modus belastet die Grafikkarte deutlich stärker (in unseren Tests mehr als doppelt so stark; mit Parakeet den Prozessor). Wenn das Spiel leicht ruckelt, wechsle zurück zum Modus Ganzer Satz.",
   "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "Fortlaufend: Die Übersetzung eines langen Satzes beginnt, bevor er zu Ende ist. Die Stücke sind kürzer und werden daher mit weniger Kontext übersetzt.",
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Fortlaufender Modus: Die Übersetzung kommt stückweise, während jemand spricht (eine Transkription alle {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Stimme: {n} Phrasen aus dem Phrasenbuch im Speicher bereit ({new} jetzt synthetisiert, der Rest von der Festplatte gelesen).",

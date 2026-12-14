@@ -146,6 +146,14 @@ Prova su file, frase spagnola di 7,8 secondi in tre clausole: i primi due pezzi 
 5,1 secondi di parlato; nel modo a frase intera tutto esce dopo la fine. Sulle frasi corte (una sola
 clausola) i due modi si comportano allo stesso modo.
 
+**Attenzione:** il modo a flusso impegna molto di più la scheda video. Misurato sullo stesso audio (un compagno
+e il microfono che parlano insieme, Whisper): 12,4% di media contro il 5,6% del modo a frase intera. Se in
+partita compaiono piccoli scatti del gioco, torna al modo a frase intera, che è quello predefinito;
+l'interfaccia lo ricorda con un avviso quando scegli il flusso. Dalla 0.11.2 il flusso pesa meno di prima (era
+al 16,7%): quando parlate insieme un compagno e tu, ognuno viene ritrascritto ogni due intervalli invece di uno
+(`stream.busy_factor`, 2; 1 = spento), e la lingua della frase in corso la dà la prima trascrizione, senza un
+passaggio a parte sulla scheda video. La voce sintetica usa al massimo 8 thread del processore invece di 12.
+
 Cosa costa: una trascrizione ogni 600 ms invece di una per frase (GPU contesa con il gioco), pezzi tradotti
 con meno contesto, e nessun filtro sulla confidenza per i pezzi in corso (la conferma è la concordanza
 tra due trascrizioni). In partita non è ancora stato misurato.
@@ -338,7 +346,7 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - `vad.speculative_ms` (180): silenzio dopo cui parte il riconoscimento anticipato. 0 lo spegne
   (meno lavoro per la GPU, sottotitolo più tardi).
 - `vad.early_phrasebook` (true): le frasi del frasario escono senza aspettare la fine del silenzio.
-- `stream.enabled` (false): modo a flusso, vedi sopra. `stream.interval_ms`, `min_words`, `max_words`.
+- `stream.enabled` (false): modo a flusso, vedi sopra. `stream.interval_ms`, `min_words`, `max_words`, `busy_factor`.
 - `speech.prewarm_phrasebook` (true): all'avvio prepara la voce delle frasi del frasario (vedi VOCE.md).
 - `asr.languages`: lingue attese. `asr.target_bias` (2): nel dubbio vince la tua lingua.
 - `translate.device` (`cpu`): `cuda` solo se la CPU è il collo di bottiglia.

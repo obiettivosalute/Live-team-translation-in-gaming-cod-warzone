@@ -12,6 +12,11 @@ from pathlib import Path
 
 _lang = "en"
 
+# Detto a chi sceglie il modo a flusso, nell'interfaccia e all'avvio del motore. Misurato sullo stesso audio (un
+# compagno e il microfono insieme, Whisper): scheda video al 12,4% di media contro il 5,6% del modo a frase intera.
+STREAM_WARNING = ("Attenzione: il modo a flusso impegna molto di più la scheda video (nelle prove più del doppio; con "
+                  "Parakeet, il processore). Se in partita noti piccoli scatti del gioco, torna al modo a frase intera.")
+
 LANG_NAMES = {
     "it": {"it": "Italiano", "en": "Inglese", "es": "Spagnolo", "fr": "Francese", "de": "Tedesco", "pt": "Portoghese",
            "pl": "Polacco", "ru": "Russo", "nl": "Olandese", "tr": "Turco"},
@@ -89,6 +94,8 @@ EN = {
         "Whole phrase — translates when the speaker stops",
     "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)":
         "Streaming — translates in chunks while they talk (uses the graphics card more)",
+    "Attenzione: il modo a flusso impegna molto di più la scheda video (nelle prove più del doppio; con Parakeet, il processore). Se in partita noti piccoli scatti del gioco, torna al modo a frase intera.":
+        "Warning: streaming mode loads the graphics card much more (more than twice as much in our tests; with Parakeet, the processor). If you notice small stutters in the game, go back to whole-phrase mode.",
     "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.":
         "Streaming: the translation of a long phrase starts before it is over. Chunks are shorter, so they are translated with less context.",
     "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).":

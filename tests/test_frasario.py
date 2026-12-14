@@ -396,9 +396,9 @@ def _ui_strings():
     """Tutte le scritte che l'interfaccia passa a t(): quelle letterali nel codice piu' quelle passate per variabile."""
     import ast
     from pathlib import Path
-    from livetrade_cod import gui
+    from livetrade_cod import gui, i18n
 
-    found = {gui.SHARE_TEXT, gui.LANG_NOTE, "FERMO", "IN ASCOLTO", "CARICO I MODELLI", "CHIUSURA IN CORSO",
+    found = {gui.SHARE_TEXT, gui.LANG_NOTE, i18n.STREAM_WARNING, "FERMO", "IN ASCOLTO", "CARICO I MODELLI", "CHIUSURA IN CORSO",
              "Analizza tutto", "Apri la cartella", "Elimina la sessione", "Ora", "Lingua", "Detto", "Tradotto", "Come",
              "Sicurezza", "cavo virtuale: fatto apposta", "uscita digitale: va bene se non c'è niente collegato",
              "uscita di uno schermo: va bene solo se lo schermo non ha casse accese",
@@ -1262,3 +1262,100 @@ def test_fillers_are_stripped_only_in_their_own_language():
     real = Repairer(shipped, RepairConfig())
     assert real.strip_fillers("dammi una mano", "it") == "dammi una mano"
     assert real.strip_fillers("figa, sono a terra", "it") == "sono a terra"
+
+
+# ---- 0.11.2: il modo a flusso lascia piu' GPU al gioco --------------------------------------------------
+
+def test_two_voices_at_once_are_retranscribed_half_as_often():
+    """Un compagno e tu insieme: le trascrizioni parziali non si accavallano, ognuno ne ha una ogni due intervalli.
+    Una voce sola resta a una per intervallo."""
+    from livetrade_cod.config import Config
+    from livetrade_cod.pipeline import Engine
+
+    def engine(factor=2.0):
+        eng = Engine.__new__(Engine)
+        eng.cfg, eng._partials = Config(), {}
+        eng.cfg.stream.busy_factor = factor
+        return eng
+
+    eng = engine()
+    assert [eng.partial_due(1, t) for t in (0.0, 0.6, 1.2, 1.8)] == [True] * 4          # una voce sola: sempre
+    eng = engine()
+    got = []
+    for t in range(8):   # A a 0, 0.6, 1.2...; B sfasata di 0.3
+        got.append((eng.partial_due(1, 10 + t * 0.6), eng.partial_due(2, 10.3 + t * 0.6)))
+    assert got == [(True, True), (False, False)] * 4
+    # l'altra voce ha smesso da piu' di due intervalli: si torna al passo normale
+    assert eng.partial_due(1, 10 + 8 * 0.6 + 1.3) and eng.partial_due(1, 10 + 8 * 0.6 + 1.9)
+    eng = engine(1.0)                                                                    # spento: come fino alla 0.11.1
+    assert all(eng.partial_due(o, 10 + t * 0.3) for t, o in enumerate((1, 2, 1, 2, 1, 2)))
+    clone = __import__("copy").copy(eng)                                                 # il microfono usa una copia del motore:
+    assert clone._partials is eng._partials                                              # i turni sono gli stessi
+
+
+def test_streaming_takes_the_language_from_the_first_partial_not_from_a_probe():
+    from livetrade_cod.asr import AsrResult
+    from livetrade_cod.config import Config, StreamConfig
+    from livetrade_cod.pipeline import Pipeline
+    from livetrade_cod.stream import Streamer
+
+    class Eng:
+        cfg = Config()
+        def __init__(self): self.results = []
+        def transcribe_partial(self, audio): return self.results.pop(0)
+        def translate_text(self, text, language, target): return text, False, ""
+
+    eng, s, a, langs = Eng(), Streamer(StreamConfig()), np.zeros(16000, dtype="float32"), []
+    told = lambda uid, lang: langs.append((uid, lang))
+    part = lambda uid: s.partial(Utterance(a, 0.0, 0.0, final=False, uid=uid), eng, "it", told)
+    eng.results = [None, AsrResult("es", "hola que", [], False), AsrResult("en", "hola que tal", [], False),
+                   AsrResult("en", "hello", [], False)]
+    part(3)                               # modelli occupati: ancora niente lingua
+    part(3)
+    part(3)                               # la frase la dice una volta sola
+    part(4)
+    assert langs == [(3, "es"), (4, "en")]
+
+    # la pipeline nel modo a flusso non chiede al VAD il riconoscimento a parte della lingua
+    eng.cfg.stream.enabled = True
+    p = Pipeline(eng, None, [], on_language=told)
+    assert p.segmenter.probe_frames == 0
+    eng.cfg.stream.enabled = False
+    assert Pipeline(eng, None, [], on_language=told).segmenter.probe_frames > 0
+    assert Pipeline(eng, None, []).segmenter.probe_frames == 0
+
+
+def test_choosing_streaming_shows_a_warning_and_whole_phrase_stays_the_default(monkeypatch, tmp_path):
+    """Il modo a flusso toglie scheda video al gioco: chi lo sceglie lo legge subito, nella sua lingua, e il modo
+    predefinito resta quello a frase intera (nell'interfaccia e nella configurazione)."""
+    pytest = __import__("pytest")
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.chdir(tmp_path)
+    from PySide6 import QtWidgets
+    from livetrade_cod import gui, i18n
+    from livetrade_cod.config import Config
+
+    assert gui.DEFAULTS["stream"] is False and Config().stream.enabled is False
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    shown = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "warning", lambda parent, title, text: shown.append(text))
+    devices = {"default": "Cuffie", "outputs": ["Cuffie"], "mics": [], "lines": []}
+    w = gui.MainWindow(dict(gui.DEFAULTS, first_run_done=True, stream=True), devices)
+    try:
+        assert shown == []                                    # impostazione gia' salvata: nessun avviso all'apertura
+        w.stream.setCurrentIndex(0)
+        w.stream.activated.emit(0)                            # torna a frase intera: niente da dire
+        assert shown == []
+        w.stream.setCurrentIndex(1)
+        w.stream.activated.emit(1)                            # sceglie il flusso
+        assert shown == [i18n.t(i18n.STREAM_WARNING)]
+    finally:
+        w.close()
+    before = i18n._lang
+    try:
+        for code in ("en", "es", "fr", "de", "pt", "pl", "ru", "nl", "tr"):
+            i18n.set_language(code)
+            assert i18n.t(i18n.STREAM_WARNING) != i18n.STREAM_WARNING, code
+    finally:
+        i18n.set_language(before)

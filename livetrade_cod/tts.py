@@ -33,7 +33,13 @@ ESPEAK_LANG = {"it": "it", "en": "en-us", "es": "es", "fr": "fr-fr", "pt": "pt-b
 # 1,9 / 2,9 / 9,5 s di CPU; 12 thread 300 / 458 / 1356 ms e 1,7 / 2,6 / 8,4 s (a macchina libera fino al 26% di
 # CPU in meno). Scendere ancora costa ritardo proprio mentre si gioca: 8 thread +10-15%, 6 thread +30%, 4 +50%
 # (a macchina libera invece 8 thread vanno come 16, con il 35% di CPU in meno).
-MAX_THREADS = 12
+#
+# Dalla 0.11.2 il tetto e' 8, non 12: quelle prove guardavano solo quanto presto parte la voce. Guardando anche il
+# gioco (finto: 12 processi che a 120 fotogrammi al secondo fanno 4 ms di lavoro, voce che sintetizza quasi di
+# continuo), con 12 thread il 22% dei fotogrammi dura oltre una volta e mezza, con 8 il 15%, con 4 il 6%: i thread
+# della voce finiscono sulla seconda meta' dei core veloci, quelli che usa il gioco. La sintesi passa da 423 a
+# 483 ms (548 con 4 thread). Solo sui core efficienti il gioco non se ne accorge (1,3%) ma la voce raddoppia (830 ms).
+MAX_THREADS = 8
 
 _SPLIT_RE = re.compile(r"(?<=[,;:.!?…])\s+")
 _NOISE_RE = re.compile(r"\(\?\)|\(\*\)|XZQ\d+|[\[\]{}<>|_*#]")
@@ -109,7 +115,7 @@ def session_options(cfg: SpeechConfig):
     opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
     if cfg.cpu_threads > 0:
         opts.intra_op_num_threads = cfg.cpu_threads
-    elif (os.cpu_count() or 0) >= 2 * MAX_THREADS:   # solo dove onnxruntime ne prenderebbe almeno altrettanti
+    elif (os.cpu_count() or 0) > 2 * MAX_THREADS:   # solo dove onnxruntime ne prenderebbe di piu'
         opts.intra_op_num_threads = MAX_THREADS
     return opts
 

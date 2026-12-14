@@ -35,7 +35,7 @@
     ],
     [
       "Speed and accuracy",
-      "“End of phrase after” is the silence the program waits for before translating: lower is faster, but splits phrases at pauses. “Mode”: whole phrase translates when the speaker stops; streaming starts translating while they are still talking, useful with people who speak in long sentences. “Recognizer”: Whisper is more accurate and uses the graphics card; Parakeet is lighter and leaves the graphics card to the game."
+      "“End of phrase after” is the silence the program waits for before translating: lower is faster, but splits phrases at pauses. “Mode”: whole phrase translates when the speaker stops; streaming starts translating while they are still talking, useful with people who speak in long sentences. “Recognizer”: Whisper is more accurate and uses the graphics card; Parakeet is lighter and leaves the graphics card to the game. The default is whole-phrase mode: streaming loads the graphics card much more (more than twice as much in our tests), and if you notice small stutters in the game it is better to go back to whole phrase."
     ],
     [
       "Log book and sharing",
@@ -70,11 +70,11 @@
     ],
     [
       "The translation arrives late.",
-      "Lower “End of phrase after” (for example to 250 ms). With teammates who speak in long sentences, try streaming mode. If the game loads the graphics card heavily, try the Parakeet recognizer."
+      "Lower “End of phrase after” (for example to 250 ms). With teammates who speak in long sentences, try streaming mode. If the game loads the graphics card heavily, try the Parakeet recognizer. Warning: streaming mode uses the graphics card much more; if small stutters appear, go back to whole phrase."
     ],
     [
       "The game stutters since I started using the program.",
-      "Choose the Parakeet recognizer: it runs on the processor and leaves the graphics card to the game. Keep whole-phrase mode, which is the lightest."
+      "If you use streaming mode, go back to whole phrase: it is the most common cause. Choose the Parakeet recognizer: it runs on the processor and leaves the graphics card to the game. Keep whole-phrase mode, which is the lightest."
     ],
     [
       "There is no voice for my language.",

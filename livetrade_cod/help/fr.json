@@ -35,7 +35,7 @@
     ],
     [
       "Vitesse et précision",
-      "« Fin de phrase après » est le silence que le programme attend avant de traduire : plus bas, c'est plus rapide, mais les phrases sont coupées aux pauses. « Mode » : phrase entière traduit quand la personne s'arrête ; en flux, il commence à traduire pendant qu'elle parle encore, utile avec ceux qui font de longues phrases. « Reconnaissance » : Whisper est plus précis et utilise la carte graphique ; Parakeet est plus léger et laisse la carte graphique au jeu."
+      "« Fin de phrase après » est le silence que le programme attend avant de traduire : plus bas, c'est plus rapide, mais les phrases sont coupées aux pauses. « Mode » : phrase entière traduit quand la personne s'arrête ; en flux, il commence à traduire pendant qu'elle parle encore, utile avec ceux qui font de longues phrases. « Reconnaissance » : Whisper est plus précis et utilise la carte graphique ; Parakeet est plus léger et laisse la carte graphique au jeu. Le mode par défaut est phrase entière : le mode en flux sollicite beaucoup plus la carte graphique (plus du double dans nos essais), et si tu remarques de petites saccades en jeu, mieux vaut revenir à phrase entière."
     ],
     [
       "Journal et partage",
@@ -70,11 +70,11 @@
     ],
     [
       "La traduction arrive en retard.",
-      "Baisse « Fin de phrase après » (par exemple à 250 ms). Avec des coéquipiers qui font de longues phrases, essaie le mode en flux. Si le jeu sollicite beaucoup la carte graphique, essaie la reconnaissance Parakeet."
+      "Baisse « Fin de phrase après » (par exemple à 250 ms). Avec des coéquipiers qui font de longues phrases, essaie le mode en flux. Si le jeu sollicite beaucoup la carte graphique, essaie la reconnaissance Parakeet. Attention : le mode en flux utilise beaucoup plus la carte graphique ; si de petites saccades apparaissent, reviens à phrase entière."
     ],
     [
       "Le jeu saccade depuis que j'utilise le programme.",
-      "Choisis la reconnaissance Parakeet : elle tourne sur le processeur et laisse la carte graphique au jeu. Garde le mode phrase entière, qui est le plus léger."
+      "Si tu utilises le mode en flux, reviens à phrase entière : c'est la cause la plus fréquente. Choisis la reconnaissance Parakeet : elle tourne sur le processeur et laisse la carte graphique au jeu. Garde le mode phrase entière, qui est le plus léger."
     ],
     [
       "Il n'y a pas de voix pour ma langue.",

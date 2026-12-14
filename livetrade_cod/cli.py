@@ -453,6 +453,7 @@ def cmd_run(a: argparse.Namespace) -> int:
     if cfg.stream.enabled:
         print(tr("Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).",
                  ms=cfg.stream.interval_ms), flush=True)
+        print(tr(i18n.STREAM_WARNING), flush=True)
     voice_langs = list(dict.fromkeys(voice_langs))
     if synth is not None and sp.prewarm_phrasebook and voice_langs and len(engine.phrasebook):
         # In sottofondo: le rese del frasario vengono sintetizzate (o lette dal disco) prima che servano.

@@ -168,6 +168,7 @@
   "Modo:": "Modus:",
   "A frase intera — traduce quando chi parla si ferma": "Hele zin — vertaalt wanneer de spreker stopt",
   "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "Doorlopend — vertaalt in stukken terwijl er gesproken wordt (belast de videokaart meer)",
+  "Attenzione: il modo a flusso impegna molto di più la scheda video (nelle prove più del doppio; con Parakeet, il processore). Se in partita noti piccoli scatti del gioco, torna al modo a frase intera.": "Let op: de doorlopende modus belast de videokaart veel zwaarder (in onze tests meer dan het dubbele; met Parakeet de processor). Merk je kleine haperingen in het spel, ga dan terug naar de modus hele zin.",
   "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "Doorlopend: de vertaling van een lange zin begint voordat die af is. De stukken zijn korter en worden dus met minder context vertaald.",
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Doorlopende modus: de vertaling komt in stukken terwijl iemand praat (één transcriptie per {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Stem: {n} zinnen uit het zinnenboek klaar in het geheugen ({new} nu gesynthetiseerd, de rest van schijf gelezen).",

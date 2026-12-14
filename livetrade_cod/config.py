@@ -61,6 +61,9 @@ class StreamConfig:
     interval_ms: int = 600      # ogni quanto si ritrascrive la frase in corso
     min_words: int = 3          # un pezzo piu' corto aspetta il successivo
     max_words: int = 12         # parole stabili senza punteggiatura dopo cui si traduce comunque
+    busy_factor: float = 2.0    # con due voci insieme (un compagno e tu) ognuna viene ritrascritta ogni interval_ms per
+                                # questo fattore: le trascrizioni non si accavallano sulla GPU, che resta al gioco.
+                                # 1 = sempre ogni interval_ms, come fino alla 0.11.1
 
 
 @dataclass
@@ -152,7 +155,7 @@ class SpeechConfig:
     enabled: bool = False       # voce in cuffia per la chat dei compagni
     device: str = ""            # uscita su cui suona: indice o parte del nome; vuoto = uscita predefinita
     compute: str = "cpu"        # cpu | cuda | auto (cuda richiede onnxruntime-gpu)
-    cpu_threads: int = 0        # 0 = decide onnxruntime, ma non piu' di 12 dove ne prenderebbe di piu' (tts.MAX_THREADS)
+    cpu_threads: int = 0        # 0 = decide onnxruntime, ma non piu' di 8 dove ne prenderebbe di piu' (tts.MAX_THREADS)
     speed: float = 1.15         # piu' veloce = la voce occupa meno tempo
     volume: float = 1.0
     max_age_s: float = 3.0      # se la voce partirebbe con piu' di questo ritardo, la frase non viene detta (0 = sempre)

@@ -168,6 +168,7 @@
   "Modo:": "Modo:",
   "A frase intera — traduce quando chi parla si ferma": "Frase completa — traduce cuando quien habla se detiene",
   "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "En flujo — traduce por trozos mientras habla (usa más la tarjeta gráfica)",
+  "Attenzione: il modo a flusso impegna molto di più la scheda video (nelle prove più del doppio; con Parakeet, il processore). Se in partita noti piccoli scatti del gioco, torna al modo a frase intera.": "Atención: el modo en flujo carga mucho más la tarjeta gráfica (en las pruebas, más del doble; con Parakeet, el procesador). Si notas pequeños tirones en el juego, vuelve al modo de frase completa.",
   "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "En flujo: la traducción de una frase larga empieza antes de que termine. Los trozos son más cortos, así que se traducen con menos contexto.",
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Modo en flujo: la traducción sale por trozos mientras alguien habla (una transcripción cada {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Voz: {n} frases del frasario listas en memoria ({new} sintetizadas ahora, las demás leídas del disco).",

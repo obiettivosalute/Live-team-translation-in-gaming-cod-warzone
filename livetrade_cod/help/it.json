@@ -35,7 +35,7 @@
     ],
     [
       "Velocità e precisione",
-      "«Fine frase dopo» è il silenzio che il programma aspetta prima di tradurre: più basso è più veloce, ma spezza le frasi alle pause. «Modo»: a frase intera traduce quando chi parla si ferma; a flusso comincia a tradurre mentre parla ancora, utile con chi fa frasi lunghe. «Riconoscitore»: Whisper è più preciso e usa la scheda video; Parakeet è più leggero e lascia la scheda video al gioco."
+      "«Fine frase dopo» è il silenzio che il programma aspetta prima di tradurre: più basso è più veloce, ma spezza le frasi alle pause. «Modo»: a frase intera traduce quando chi parla si ferma; a flusso comincia a tradurre mentre parla ancora, utile con chi fa frasi lunghe. «Riconoscitore»: Whisper è più preciso e usa la scheda video; Parakeet è più leggero e lascia la scheda video al gioco. Il modo predefinito è a frase intera: quello a flusso impegna molto di più la scheda video (nelle prove più del doppio), e se in partita noti piccoli scatti conviene tornare a frase intera."
     ],
     [
       "Registro e condivisione",
@@ -70,11 +70,11 @@
     ],
     [
       "La traduzione arriva tardi.",
-      "Abbassa «Fine frase dopo» (per esempio a 250 ms). Con compagni che fanno frasi lunghe prova il modo a flusso. Se il gioco impegna molto la scheda video, prova il riconoscitore Parakeet."
+      "Abbassa «Fine frase dopo» (per esempio a 250 ms). Con compagni che fanno frasi lunghe prova il modo a flusso. Se il gioco impegna molto la scheda video, prova il riconoscitore Parakeet. Attenzione: il modo a flusso usa molto di più la scheda video; se compaiono piccoli scatti, torna a frase intera."
     ],
     [
       "Il gioco va a scatti da quando uso il programma.",
-      "Scegli il riconoscitore Parakeet: lavora sul processore e lascia la scheda video al gioco. Lascia il modo a frase intera, che è il più leggero."
+      "Se usi il modo a flusso, torna a frase intera: è la causa più frequente. Scegli il riconoscitore Parakeet: lavora sul processore e lascia la scheda video al gioco. Lascia il modo a frase intera, che è il più leggero."
     ],
     [
       "Non c'è la voce per la mia lingua.",

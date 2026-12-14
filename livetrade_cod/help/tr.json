@@ -35,7 +35,7 @@
     ],
     [
       "Hız ve doğruluk",
-      "“Cümle sonu” programın çevirmeden önce beklediği sessizliktir: düşük değer daha hızlıdır ama cümleleri duraklarda böler. “Mod”: tam cümle, konuşan durunca çevirir; akış, kişi hâlâ konuşurken çevirmeye başlar, uzun cümle kuranlarla yararlıdır. “Tanıyıcı”: Whisper daha doğrudur ve ekran kartını kullanır; Parakeet daha hafiftir ve ekran kartını oyuna bırakır."
+      "“Cümle sonu” programın çevirmeden önce beklediği sessizliktir: düşük değer daha hızlıdır ama cümleleri duraklarda böler. “Mod”: tam cümle, konuşan durunca çevirir; akış, kişi hâlâ konuşurken çevirmeye başlar, uzun cümle kuranlarla yararlıdır. “Tanıyıcı”: Whisper daha doğrudur ve ekran kartını kullanır; Parakeet daha hafiftir ve ekran kartını oyuna bırakır. Varsayılan mod tam cümledir: akış modu ekran kartını çok daha fazla yorar (denemelerde iki katından fazla); oyunda küçük takılmalar fark edersen tam cümleye dönmek daha iyidir."
     ],
     [
       "Kayıt defteri ve paylaşım",
@@ -70,11 +70,11 @@
     ],
     [
       "Çeviri geç geliyor.",
-      "“Cümle sonu” değerini düşür (örneğin 250 ms). Uzun cümle kuran takım arkadaşlarıyla akış modunu dene. Oyun ekran kartını çok zorluyorsa Parakeet tanıyıcısını dene."
+      "“Cümle sonu” değerini düşür (örneğin 250 ms). Uzun cümle kuran takım arkadaşlarıyla akış modunu dene. Oyun ekran kartını çok zorluyorsa Parakeet tanıyıcısını dene. Dikkat: akış modu ekran kartını çok daha fazla kullanır; küçük takılmalar olursa tam cümleye dön."
     ],
     [
       "Programı kullanmaya başladığımdan beri oyun takılıyor.",
-      "Parakeet tanıyıcısını seç: işlemcide çalışır ve ekran kartını oyuna bırakır. En hafifi olan tam cümle modunda kal."
+      "Akış modunu kullanıyorsan tam cümleye dön: en sık neden budur. Parakeet tanıyıcısını seç: işlemcide çalışır ve ekran kartını oyuna bırakır. En hafifi olan tam cümle modunda kal."
     ],
     [
       "Benim dilim için ses yok.",

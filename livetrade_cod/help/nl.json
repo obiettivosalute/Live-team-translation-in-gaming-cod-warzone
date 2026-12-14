@@ -35,7 +35,7 @@
     ],
     [
       "Snelheid en nauwkeurigheid",
-      "“Zinseinde na” is de stilte waarop het programma wacht voor het vertaalt: lager is sneller, maar knipt zinnen bij pauzes. “Modus”: hele zin vertaalt wanneer de spreker stopt; doorlopend begint te vertalen terwijl er nog gesproken wordt, handig bij lange zinnen. “Herkenner”: Whisper is nauwkeuriger en gebruikt de videokaart; Parakeet is lichter en laat de videokaart aan het spel."
+      "“Zinseinde na” is de stilte waarop het programma wacht voor het vertaalt: lager is sneller, maar knipt zinnen bij pauzes. “Modus”: hele zin vertaalt wanneer de spreker stopt; doorlopend begint te vertalen terwijl er nog gesproken wordt, handig bij lange zinnen. “Herkenner”: Whisper is nauwkeuriger en gebruikt de videokaart; Parakeet is lichter en laat de videokaart aan het spel. Standaard staat de modus hele zin aan: de doorlopende modus belast de videokaart veel zwaarder (in onze tests meer dan het dubbele), en als je kleine haperingen in het spel merkt, kun je beter teruggaan naar hele zin."
     ],
     [
       "Logboek en delen",
@@ -70,11 +70,11 @@
     ],
     [
       "De vertaling komt laat.",
-      "Verlaag “Zinseinde na” (bijvoorbeeld naar 250 ms). Probeer bij teamgenoten met lange zinnen de doorlopende modus. Als het spel de videokaart zwaar belast, probeer dan de herkenner Parakeet."
+      "Verlaag “Zinseinde na” (bijvoorbeeld naar 250 ms). Probeer bij teamgenoten met lange zinnen de doorlopende modus. Als het spel de videokaart zwaar belast, probeer dan de herkenner Parakeet. Let op: de doorlopende modus gebruikt de videokaart veel zwaarder; ga bij kleine haperingen terug naar hele zin."
     ],
     [
       "Het spel hapert sinds ik het programma gebruik.",
-      "Kies de herkenner Parakeet: die draait op de processor en laat de videokaart aan het spel. Houd de modus hele zin aan, die is het lichtst."
+      "Gebruik je de doorlopende modus, ga dan terug naar hele zin: dat is de meest voorkomende oorzaak. Kies de herkenner Parakeet: die draait op de processor en laat de videokaart aan het spel. Houd de modus hele zin aan, die is het lichtst."
     ],
     [
       "Er is geen stem voor mijn taal.",

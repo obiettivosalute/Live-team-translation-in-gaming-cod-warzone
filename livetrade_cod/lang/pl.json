@@ -168,6 +168,7 @@
   "Modo:": "Tryb:",
   "A frase intera — traduce quando chi parla si ferma": "Całe zdanie — tłumaczy, gdy mówiący przestaje",
   "A flusso — traduce a pezzi mentre parla (usa di più la scheda video)": "Strumieniowy — tłumaczy fragmentami w trakcie mówienia (bardziej obciąża kartę graficzną)",
+  "Attenzione: il modo a flusso impegna molto di più la scheda video (nelle prove più del doppio; con Parakeet, il processore). Se in partita noti piccoli scatti del gioco, torna al modo a frase intera.": "Uwaga: tryb strumieniowy znacznie mocniej obciąża kartę graficzną (w testach ponad dwukrotnie; z Parakeet – procesor). Jeśli gra lekko się zacina, wróć do trybu całego zdania.",
   "A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi sono più corti, quindi tradotti con meno contesto.": "Strumieniowy: tłumaczenie długiego zdania zaczyna się, zanim się ono skończy. Fragmenty są krótsze, więc tłumaczone z mniejszym kontekstem.",
   "Modo a flusso: la traduzione esce a pezzi mentre uno parla (una trascrizione ogni {ms} ms).": "Tryb strumieniowy: tłumaczenie pojawia się fragmentami, gdy ktoś mówi (jedna transkrypcja co {ms} ms).",
   "Voce: {n} voci del frasario pronte in memoria ({new} sintetizzate ora, le altre lette dal disco).": "Głos: fraz z rozmówek gotowych w pamięci: {n} (zsyntetyzowanych teraz: {new}, pozostałe wczytane z dysku).",

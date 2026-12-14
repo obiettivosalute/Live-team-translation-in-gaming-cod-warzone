@@ -225,7 +225,7 @@ def test_session_never_spins_and_caps_threads_only_on_big_processors(monkeypatch
     pytest.importorskip("onnxruntime")
     monkeypatch.setattr("os.cpu_count", lambda: 24)                       # i9-12900KF: onnxruntime ne prenderebbe 16
     opts = session_options(SpeechConfig())
-    assert opts.intra_op_num_threads == MAX_THREADS == 12
+    assert opts.intra_op_num_threads == MAX_THREADS == 8
     assert opts.get_session_config_entry("session.intra_op.allow_spinning") == "0"
     assert session_options(SpeechConfig(cpu_threads=3)).intra_op_num_threads == 3   # chi sceglie a mano, decide
     monkeypatch.setattr("os.cpu_count", lambda: 16)                       # processore piu' piccolo: decide onnxruntime

@@ -102,6 +102,7 @@ class Engine:
         self.phrasebook = Phrasebook.load(cfg.translate.phrasebook, cfg.translate.phrase_fuzzy)
         self._lock = Turn()  # un solo lavoro alla volta sui modelli, prima le frasi finite
         self.spare_skipped = 0   # lavori rimandabili lasciati perdere perche' i modelli erano occupati
+        self._partials: dict[int, float] = {}   # modo a flusso: per pipeline, istante dell'ultima trascrizione parziale
         self._loading: set[tuple[str, str]] = set()   # modelli di traduzione in caricamento in sottofondo
         self._outside: set[str] = set()               # lingue fuori elenco gia' segnalate
 
@@ -146,6 +147,23 @@ class Engine:
             return True
         self.spare_skipped += 1
         return False
+
+    def partial_due(self, owner: int, now: float | None = None) -> bool:
+        """Modo a flusso: tocca a questa pipeline ritrascrivere la sua frase in corso?
+
+        Ogni trascrizione costa alla GPU un passaggio intero (68-88 ms, quanto una frase finita), e con due voci
+        insieme, un compagno e tu, sono piu' di tre al secondo: misurato sullo stesso audio, GPU al 16,7% di media
+        nel modo a flusso contro il 5,6% del modo a frase, e in partita brevi scatti del gioco proprio quando le
+        comunicazioni si accavallano. Finche' un'altra pipeline sta trascrivendo anche lei, ognuna aspetta
+        `busy_factor` intervalli invece di uno: i pezzi escono un po' dopo, la frase finita come sempre."""
+        stream = self.cfg.stream
+        now = time.perf_counter() if now is None else now
+        window = stream.busy_factor * stream.interval_ms / 1000
+        if stream.busy_factor > 1 and any(o != owner and now - t < window for o, t in self._partials.items()) \
+                and now - self._partials.get(owner, float("-inf")) < window - stream.interval_ms / 2000:
+            return False
+        self._partials[owner] = now
+        return True
 
     def detect_language(self, audio) -> str:
         """Lingua a frase in corso; vuota se i modelli sono occupati con una frase finita (arriverebbe tardi)."""
@@ -286,7 +304,9 @@ class Pipeline:
             if vad_cfg.partial_interval_ms <= 0:   # il modo a flusso vive dei parziali
                 vad_cfg = dataclasses.replace(vad_cfg, partial_interval_ms=engine.cfg.stream.interval_ms)
         self.early_phrasebook = vad_cfg.early_phrasebook
-        self.segmenter = Segmenter(vad_cfg, probe=on_language is not None)
+        # Nel modo a flusso la lingua a frase in corso la dice la prima trascrizione parziale (a 600 ms di parlato):
+        # il riconoscimento a parte, a 700 ms, era un altro passaggio sulla GPU per ogni frase dei compagni.
+        self.segmenter = Segmenter(vad_cfg, probe=on_language is not None and self.stream is None)
         self._spec: tuple[int, int, Subtitle | None] | None = None   # uid, campioni, risultato anticipato
         self.spec_used = 0
         self.spec_wasted = 0
@@ -416,7 +436,9 @@ class Pipeline:
                         self._spec = (utt.uid, len(utt.audio), sub)
                     continue
                 if not utt.final and self.stream is not None:
-                    sub = self.stream.partial(utt, self.engine, target)   # modo a flusso: un pezzo stabile, se c'e'
+                    if not self.engine.partial_due(id(self)):
+                        continue   # sta parlando anche l'altro senso: questa trascrizione si salta, la prossima vale doppio
+                    sub = self.stream.partial(utt, self.engine, target, self.on_language)   # un pezzo stabile, se c'e'
                     if sub is not None:
                         self._emit(sub)
                     continue

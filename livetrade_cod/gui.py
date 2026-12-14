@@ -538,6 +538,7 @@ class MainWindow(QtWidgets.QMainWindow):
                              "1" if s.get("stream") else "")
         self.stream.setToolTip(t("A flusso: la traduzione di una frase lunga comincia prima che sia finita. I pezzi "
                                  "sono più corti, quindi tradotti con meno contesto."))
+        self.stream.activated.connect(self._warn_stream)   # solo quando lo sceglie l'utente, non al caricamento
         for w, key in ((self.overlay, "overlay"), (self.show_source, "show_source"), (self.latency, "latency"),
                        (self.speak, "speak"), (self.passthrough, "passthrough")):
             w.setChecked(bool(s[key]))
@@ -628,6 +629,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.collect(new_target=self.target.currentData())
         save_settings(self.settings)
         QtCore.QTimer.singleShot(0, lambda: self._build(self.tabs.currentIndex()))
+
+    def _warn_stream(self, *_) -> None:
+        """Chi sceglie il modo a flusso viene avvisato di cosa costa al gioco, e di come tornare indietro."""
+        if self.stream.currentData():
+            QtWidgets.QMessageBox.warning(self, "livetrade-cod", t(i18n.STREAM_WARNING))
 
     def collect(self, new_target: str | None = None) -> dict:
         s = self.settings

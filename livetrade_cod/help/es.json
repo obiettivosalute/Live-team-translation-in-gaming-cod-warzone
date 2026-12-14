@@ -35,7 +35,7 @@
     ],
     [
       "Velocidad y precisión",
-      "«Fin de frase tras» es el silencio que el programa espera antes de traducir: más bajo es más rápido, pero corta las frases en las pausas. «Modo»: frase completa traduce cuando quien habla se detiene; en flujo empieza a traducir mientras sigue hablando, útil con quien hace frases largas. «Reconocedor»: Whisper es más preciso y usa la tarjeta gráfica; Parakeet es más ligero y deja la tarjeta gráfica al juego."
+      "«Fin de frase tras» es el silencio que el programa espera antes de traducir: más bajo es más rápido, pero corta las frases en las pausas. «Modo»: frase completa traduce cuando quien habla se detiene; en flujo empieza a traducir mientras sigue hablando, útil con quien hace frases largas. «Reconocedor»: Whisper es más preciso y usa la tarjeta gráfica; Parakeet es más ligero y deja la tarjeta gráfica al juego. El modo predeterminado es el de frase completa: el modo en flujo carga mucho más la tarjeta gráfica (en las pruebas, más del doble), y si notas pequeños tirones en el juego conviene volver a frase completa."
     ],
     [
       "Registro y compartir",
@@ -70,11 +70,11 @@
     ],
     [
       "La traducción llega tarde.",
-      "Baja «Fin de frase tras» (por ejemplo a 250 ms). Con compañeros que hacen frases largas prueba el modo en flujo. Si el juego carga mucho la tarjeta gráfica, prueba el reconocedor Parakeet."
+      "Baja «Fin de frase tras» (por ejemplo a 250 ms). Con compañeros que hacen frases largas prueba el modo en flujo. Si el juego carga mucho la tarjeta gráfica, prueba el reconocedor Parakeet. Atención: el modo en flujo usa mucho más la tarjeta gráfica; si aparecen pequeños tirones, vuelve a frase completa."
     ],
     [
       "El juego va a tirones desde que uso el programa.",
-      "Elige el reconocedor Parakeet: trabaja en el procesador y deja la tarjeta gráfica al juego. Deja el modo de frase completa, que es el más ligero."
+      "Si usas el modo en flujo, vuelve a frase completa: es la causa más frecuente. Elige el reconocedor Parakeet: trabaja en el procesador y deja la tarjeta gráfica al juego. Deja el modo de frase completa, que es el más ligero."
     ],
     [
       "No hay voz para mi idioma.",

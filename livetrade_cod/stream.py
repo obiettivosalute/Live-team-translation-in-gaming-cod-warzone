@@ -38,6 +38,7 @@ class Streamer:
     def __init__(self, cfg: StreamConfig) -> None:
         self.cfg = cfg
         self.chunks = 0          # pezzi emessi in tutta la sessione
+        self._told = 0           # frase di cui la lingua e' gia' stata detta a chi la aspetta
         self._reset(0)
 
     def _reset(self, uid: int) -> None:
@@ -78,13 +79,17 @@ class Streamer:
         self.src.append(" ".join(chunk))
         return chunk
 
-    def partial(self, utt: Utterance, engine, target: str) -> Subtitle | None:
-        """Lavora un parziale: se ne esce un pezzo stabile lo traduce e lo restituisce come sottotitolo."""
+    def partial(self, utt: Utterance, engine, target: str, on_language=None) -> Subtitle | None:
+        """Lavora un parziale: se ne esce un pezzo stabile lo traduce e lo restituisce come sottotitolo.
+        `on_language`: (uid, lingua), chiamata una volta per frase con la lingua della prima trascrizione riuscita."""
         t0 = time.perf_counter()
         result = engine.transcribe_partial(utt.audio)
         t1 = time.perf_counter()
         if result is None:
             return None
+        if on_language is not None and utt.uid != self._told:
+            self._told = utt.uid
+            on_language(utt.uid, result.language)
         chunk = self.feed(utt.uid, result.text.split(), result.language)
         if not chunk:
             return None

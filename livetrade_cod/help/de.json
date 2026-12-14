@@ -35,7 +35,7 @@
     ],
     [
       "Geschwindigkeit und Genauigkeit",
-      "„Satzende nach“ ist die Stille, auf die das Programm vor dem Übersetzen wartet: niedriger ist schneller, zerteilt aber Sätze an Pausen. „Modus“: Ganzer Satz übersetzt, wenn der Sprecher aufhört; Fortlaufend beginnt zu übersetzen, während noch gesprochen wird, nützlich bei langen Sätzen. „Erkennung“: Whisper ist genauer und nutzt die Grafikkarte; Parakeet ist leichter und lässt die Grafikkarte dem Spiel."
+      "„Satzende nach“ ist die Stille, auf die das Programm vor dem Übersetzen wartet: niedriger ist schneller, zerteilt aber Sätze an Pausen. „Modus“: Ganzer Satz übersetzt, wenn der Sprecher aufhört; Fortlaufend beginnt zu übersetzen, während noch gesprochen wird, nützlich bei langen Sätzen. „Erkennung“: Whisper ist genauer und nutzt die Grafikkarte; Parakeet ist leichter und lässt die Grafikkarte dem Spiel. Voreingestellt ist der Modus Ganzer Satz: Der fortlaufende Modus belastet die Grafikkarte deutlich stärker (in unseren Tests mehr als doppelt so stark); wenn das Spiel leicht ruckelt, wechsle besser zurück zu Ganzer Satz."
     ],
     [
       "Funkbuch und Teilen",
@@ -70,11 +70,11 @@
     ],
     [
       "Die Übersetzung kommt spät.",
-      "Senke „Satzende nach“ (zum Beispiel auf 250 ms). Bei Mitspielern mit langen Sätzen probiere den fortlaufenden Modus. Wenn das Spiel die Grafikkarte stark belastet, probiere die Erkennung Parakeet."
+      "Senke „Satzende nach“ (zum Beispiel auf 250 ms). Bei Mitspielern mit langen Sätzen probiere den fortlaufenden Modus. Wenn das Spiel die Grafikkarte stark belastet, probiere die Erkennung Parakeet. Achtung: Der fortlaufende Modus nutzt die Grafikkarte deutlich stärker; wenn kleine Ruckler auftreten, wechsle zurück zu Ganzer Satz."
     ],
     [
       "Das Spiel ruckelt, seit ich das Programm nutze.",
-      "Wähle die Erkennung Parakeet: Sie läuft auf dem Prozessor und lässt die Grafikkarte dem Spiel. Bleibe beim Modus Ganzer Satz, er ist der leichteste."
+      "Wenn du den fortlaufenden Modus nutzt, wechsle zurück zu Ganzer Satz: Das ist die häufigste Ursache. Wähle die Erkennung Parakeet: Sie läuft auf dem Prozessor und lässt die Grafikkarte dem Spiel. Bleibe beim Modus Ganzer Satz, er ist der leichteste."
     ],
     [
       "Für meine Sprache gibt es keine Stimme.",

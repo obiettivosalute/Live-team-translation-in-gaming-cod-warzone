@@ -15,7 +15,7 @@ min_speech_ms = 120
 max_utterance_s = 10.0
 partial_interval_ms = 0  # es. 700: testo provvisorio in grigio mentre uno parla (usa piu' GPU)
 speculative_ms = 180   # il riconoscimento parte dopo questo silenzio, senza aspettare end_silence_ms. 0 = spento
-lang_probe_ms = 700    # con --passthrough: parlato dopo cui si riconosce la lingua della frase in corso
+lang_probe_ms = 700    # con --passthrough: parlato dopo cui si riconosce la lingua della frase in corso (nel modo a flusso la dice la prima trascrizione)
 early_phrasebook = true  # una frase del frasario trovata dal tentativo anticipato esce subito, senza aspettare end_silence_ms
 
 [stream]               # modo a flusso, alternativo a quello a frase intera (anche: --mode flusso, o "Modo" nell'interfaccia)
@@ -23,6 +23,7 @@ enabled = false        # true: la traduzione esce a pezzi mentre uno parla ancor
 interval_ms = 600      # ogni quanto la frase in corso viene ritrascritta
 min_words = 3          # un pezzo piu' corto aspetta il successivo
 max_words = 12         # parole stabili senza punteggiatura dopo cui si traduce comunque
+busy_factor = 2.0      # con due voci insieme (un compagno e tu) ognuna viene ritrascritta ogni interval_ms x questo: meno GPU tolta al gioco. 1 = spento
 
 [asr]
 backend = "whisper"       # whisper = su GPU | parakeet = leggero, su CPU: la GPU resta al gioco (vedi README)
@@ -79,7 +80,7 @@ own_hold_s = 3.0       # ...e per quanti secondi resta
 enabled = false        # true (o --speak): la traduzione viene anche detta ad alta voce
 device = ""            # uscita su cui suona (vedi: python -m livetrade_cod devices). Vuoto = uscita predefinita
 compute = "cpu"        # cpu | cuda | auto. cuda richiede onnxruntime-gpu (vedi VOCE.md)
-cpu_threads = 0        # thread della sintesi su CPU. 0 = decide onnxruntime, con un tetto di 12 sui processori da 24 thread in su
+cpu_threads = 0        # thread della sintesi su CPU. 0 = decide onnxruntime, con un tetto di 8 sui processori con piu' di 16 thread
 speed = 1.15           # piu' veloce = la voce occupa meno tempo
 volume = 1.0
 max_age_s = 3.0        # se la voce partirebbe con oltre 3 s di ritardo la frase non viene detta (resta nei sottotitoli). 0 = sempre

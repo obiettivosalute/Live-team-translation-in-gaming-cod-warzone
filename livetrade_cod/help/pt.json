@@ -35,7 +35,7 @@
     ],
     [
       "Velocidade e precisão",
-      "«Fim da frase após» é o silêncio que o programa espera antes de traduzir: mais baixo é mais rápido, mas corta as frases nas pausas. «Modo»: frase inteira traduz quando quem fala para; em fluxo começa a traduzir enquanto ainda fala, útil com quem faz frases longas. «Reconhecedor»: Whisper é mais preciso e usa a placa de vídeo; Parakeet é mais leve e deixa a placa de vídeo para o jogo."
+      "«Fim da frase após» é o silêncio que o programa espera antes de traduzir: mais baixo é mais rápido, mas corta as frases nas pausas. «Modo»: frase inteira traduz quando quem fala para; em fluxo começa a traduzir enquanto ainda fala, útil com quem faz frases longas. «Reconhecedor»: Whisper é mais preciso e usa a placa de vídeo; Parakeet é mais leve e deixa a placa de vídeo para o jogo. O modo padrão é o de frase inteira: o modo em fluxo exige muito mais da placa de vídeo (nos testes, mais que o dobro), e se notar pequenas travadas no jogo é melhor voltar à frase inteira."
     ],
     [
       "Registro e compartilhamento",
@@ -70,11 +70,11 @@
     ],
     [
       "A tradução chega atrasada.",
-      "Diminua «Fim da frase após» (por exemplo para 250 ms). Com colegas que fazem frases longas, experimente o modo em fluxo. Se o jogo exige muito da placa de vídeo, experimente o reconhecedor Parakeet."
+      "Diminua «Fim da frase após» (por exemplo para 250 ms). Com colegas que fazem frases longas, experimente o modo em fluxo. Se o jogo exige muito da placa de vídeo, experimente o reconhecedor Parakeet. Atenção: o modo em fluxo usa muito mais a placa de vídeo; se aparecerem pequenas travadas, volte à frase inteira."
     ],
     [
       "O jogo trava desde que uso o programa.",
-      "Escolha o reconhecedor Parakeet: ele trabalha no processador e deixa a placa de vídeo para o jogo. Mantenha o modo de frase inteira, que é o mais leve."
+      "Se usa o modo em fluxo, volte à frase inteira: é a causa mais frequente. Escolha o reconhecedor Parakeet: ele trabalha no processador e deixa a placa de vídeo para o jogo. Mantenha o modo de frase inteira, que é o mais leve."
     ],
     [
       "Não há voz para o meu idioma.",
