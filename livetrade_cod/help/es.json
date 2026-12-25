@@ -35,7 +35,7 @@
     ],
     [
       "Comandos de voz: elegir el idioma hablando",
-      "Con tu voz traducida activada, di al micrófono, todo seguido: «Claude, traduce a inglés» (o francés, portugués, italiano). Desde ese momento todo lo que digas sale en ese idioma, hable quien hable, hasta que des otro comando o detengas el programa. «Claude, traduce a español» deja pasar siempre tu voz real. «Claude, traduce a auto» vuelve a la elección hecha en la interfaz. La confirmación aparece en los subtítulos, en tu línea. Para los idiomas sin voz, como el alemán, el programa lo dice y no cambia nada. Si en ese momento pasa tu voz real, los compañeros también oyen el comando."
+      "Con tu voz traducida activada, di al micrófono, todo seguido: «Claude, traduce a inglés» (o francés, alemán, polaco, árabe…). Desde ese momento todo lo que digas sale en ese idioma, hable quien hable, hasta que des otro comando o detengas el programa. «Claude, traduce a español» deja pasar siempre tu voz real. «Claude, traduce a auto» vuelve a la elección hecha en la interfaz. La confirmación aparece en los subtítulos, en tu línea. Valen todos los idiomas de la lista. La primera vez que usas un idioma se descarga su voz: hasta que esté lista pasa tu voz real. Si en ese momento pasa tu voz real, los compañeros también oyen el comando."
     ],
     [
       "Velocidad y precisión",
@@ -82,7 +82,7 @@
     ],
     [
       "No hay voz para mi idioma.",
-      "La voz sintética existe para italiano, inglés, español, francés y portugués. Para los demás idiomas quedan los subtítulos."
+      "La voz sintética existe para todos los idiomas de la lista. El turco y el árabe de los compañeros solo los entiende Whisper: Parakeet no los reconoce."
     ],
     [
       "¿Puedo usar el mismo cable virtual para escuchar y para hablar?",

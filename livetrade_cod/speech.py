@@ -32,7 +32,7 @@ import numpy as np
 from .config import SpeechConfig
 from .events import Subtitle, Utterance
 from .i18n import t as tr
-from .tts import Synthesizer, clean_text, split_text
+from .tts import Synthesizer, clean_text, resample, split_text
 
 VOICE_STAGES = ["wait_ms", "tts_first_ms", "play_wait_ms", "voice_total_ms", "tts_all_ms", "speech_s"]
 
@@ -93,15 +93,6 @@ def play_exact(player, audio: np.ndarray) -> None:
         ffi.memmove(buffer(n)[0], raw, len(raw))
         release(n)
         data = data[n:]
-
-
-def resample(audio: np.ndarray, src: int, dst: int) -> np.ndarray:
-    """Cambia frequenza di campionamento passando dallo spettro: per una frase di pochi secondi costa meno di
-    un millisecondo e non aggiunge il velo metallico dell'interpolazione lineare."""
-    if src == dst or len(audio) < 2:
-        return np.asarray(audio, dtype="float32")
-    n = int(round(len(audio) * dst / src))
-    return (np.fft.irfft(np.fft.rfft(audio), n) * (n / len(audio))).astype("float32")
 
 
 def trim_quiet(audio: np.ndarray, rate: int, keep_ms: int = 50, floor: float = 0.05) -> np.ndarray:
@@ -249,6 +240,9 @@ class SpeechSink:
         """Perche' questa frase finita non verrebbe detta; vuoto se verra' detta."""
         text, why = self._plan(sub)
         if text and not self.synth.can_speak(sub.tgt_lang or self.lang):
+            return "senza_voce"
+        if text and not self.synth.ready(sub.tgt_lang or self.lang):
+            self.synth.prepare_async(sub.tgt_lang or self.lang)   # si sta scaricando: intanto passa la tua voce vera
             return "senza_voce"
         return why
 

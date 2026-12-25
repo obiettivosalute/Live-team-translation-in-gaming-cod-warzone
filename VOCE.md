@@ -19,6 +19,7 @@ Non tocca il processo del gioco: solo dispositivi audio di Windows (WASAPI).
 | Ascolto in partita con chat su S/PDIF e voce in cuffia | **Provato** in una sessione su un PC (RTX 5070 Ti) |
 | Riproduzione su `CABLE Input` (microfono virtuale) | **Non provata** |
 | Volume dell'originale per lingua (`--passthrough`) in partita | **Provato** in una sessione: l'audio era a scatti. Causa trovata (la riproduzione aggiungeva campioni a ogni blocco) e corretta; su file di prova i blocchi scartati passano da 190 a 0. Da riprovare in partita |
+| Voci Piper in de, pl, ru, nl, tr, ar | **Provate** su Windows, CPU, con frasi ritrascritte da Whisper. Non ancora in partita |
 | Sintesi su GPU (`onnxruntime-gpu`) | **Non provata** |
 | Latenza della voce sul PC da gioco, con e senza Warzone | **Da misurare**: il programma la registra in `timings_voce.csv` |
 | Senso inverso dentro Warzone | **Non provato** |
@@ -148,7 +149,7 @@ conseguenza quelle frasi non compaiono più nel registro della sessione.
 
 Dillo nel tuo microfono, tutto di fila:
 
-- «Claude, traduci in inglese» (spagnolo, francese, portoghese): da lì in poi tutto ciò che dici esce in quella
+- «Claude, traduci in inglese» (tedesco, arabo, una qualsiasi lingua in elenco): da lì in poi tutto ciò che dici esce in quella
   lingua, chiunque parli. «Claude, traduci in italiano» fa passare sempre la tua voce vera.
 - «Claude, traduci in auto»: torna alla scelta fatta nell'interfaccia (di norma l'ultimo compagno sentito).
 
@@ -156,8 +157,8 @@ La conferma compare nella riga `[TU]` dei sottotitoli e nel riquadro del program
 il programma. Se la pausa spezza il comando dopo «traduci in», la lingua si può dire entro 5 secondi. Funziona in
 ognuna delle 10 lingue dell'interfaccia, con il verbo di quella lingua («Claude, translate to Spanish»).
 
-Limiti: niente tedesco, polacco, russo, olandese e turco in uscita, perché manca la voce: lo dice e non cambia
-niente. Il comando non viene inviato ai compagni, tranne quando sta già passando la tua voce vera in diretta: allora
+Valgono tutte le lingue in elenco. Se la voce o il traduttore di quella lingua non sono ancora in memoria la riga dice
+«carico il modello…» e intanto passa la tua voce vera. Il comando non viene inviato ai compagni, tranne quando sta già passando la tua voce vera in diretta: allora
 lo sentono anche loro. In quel caso le tue frasi da 0,8 a 6 secondi vengono ascoltate da Whisper solo per cercarci un
 comando, quando i modelli sono liberi.
 
@@ -222,12 +223,18 @@ dove rumore e compressione della chat possono richiedere di ritoccare `same` (0.
 
 ## Limiti noti
 
-- **Niente tedesco in uscita**: Kokoro v1.0 ha voci per it, en, es, fr, pt (più hi, ja, zh). Verso
-  compagni tedeschi la voce va in inglese. Il tedesco in ingresso (tedesco → italiano) funziona.
+- **Voci Piper**: Kokoro v1.0 ha voci per it, en, es, fr, pt. Tedesco, polacco, russo, olandese, turco e arabo le dice
+  Piper, un modello di circa 60 MB per lingua, scaricato la prima volta. Prova: sei frasi di squadra per lingua,
+  tradotte dall'italiano, dette e ritrascritte da Whisper; somiglianza col testo tra 88 e 100 su 100, sintesi 36-83 ms su
+  CPU. Una voce sola per lingua: con «Riconosci chi parla» in queste lingue i compagni hanno la stessa voce.
+  Per cambiarla: `[speech.voices]`, per esempio `de = "de_DE-kerstin-medium"`.
+- **Arabo**: letto in arabo standard, non in dialetto; le vocali brevi le aggiunge un modello prima della sintesi.
+- **Verso polacco, russo, olandese, turco e arabo** si passa sempre dall'inglese e il frasario non ha rese: il
+  gergo esce peggio («piastre» diventa «piatti» in polacco, russo, olandese e turco).
 - **Lingua in cui ti sentono**: fissa (`mic_target = "en"`) oppure automatica (`"auto"`, nell'interfaccia
   «Auto»). In automatico segue l'ultimo compagno che ha parlato: se l'ultimo ha parlato spagnolo, la tua
-  voce esce in spagnolo. Finché nessuno parla, o se per quella lingua non c'è una voce (tedesco, polacco,
-  russo, olandese, turco), esce in inglese. Con compagni di lingue diverse che si alternano, la lingua
+  voce esce in spagnolo. Finché nessuno parla, o se la voce o il traduttore di quella lingua non si
+  possono scaricare, esce in inglese. Con compagni di lingue diverse che si alternano, la lingua
   cambia a ogni cambio di interlocutore: chi non ha parlato per ultimo può non capirti.
 - **La traduzione sbagliata viene detta con sicurezza.** Italiano → spagnolo e italiano → francese
   passano dall'inglese con Opus-MT: nella prova "rianimatemi dietro la macchina" è diventato

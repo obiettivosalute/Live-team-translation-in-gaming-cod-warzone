@@ -9,7 +9,8 @@
   "pl": "Polnisch",
   "ru": "Russisch",
   "nl": "Niederländisch",
-  "tr": "Türkisch"
+  "tr": "Türkisch",
+  "ar": "Arabisch"
  },
  "strings": {
   "RADIO DA CAMPO · TRADUTTORE DI SQUADRA": "FELDFUNKGERÄT · SQUAD-ÜBERSETZER",
@@ -27,7 +28,7 @@
   "La tua lingua:": "Deine Sprache:",
   "Lingue dei compagni:": "Sprachen der Teammates:",
   "1. Che lingue si parlano": "1. Welche Sprachen gesprochen werden",
-  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, francese e portoghese; per le altre restano i sottotitoli.": "Alles wird in deine Sprache übersetzt; Teammates, die sie schon sprechen, werden nicht übersetzt und du hörst sie, wie sie sind. Weniger Sprachen der Teammates = zuverlässigere Erkennung. Gesprochene Übersetzung gibt es für Italienisch, Englisch, Spanisch, Französisch und Portugiesisch; für die anderen Sprachen gibt es nur Untertitel.",
+  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per tutte le lingue in elenco.": "Alles wird in deine Sprache übersetzt; Teammates, die sie schon sprechen, werden nicht übersetzt und du hörst sie, wie sie sind. Weniger Sprachen der Teammates = zuverlässigere Erkennung. Gesprochene Übersetzung gibt es für alle Sprachen in der Liste.",
   "ASCOLTO DELLA CHAT VOCALE": "SPRACHCHAT-EINGANG",
   "2. Da dove ascoltare la chat vocale": "2. Woher der Sprachchat abgehört wird",
   "Linea dedicata alla chat vocale (consigliata)": "Eigene Leitung für den Sprachchat (empfohlen)",

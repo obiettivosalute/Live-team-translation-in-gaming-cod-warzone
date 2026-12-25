@@ -4,7 +4,8 @@ Kokoro non e' autoregressivo: produce un pezzo di testo tutto insieme. Per far p
 il testo viene spezzato alle virgole e ai punti (`split_text`): il primo pezzo suona mentre si
 sintetizzano gli altri.
 
-Lingue con una voce in Kokoro v1.0: it, en, es, fr, pt (piu' hi, ja, zh). Non c'e' il tedesco.
+Lingue con una voce in Kokoro v1.0: it, en, es, fr, pt (piu' hi, ja, zh). Le altre (tedesco, polacco, russo,
+olandese, turco, arabo) le dice Piper (`piper_voice`), un modello per lingua caricato solo quando serve.
 
 Dove va il tempo (misurato su CPU): il 99,5% e' la rete, il resto (fonemi di eSpeak 0,1-0,4 ms, lettura della
 voce 0,4 ms, rifinitura 0,3-1 ms) non conta. La rete costa in proporzione alla durata dell'audio: circa 70 ms
@@ -23,6 +24,7 @@ import numpy as np
 
 from .config import SpeechConfig
 from .i18n import t as tr
+from .piper_voice import PiperVoice, is_piper
 
 # lingua (codice a due lettere) -> codice eSpeak usato per trasformare il testo in fonemi
 ESPEAK_LANG = {"it": "it", "en": "en-us", "es": "es", "fr": "fr-fr", "pt": "pt-br"}
@@ -41,7 +43,7 @@ ESPEAK_LANG = {"it": "it", "en": "en-us", "es": "es", "fr": "fr-fr", "pt": "pt-b
 # 483 ms (548 con 4 thread). Solo sui core efficienti il gioco non se ne accorge (1,3%) ma la voce raddoppia (830 ms).
 MAX_THREADS = 8
 
-_SPLIT_RE = re.compile(r"(?<=[,;:.!?…])\s+")
+_SPLIT_RE = re.compile(r"(?<=[,;:.!?…،؛؟])\s+")
 _NOISE_RE = re.compile(r"\(\?\)|\(\*\)|XZQ\d+|[\[\]{}<>|_*#]")
 
 
@@ -70,6 +72,15 @@ def split_text(text: str, first_min_chars: int = 18, min_chars: int = 40) -> lis
         else:
             out.append(buf)
     return out
+
+
+def resample(audio: np.ndarray, src: int, dst: int) -> np.ndarray:
+    """Cambia frequenza di campionamento passando dallo spettro: per una frase di pochi secondi costa meno di
+    un millisecondo e non aggiunge il velo metallico dell'interpolazione lineare."""
+    if src == dst or len(audio) < 2:
+        return np.asarray(audio, dtype="float32")
+    n = int(round(len(audio) * dst / src))
+    return (np.fft.irfft(np.fft.rfft(audio), n) * (n / len(audio))).astype("float32")
 
 
 def trim_silence(audio: np.ndarray, rate: int, db: float = -40.0, lead_ms: float = 10.0,
@@ -129,6 +140,9 @@ class Synthesizer:
     _create = threading.Lock()
     _stop = threading.Event()
     _live_until = 0.0
+    _piper: dict = {}
+    _piper_loading: set = set()
+    _piper_lock = threading.Lock()
     prewarmed = 0
     prewarm_new = 0
 
@@ -151,6 +165,9 @@ class Synthesizer:
         self._known = set(self.kokoro.get_voices())
         self._cache: collections.OrderedDict = collections.OrderedDict()
         self._pinned: dict = {}            # voci del frasario preparate in anticipo: non escono mai dalla memoria
+        self._piper: dict[str, PiperVoice] = {}   # voci Piper caricate, per nome
+        self._piper_loading: set[str] = set()
+        self._piper_lock = threading.Lock()
         self._create = threading.Lock()    # una voce dal vivo alla volta (ascolto e microfono)
         self._stop = threading.Event()
         self._live_until = 0.0             # fino a quando la preparazione del frasario lascia il passo alla voce dal vivo
@@ -160,17 +177,45 @@ class Synthesizer:
 
     def voice_for(self, lang: str) -> str | None:
         voice = self.cfg.voices.get(lang)
-        return voice if voice in self._known and lang in ESPEAK_LANG else None
+        return voice if is_piper(voice) or voice in self._known and lang in ESPEAK_LANG else None
 
     def can_speak(self, lang: str) -> bool:
         return self.voice_for(lang) is not None
+
+    def ready(self, lang: str) -> bool:
+        """Vero se per parlare in questa lingua non c'e' da caricare (o scaricare) una voce adesso."""
+        voice = self.voice_for(lang)
+        return voice is not None and (not is_piper(voice) or voice in self._piper)
+
+    def _load_piper(self, voice: str) -> PiperVoice:
+        with self._piper_lock:
+            if voice not in self._piper:
+                self._piper[voice] = PiperVoice(voice, session_options(self.cfg))
+            return self._piper[voice]
+
+    def prepare_async(self, lang: str) -> None:
+        """Carica in sottofondo la voce di una lingua scelta a partita in corso."""
+        voice = self.voice_for(lang)
+        if voice is None or self.ready(lang) or voice in self._piper_loading:
+            return
+        self._piper_loading.add(voice)
+
+        def load() -> None:
+            try:
+                self._load_piper(voice)
+            except Exception as exc:   # rete assente: si riprova alla prossima frase o al prossimo comando
+                print(tr("ERRORE: {error}", error=repr(exc)), flush=True)
+            finally:
+                self._piper_loading.discard(voice)
+
+        threading.Thread(target=load, daemon=True).start()
 
     def synthesize(self, text: str, lang: str, speed: float | None = None, voice: str | None = None) -> np.ndarray:
         """`voice`: un'altra voce al posto di quella della lingua (una per compagno); se non esiste si usa la solita."""
         default = self.voice_for(lang)
         if default is None:
             raise ValueError(f"Nessuna voce per la lingua '{lang}'")
-        voice = voice if voice in self._known else default
+        voice = voice if is_piper(voice) or voice in self._known and not is_piper(default) else default
         speed = speed or self.cfg.speed
         key = (text, lang, round(speed, 2)) if voice == default else (text, lang, round(speed, 2), voice)
         if key in self._pinned:
@@ -204,6 +249,9 @@ class Synthesizer:
                 self._live_until = time.monotonic() + self.cfg.prewarm_pause_s
 
     def _render(self, text: str, voice: str, speed: float, lang: str) -> np.ndarray:
+        if is_piper(voice):
+            piper = self._load_piper(voice)
+            return self._trim(resample(piper.synthesize(text, speed), piper.rate, self.sample_rate)) * self.cfg.volume
         audio, rate = self.kokoro.create(text, voice=voice, speed=speed, lang=ESPEAK_LANG[lang])
         assert rate == self.sample_rate
         return self._trim(np.asarray(audio, dtype="float32")) * self.cfg.volume

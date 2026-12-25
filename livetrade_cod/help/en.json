@@ -35,7 +35,7 @@
     ],
     [
       "Voice commands: choosing the language by speaking",
-      "With your translated voice on, say into the microphone, all in one go: “Claude, translate to Spanish” (or French, Portuguese, Italian). From then on everything you say goes out in that language, whoever is speaking, until you give another command or stop the program. “Claude, translate to English” always lets your real voice through. “Claude, translate to auto” goes back to the choice made in the interface. The confirmation appears in the subtitles, on the [YOU] line. For languages without a voice, such as German, the program says so and changes nothing. If your real voice is going through at that moment, teammates hear the command too."
+      "With your translated voice on, say into the microphone, all in one go: “Claude, translate to Spanish” (or French, German, Polish, Arabic…). From then on everything you say goes out in that language, whoever is speaking, until you give another command or stop the program. “Claude, translate to English” always lets your real voice through. “Claude, translate to auto” goes back to the choice made in the interface. The confirmation appears in the subtitles, on the [YOU] line. Every language in the list works. The first time you use a language its voice is downloaded: until it is ready your real voice goes through. If your real voice is going through at that moment, teammates hear the command too."
     ],
     [
       "Speed and accuracy",
@@ -82,7 +82,7 @@
     ],
     [
       "There is no voice for my language.",
-      "The synthetic voice exists for Italian, English, Spanish, French and Portuguese. Other languages get subtitles only."
+      "The synthetic voice exists for every language in the list. Turkish and Arabic teammates are understood only by Whisper: Parakeet does not recognize those languages."
     ],
     [
       "Can I use the same virtual cable for listening and for speaking?",

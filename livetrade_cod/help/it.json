@@ -35,7 +35,7 @@
     ],
     [
       "Comandi a voce: scegliere la lingua parlando",
-      "Con la tua voce tradotta attiva, di' nel microfono, tutto di fila: «Claude, traduci in inglese» (oppure spagnolo, francese, portoghese). Da quel momento tutto ciò che dici esce in quella lingua, chiunque parli, finché non dai un altro comando o fermi il programma. «Claude, traduci in italiano» fa passare sempre la tua voce vera. «Claude, traduci in auto» torna alla scelta fatta nell'interfaccia. La conferma compare nei sottotitoli, nella riga [TU]. Per le lingue senza voce, come il tedesco, il programma lo dice e non cambia niente. Se in quel momento passa la tua voce vera, i compagni sentono anche il comando."
+      "Con la tua voce tradotta attiva, di' nel microfono, tutto di fila: «Claude, traduci in inglese» (oppure spagnolo, tedesco, polacco, arabo…). Da quel momento tutto ciò che dici esce in quella lingua, chiunque parli, finché non dai un altro comando o fermi il programma. «Claude, traduci in italiano» fa passare sempre la tua voce vera. «Claude, traduci in auto» torna alla scelta fatta nell'interfaccia. La conferma compare nei sottotitoli, nella riga [TU]. Valgono tutte le lingue in elenco. La prima volta che usi una lingua viene scaricata la sua voce: finché non è pronta passa la tua voce vera. Se in quel momento passa la tua voce vera, i compagni sentono anche il comando."
     ],
     [
       "Velocità e precisione",
@@ -82,7 +82,7 @@
     ],
     [
       "Non c'è la voce per la mia lingua.",
-      "La voce sintetica esiste per italiano, inglese, spagnolo, francese e portoghese. Per le altre lingue restano i sottotitoli."
+      "La voce sintetica esiste per tutte le lingue in elenco. Turco e arabo dei compagni li capisce solo Whisper: Parakeet non li riconosce."
     ],
     [
       "Posso usare lo stesso cavo virtuale per ascoltare e per parlare?",

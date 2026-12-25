@@ -19,9 +19,9 @@ STREAM_WARNING = ("Attenzione: il modo a flusso impegna molto di più la scheda 
 
 LANG_NAMES = {
     "it": {"it": "Italiano", "en": "Inglese", "es": "Spagnolo", "fr": "Francese", "de": "Tedesco", "pt": "Portoghese",
-           "pl": "Polacco", "ru": "Russo", "nl": "Olandese", "tr": "Turco"},
+           "pl": "Polacco", "ru": "Russo", "nl": "Olandese", "tr": "Turco", "ar": "Arabo"},
     "en": {"it": "Italian", "en": "English", "es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese",
-           "pl": "Polish", "ru": "Russian", "nl": "Dutch", "tr": "Turkish"},
+           "pl": "Polish", "ru": "Russian", "nl": "Dutch", "tr": "Turkish", "ar": "Arabic"},
 }
 
 EN = {
@@ -36,11 +36,10 @@ EN = {
     "La tua lingua:": "Your language:", "Lingue dei compagni:": "Teammates' languages:",
     "1. Che lingue si parlano": "1. Which languages are spoken",
     "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue "
-    "dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, "
-    "francese e portoghese; per le altre restano i sottotitoli.":
+    "dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per tutte le lingue in elenco.":
         "Everything is translated into your language; teammates who already speak it are not translated and you "
         "hear them as they are. Fewer teammate languages = more reliable recognition. Spoken translation exists "
-        "for Italian, English, Spanish, French and Portuguese; other languages get subtitles only.",
+        "for every language in the list.",
     # linea audio
     "ASCOLTO DELLA CHAT VOCALE": "VOICE CHAT INPUT",
     "2. Da dove ascoltare la chat vocale": "2. Where to listen to the voice chat",

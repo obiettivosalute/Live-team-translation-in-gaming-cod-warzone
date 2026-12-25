@@ -35,15 +35,16 @@ English and Italian were machine-made and have not been reviewed by native speak
 `livetrade_cod/lang/*.json` are a good first contribution. The rest of this documentation is in
 Italian for now; issues and pull requests in English are welcome. The Python package and commands are named `livetrade-cod` (`python -m livetrade_cod`).
 
-### What's new in 0.12.0
+### What's new in 0.13.0
 
-- **Voice commands** to lock the language teammates hear you in (Spanish, French, Portuguese, Italian, English), in
-  all 10 interface languages. See the manual in the Support tab.
-- **Far fewer untranslated phrases**: short or slightly uncertain phrases of yours are now spoken translated instead of
-  going through with your real voice. The trade-off: now and then a misheard phrase is translated too.
-- **Automatic mode** no longer switches back to your language because of a foreign phrase mistaken for yours.
+- **Your voice in every language of the list**: German, Polish, Russian, Dutch, Turkish and Arabic join English, Italian,
+  Spanish, French and Portuguese, both for your translated voice and for the translation spoken in your headset.
+- **Arabic** is a new language for teammates and for you (the interface stays in English for now).
+- **Polish and Turkish** can now be translated into: until 0.12 the translation model was missing.
+- Each new voice is about 60 MB, downloaded the first time it is needed. Turkish and Arabic teammates are understood
+  only by Whisper, not by the lightweight recognizer.
 
-Tested with the real models and synthetic voices, not yet in a match.
+Tested with the real models on a few phrases per language, not yet in a match.
 
 ### Code signing policy
 
@@ -85,16 +86,16 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
 
 ![Interfaccia di livetrade-cod](docs/interfaccia.png)
 
-## Novità della 0.12.0
+## Novità della 0.13.0
 
-- **Comandi a voce** per bloccare la lingua in cui ti sentono i compagni: «Claude, traduci in inglese», e «Claude,
-  traduci in auto» per tornare in automatico. Valgono nelle 10 lingue dell'interfaccia; istruzioni nel manuale (scheda
-  Supporto) e in [VOCE.md](VOCE.md).
-- **Molte meno frasi non tradotte**: quelle brevi o un po' incerte ora vengono dette tradotte invece di passare con
-  la tua voce vera. Il prezzo: ogni tanto verrà tradotta anche una frase capita male.
-- **Modo automatico**: non torna più alla tua lingua per una frase straniera scambiata per tua.
+- **La tua voce in tutte le lingue in elenco**: tedesco, polacco, russo, olandese, turco e arabo si aggiungono a inglese,
+  italiano, spagnolo, francese e portoghese, sia per la tua voce tradotta sia per la traduzione detta in cuffia.
+- **Arabo**: lingua nuova per i compagni e per te (interfaccia per ora in inglese).
+- **Verso polacco e turco** ora si traduce: fino alla 0.12 mancava il modello di traduzione.
+- Ogni voce nuova pesa circa 60 MB e viene scaricata la prima volta che serve. Turco e arabo dei compagni li capisce
+  solo Whisper, non il riconoscitore leggero.
 
-Provato con i modelli veri e voci sintetiche, non ancora in partita.
+Provato con i modelli veri su poche frasi per lingua, non ancora in partita.
 
 ## Cosa fa
 
@@ -102,8 +103,8 @@ Provato con i modelli veri e voci sintetiche, non ancora in partita.
   opzioni, registro delle frasi tradotte. Niente terminale.
 - **Qualsiasi lingua come lingua tua**: tutto viene tradotto verso quella, chi la parla già passa
   com'è. Anche l'interfaccia segue la tua lingua: è tradotta in italiano, inglese, spagnolo, francese,
-  tedesco, portoghese, polacco, russo, olandese e turco (predefinita: inglese). La voce sintetica esiste per italiano, inglese, spagnolo, francese e portoghese; per le
-  altre lingue restano i sottotitoli.
+  tedesco, portoghese, polacco, russo, olandese e turco (predefinita: inglese). La voce sintetica esiste per tutte queste
+  lingue e per l'arabo (con l'arabo come lingua tua l'interfaccia è in inglese).
 
 - **Sottotitoli tradotti** in un overlay trasparente sopra il gioco (finestra senza bordi).
 - **Voce tradotta in cuffia** (`--speak`) e **voce originale in diretta** (`--passthrough`): chi parla
@@ -116,7 +117,7 @@ Provato con i modelli veri e voci sintetiche, non ancora in partita.
   Una frase che non viene detta tradotta (non capita, incerta, senza traduzione) passa con la tua voce vera
   invece di andare persa, e nei sottotitoli una riga `[TU]` dice come ti stanno sentendo: il nome della tua
   lingua oppure la traduzione detta.
-- **Comandi a voce**: «Claude, traduci in inglese» (o spagnolo, francese, portoghese) blocca la lingua in cui ti
+- **Comandi a voce**: «Claude, traduci in inglese» (o tedesco, arabo, una qualsiasi lingua in elenco) blocca la lingua in cui ti
   sentono i compagni; «Claude, traduci in auto» torna alla scelta di partenza. Dettagli in [VOCE.md](VOCE.md).
 - **Chat del gioco tradotta, Discord con la tua voce**: nel gioco il microfono è `CABLE Output` (ci
   passa solo la voce tradotta), in Discord resta il tuo microfono vero. Le due cose convivono.
@@ -421,15 +422,18 @@ python -m pytest
 ```
 
 Moduli: `audio.py` (sorgenti), `vad.py` (frasi), `asr.py` (Whisper), `glossary.py`, `phrasebook.py`,
-`asr_parakeet.py` (riconoscitore leggero), `translate.py`, `pipeline.py` (motore condiviso tra le due direzioni), `tts.py` e `speech.py` (voce),
+`asr_parakeet.py` (riconoscitore leggero), `translate.py`, `pipeline.py` (motore condiviso tra le due direzioni), `tts.py`, `piper_voice.py` e `speech.py` (voce),
 `overlay.py`, `registry.py` (registro e analisi), `share.py` (invio facoltativo), `gui.py` e
 `theme.py` (interfaccia), `update.py` (aggiornamenti), `cable.py` (installazione di VB-CABLE), `cli.py`.
 
 ## Licenze
 
-Codice: Apache-2.0. I modelli non sono inclusi e vengono scaricati al primo avvio: Whisper,
+Codice: Apache-2.0. I modelli non sono inclusi e vengono scaricati quando servono (tranne quello piccolo di
+libtashkeel, MIT, che aggiunge le vocali all'arabo e sta in `livetrade_cod/assets/tashkeel`): Whisper,
 faster-whisper, Silero VAD (MIT); Parakeet TDT 0.6B v3 (CC-BY-4.0), `onnx-asr` (MIT), `lingua` (Apache-2.0); Opus-MT (Apache-2.0 per i modelli Helsinki-NLP, CC-BY-4.0 per le
-conversioni `Sams200` e per `opus-mt-tc-big-en-pt` usato verso il portoghese); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT); WeSpeaker ResNet34 per l'impronta della voce (CC-BY-4.0, scaricato
+conversioni `Sams200` e per `opus-mt-tc-big-en-pt` usato verso il portoghese); Kokoro-82M (Apache-2.0), `kokoro-onnx` (MIT); voci Piper `thorsten` (tedesco), `darkman` (polacco) e
+`ronnie` (olandese) CC0, `natasha` (russo) e `clartts` (arabo) CC-BY-4.0, `dfki` (turco) CC-BY-NC-SA-4.0, quindi solo per uso
+non commerciale; WeSpeaker ResNet34 per l'impronta della voce (CC-BY-4.0, scaricato
 solo se attivi «Riconosci chi parla»). La voce usa eSpeak NG (GPL-3.0)
 come libreria esterna installata da pip, non distribuita con questo progetto. PySide6 è LGPL.
 VB-CABLE è un prodotto VB-Audio, da installare a parte.

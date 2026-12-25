@@ -35,7 +35,7 @@
     ],
     [
       "Polecenia głosowe: wybór języka głosem",
-      "Gdy twój przetłumaczony głos jest włączony, powiedz do mikrofonu jednym ciągiem: „Claude, przetłumacz na angielski” (albo hiszpański, francuski, portugalski, włoski). Od tej chwili wszystko, co mówisz, wychodzi w tym języku, bez względu na to, kto mówi, aż do innego polecenia lub zatrzymania programu. „Claude, przetłumacz na polski” zawsze przepuszcza twój prawdziwy głos. „Claude, przetłumacz na auto” wraca do wyboru z interfejsu. Potwierdzenie pojawia się w napisach, w twojej linii. Dla języków bez głosu, jak niemiecki, program o tym informuje i niczego nie zmienia. Jeśli akurat przechodzi twój prawdziwy głos, koledzy usłyszą też polecenie."
+      "Gdy twój przetłumaczony głos jest włączony, powiedz do mikrofonu jednym ciągiem: „Claude, przetłumacz na angielski” (albo hiszpański, niemiecki, francuski, arabski…). Od tej chwili wszystko, co mówisz, wychodzi w tym języku, bez względu na to, kto mówi, aż do innego polecenia lub zatrzymania programu. „Claude, przetłumacz na polski” zawsze przepuszcza twój prawdziwy głos. „Claude, przetłumacz na auto” wraca do wyboru z interfejsu. Potwierdzenie pojawia się w napisach, w twojej linii. Działają wszystkie języki z listy. Przy pierwszym użyciu języka pobierany jest jego głos: dopóki nie będzie gotowy, przechodzi twój prawdziwy głos. Jeśli akurat przechodzi twój prawdziwy głos, koledzy usłyszą też polecenie."
     ],
     [
       "Szybkość i dokładność",
@@ -82,7 +82,7 @@
     ],
     [
       "Nie ma głosu dla mojego języka.",
-      "Głos syntetyczny istnieje dla włoskiego, angielskiego, hiszpańskiego, francuskiego i portugalskiego. Dla pozostałych języków zostają napisy."
+      "Głos syntetyczny istnieje dla wszystkich języków z listy. Turecki i arabski kolegów rozumie tylko Whisper: Parakeet ich nie rozpoznaje."
     ],
     [
       "Czy mogę użyć tego samego wirtualnego kabla do słuchania i do mówienia?",

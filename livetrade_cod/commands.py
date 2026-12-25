@@ -15,13 +15,13 @@ from .phrasebook import normalize
 
 AUTO = "auto"
 UNKNOWN = "?"          # parola chiave e verbo ci sono, la lingua no (o non ancora)
-_WAKE = ("claude", "claudio", "cloud", "clod", "klaud", "kload", "клод", "клауд")
+_WAKE = ("claude", "claudio", "cloud", "clod", "klaud", "kload", "клод", "клауд", "كلود")
 _AUTO = {"auto", "automatico", "automatica", "automatic", "automatique", "automatisch", "automatycznie", "авто",
-         "автоматически", "otomatik"}
+         "автоматически", "otomatik", "تلقائي"}
 # lingua che parli -> verbo del comando (gia' normalizzato: minuscolo, senza accenti)
 _VERBS = {"it": ("traduci", "traducimi"), "en": ("translate",), "es": ("traduce", "traducir"),
           "fr": ("traduis", "traduit", "traduire"), "de": ("ubersetze", "ubersetz"), "pt": ("traduz", "traduza"),
-          "pl": ("przetłumacz", "tłumacz"), "ru": ("переведи", "переводи"), "nl": ("vertaal",), "tr": ("cevir",)}
+          "pl": ("przetłumacz", "tłumacz"), "ru": ("переведи", "переводи"), "nl": ("vertaal",), "tr": ("cevir",), "ar": ("ترجم", "ترجمي")}
 
 
 def _best(word: str, names: dict[str, str]) -> str:

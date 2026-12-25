@@ -24,6 +24,9 @@ DEFAULT_MT_MODELS.update({
     # Portoghese: non c'e' un Opus-MT per la sola coppia. Da tutte le lingue romanze verso l'inglese, e
     # dall'inglese con il segno della lingua voluta in coda al nome (pob = portoghese del Brasile, come la voce).
     "pt-en": "gaudi/opus-mt-roa-en-ctranslate2",
+    # Polacco: dal modello per le lingue slave occidentali, con il segno della lingua voluta.
+    "en-pl": "gaudi/opus-mt-en-zlw-ctranslate2 >>pol<<",
+    "en-tr": "ooeoeo/opus-mt-tc-big-en-tr-ct2-float16",
     "en-pt": "gabrielsmash/opus-mt-tc-big-en-pt-ct2-int8 >>pob<<",
 })
 
@@ -146,12 +149,17 @@ class OverlayConfig:
     own_hold_s: float = 3.0     # ...e resta visibile per questi secondi
 
 
-DEFAULT_VOICES = {"it": "im_nicola", "en": "am_michael", "es": "em_alex", "fr": "ff_siwis", "pt": "pm_alex"}
+DEFAULT_VOICES = {
+    "it": "im_nicola", "en": "am_michael", "es": "em_alex", "fr": "ff_siwis", "pt": "pm_alex",
+    # Kokoro non ha queste lingue: voci Piper, scaricate la prima volta che servono (circa 60 MB l'una)
+    "de": "de_DE-thorsten-medium", "pl": "pl_PL-darkman-medium", "ru": "ru_RU-natasha-medium",
+    "nl": "nl_NL-ronnie-medium", "tr": "tr_TR-dfki-medium", "ar": "ar_JO-clartts-medium",
+}
 
 
 @dataclass
 class SpeechConfig:
-    """Traduzione parlata (Kokoro). Kokoro v1.0 non ha una voce tedesca."""
+    """Traduzione parlata (Kokoro; Piper per le lingue che Kokoro non ha)."""
     enabled: bool = False       # voce in cuffia per la chat dei compagni
     device: str = ""            # uscita su cui suona: indice o parte del nome; vuoto = uscita predefinita
     compute: str = "cpu"        # cpu | cuda | auto (cuda richiede onnxruntime-gpu)

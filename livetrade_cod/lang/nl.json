@@ -9,7 +9,8 @@
   "pl": "Pools",
   "ru": "Russisch",
   "nl": "Nederlands",
-  "tr": "Turks"
+  "tr": "Turks",
+  "ar": "Arabisch"
  },
  "strings": {
   "RADIO DA CAMPO · TRADUTTORE DI SQUADRA": "VELDRADIO · SQUAD-VERTALER",
@@ -27,7 +28,7 @@
   "La tua lingua:": "Jouw taal:",
   "Lingue dei compagni:": "Talen van je teamgenoten:",
   "1. Che lingue si parlano": "1. Welke talen er gesproken worden",
-  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, francese e portoghese; per le altre restano i sottotitoli.": "Alles wordt naar jouw taal vertaald; teamgenoten die je taal al spreken worden niet vertaald en je hoort ze zoals ze zijn. Minder talen van teamgenoten = betrouwbaardere herkenning. Gesproken vertaling bestaat voor Italiaans, Engels, Spaans, Frans en Portugees; voor de andere talen zijn er alleen ondertitels.",
+  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per tutte le lingue in elenco.": "Alles wordt naar jouw taal vertaald; teamgenoten die je taal al spreken worden niet vertaald en je hoort ze zoals ze zijn. Minder talen van teamgenoten = betrouwbaardere herkenning. Gesproken vertaling bestaat voor alle talen in de lijst.",
   "ASCOLTO DELLA CHAT VOCALE": "VOICECHAT-INGANG",
   "2. Da dove ascoltare la chat vocale": "2. Waar de voicechat vandaan komt",
   "Linea dedicata alla chat vocale (consigliata)": "Aparte lijn voor de voicechat (aanbevolen)",

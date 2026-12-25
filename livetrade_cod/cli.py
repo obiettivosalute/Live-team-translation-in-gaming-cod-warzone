@@ -392,7 +392,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         mic_lang = sp.mic_target
         if sp.mic_target == "auto":
             # La lingua in cui ti sentono segue l'ultimo compagno che ha parlato. Finche' nessuno parla, o se
-            # per la sua lingua non c'e' una voce (tedesco, polacco...), si usa l'inglese.
+            # per la sua lingua non c'e' una voce o un traduttore, si usa l'inglese.
             candidates = [l for l in cfg.asr.languages if usable(l)]
             fallback = "en" if usable("en") else (candidates[0] if candidates else "")
             if not fallback:
@@ -412,9 +412,17 @@ def cmd_run(a: argparse.Namespace) -> int:
                                         own=sp.mic_language if direct else "", min_words=sp.mic_direct_min_words,
                                         min_confidence=sp.min_confidence, on_change=told)
             sinks.append(follower)   # stessa lista data alla pipeline di ascolto
-            for lang in candidates:
-                engine.translator.preload([sp.mic_language], lang)
-            synth.warmup(candidates)
+            for lang in list(candidates):
+                try:
+                    engine.translator.preload([sp.mic_language], lang)
+                    synth.warmup([lang])
+                except Exception as exc:   # modello non scaricabile: quella lingua resta fuori, le altre vanno
+                    if lang == fallback:
+                        raise
+                    candidates.remove(lang)
+                    follower.candidates.remove(lang)
+                    print(tr("{lang}: traduzione o voce non disponibile", lang=i18n.lang_name(lang)) + f" ({exc!r})",
+                          flush=True)
             mic_lang = fallback
             if direct:
                 live_out = DeviceOutput(sp.mic_output, buffer_ms=150)
@@ -458,7 +466,9 @@ def cmd_run(a: argparse.Namespace) -> int:
             if lang != sp.mic_language and not usable(lang):
                 return tr("{lang}: traduzione o voce non disponibile", lang=name)
             follower.pin(lang)
-            if lang != sp.mic_language and not mic_engine._can_translate_now(sp.mic_language, lang):
+            if lang != sp.mic_language:
+                synth.prepare_async(lang)
+            if lang != sp.mic_language and not (mic_engine._can_translate_now(sp.mic_language, lang) and synth.ready(lang)):
                 return tr("sempre in {lang} (carico il modello…)", lang=name)
             return tr("sempre in {lang}", lang=name)
 

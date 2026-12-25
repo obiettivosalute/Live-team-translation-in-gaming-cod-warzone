@@ -1,5 +1,5 @@
 {
-  "version": "0.12.0",
+  "version": "0.13.0",
   "data_version": "2026-12-08",
-  "notes": "New in 0.12.0: voice commands. Say “Claude, translate to Spanish” and everything you say goes out in that language, until “Claude, translate to auto”. Far fewer of your phrases go out untranslated. / Nella 0.12.0: comandi a voce. Di' «Claude, traduci in inglese» e tutto ciò che dici esce in quella lingua, fino a «Claude, traduci in auto». Molte meno tue frasi escono non tradotte."
+  "notes": "New in 0.13.0: your voice can now go out in German, Polish, Russian, Dutch, Turkish and Arabic too, and Arabic joins the languages translated. Each new voice (about 60 MB) is downloaded the first time it is needed. / Nella 0.13.0: la tua voce esce anche in tedesco, polacco, russo, olandese, turco e arabo, e l'arabo entra tra le lingue tradotte. Ogni voce nuova (circa 60 MB) viene scaricata la prima volta che serve."
 }

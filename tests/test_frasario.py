@@ -365,7 +365,7 @@ def test_rank_voice_lines_prefers_virtual_cable_and_skips_default():
 def test_gui_builds_command_line_from_choices(tmp_path):
     import pytest
     pytest.importorskip("PySide6")
-    from livetrade_cod.gui import DEFAULTS, build_args, load_settings, save_settings
+    from livetrade_cod.gui import DEFAULTS, LANG_CODES, build_args, load_settings, save_settings
 
     it = dict(DEFAULTS, target="it")
     args = build_args(dict(it, capture="S/PDIF", languages=["en", "it", "en", "es"]))
@@ -384,7 +384,7 @@ def test_gui_builds_command_line_from_choices(tmp_path):
     en = build_args(dict(DEFAULTS, mic_on=True))                    # predefinito: inglese, voce verso i compagni "auto"
     assert en[en.index("--target") + 1] == "en" and en[en.index("--languages") + 1] == "es,it,fr,de,en"
     assert en[en.index("--mic-language") + 1] == "en" and en[en.index("--mic-target") + 1] == "auto" and "--speak" in en
-    assert "--speak" not in build_args(dict(DEFAULTS, target="de"))          # nessuna voce tedesca
+    assert all("--speak" in build_args(dict(DEFAULTS, target=c)) for c in LANG_CODES)   # ogni lingua ha una voce
     assert "--mic" not in build_args(dict(it, mic_on=True, mic_target="it"))   # stessa lingua: niente da tradurre
 
     p = tmp_path / "s.json"
@@ -901,10 +901,12 @@ def test_help_texts_exist_in_every_interface_language_with_the_same_shape():
     from livetrade_cod import helptext
     from livetrade_cod.gui import LANG_CODES
 
-    assert set(helptext.available()) == set(LANG_CODES)
+    # arabo: si traduce e si parla, ma interfaccia e manuale per ora escono in inglese
+    codes = [c for c in LANG_CODES if c != "ar"]
+    assert set(helptext.available()) == set(codes)
     ref = json.loads((helptext.HELP_DIR / "it.json").read_text(encoding="utf-8"))
     holes = lambda text: sorted(re.findall(r"\{(\w+)\}", text))
-    for code in LANG_CODES:
+    for code in codes:
         own = json.loads((helptext.HELP_DIR / f"{code}.json").read_text(encoding="utf-8"))
         assert set(own) == set(ref), code                       # niente che ripieghi sull'inglese senza volerlo
         for key, value in ref.items():

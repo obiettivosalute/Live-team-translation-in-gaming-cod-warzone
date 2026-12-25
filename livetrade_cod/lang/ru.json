@@ -9,7 +9,8 @@
   "pl": "Польский",
   "ru": "Русский",
   "nl": "Нидерландский",
-  "tr": "Турецкий"
+  "tr": "Турецкий",
+  "ar": "Арабский"
  },
  "strings": {
   "RADIO DA CAMPO · TRADUTTORE DI SQUADRA": "ПОЛЕВАЯ РАЦИЯ · ПЕРЕВОДЧИК ОТРЯДА",
@@ -27,7 +28,7 @@
   "La tua lingua:": "Твой язык:",
   "Lingue dei compagni:": "Языки союзников:",
   "1. Che lingue si parlano": "1. На каких языках говорят",
-  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, francese e portoghese; per le altre restano i sottotitoli.": "Всё переводится на твой язык; тех, кто уже говорит на нём, не переводят, и ты слышишь их как есть. Меньше языков союзников = надёжнее распознавание. Голосовой перевод есть для итальянского, английского, испанского, французского и португальского; для остальных остаются только субтитры.",
+  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per tutte le lingue in elenco.": "Всё переводится на твой язык; тех, кто уже говорит на нём, не переводят, и ты слышишь их как есть. Меньше языков союзников = надёжнее распознавание. Голосовой перевод есть для всех языков из списка.",
   "ASCOLTO DELLA CHAT VOCALE": "ПРОСЛУШИВАНИЕ ГОЛОСОВОГО ЧАТА",
   "2. Da dove ascoltare la chat vocale": "2. Откуда слушать голосовой чат",
   "Linea dedicata alla chat vocale (consigliata)": "Отдельная линия для голосового чата (рекомендуется)",

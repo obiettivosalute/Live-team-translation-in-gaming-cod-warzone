@@ -19,6 +19,8 @@ class FakeSynth:
     def can_speak(self, lang):
         return lang in self.langs
 
+    ready = can_speak
+
     def synthesize(self, text, lang, speed=None):
         self.calls.append((text, lang))
         return np.full(2400, 0.1, dtype="float32")

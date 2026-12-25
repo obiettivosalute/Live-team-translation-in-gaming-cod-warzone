@@ -35,7 +35,7 @@
     ],
     [
       "Spraakopdrachten: de taal kiezen met je stem",
-      "Met je vertaalde stem aan zeg je in één keer in de microfoon: “Claude, vertaal naar Engels” (of Spaans, Frans, Portugees, Italiaans). Vanaf dan komt alles wat je zegt in die taal naar buiten, wie er ook praat, tot je een andere opdracht geeft of het programma stopt. “Claude, vertaal naar Nederlands” laat altijd je echte stem door. “Claude, vertaal naar auto” gaat terug naar de keuze in de interface. De bevestiging verschijnt in de ondertitels, op jouw regel. Voor talen zonder stem, zoals Duits, zegt het programma dat en verandert er niets. Als je echte stem op dat moment doorkomt, horen teamgenoten ook de opdracht."
+      "Met je vertaalde stem aan zeg je in één keer in de microfoon: “Claude, vertaal naar Engels” (of Spaans, Duits, Pools, Arabisch…). Vanaf dan komt alles wat je zegt in die taal naar buiten, wie er ook praat, tot je een andere opdracht geeft of het programma stopt. “Claude, vertaal naar Nederlands” laat altijd je echte stem door. “Claude, vertaal naar auto” gaat terug naar de keuze in de interface. De bevestiging verschijnt in de ondertitels, op jouw regel. Alle talen in de lijst werken. De eerste keer dat je een taal gebruikt, wordt de stem gedownload: tot die klaar is, komt je echte stem door. Als je echte stem op dat moment doorkomt, horen teamgenoten ook de opdracht."
     ],
     [
       "Snelheid en nauwkeurigheid",
@@ -82,7 +82,7 @@
     ],
     [
       "Er is geen stem voor mijn taal.",
-      "De synthetische stem bestaat voor Italiaans, Engels, Spaans, Frans en Portugees. Voor andere talen blijven de ondertitels."
+      "De synthetische stem bestaat voor alle talen in de lijst. Turks en Arabisch van teamgenoten verstaat alleen Whisper: Parakeet herkent ze niet."
     ],
     [
       "Kan ik dezelfde virtuele kabel gebruiken om te luisteren en om te spreken?",

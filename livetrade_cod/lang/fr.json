@@ -9,7 +9,8 @@
   "pl": "Polonais",
   "ru": "Russe",
   "nl": "Néerlandais",
-  "tr": "Turc"
+  "tr": "Turc",
+  "ar": "Arabe"
  },
  "strings": {
   "RADIO DA CAMPO · TRADUTTORE DI SQUADRA": "RADIO DE CAMPAGNE · TRADUCTEUR D'ESCOUADE",
@@ -27,7 +28,7 @@
   "La tua lingua:": "Ta langue :",
   "Lingue dei compagni:": "Langues des équipiers :",
   "1. Che lingue si parlano": "1. Quelles langues sont parlées",
-  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, francese e portoghese; per le altre restano i sottotitoli.": "Tout est traduit vers ta langue ; ceux qui la parlent déjà ne sont pas traduits et tu les entends tels quels. Moins de langues d'équipiers = reconnaissance plus fiable. La traduction vocale existe pour l'italien, l'anglais, l'espagnol, le français et le portugais ; pour les autres, il n'y a que les sous-titres.",
+  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per tutte le lingue in elenco.": "Tout est traduit vers ta langue ; ceux qui la parlent déjà ne sont pas traduits et tu les entends tels quels. Moins de langues d'équipiers = reconnaissance plus fiable. La traduction vocale existe pour toutes les langues de la liste.",
   "ASCOLTO DELLA CHAT VOCALE": "ÉCOUTE DU CHAT VOCAL",
   "2. Da dove ascoltare la chat vocale": "2. Où écouter le chat vocal",
   "Linea dedicata alla chat vocale (consigliata)": "Ligne dédiée au chat vocal (recommandée)",

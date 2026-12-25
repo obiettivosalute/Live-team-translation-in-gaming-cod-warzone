@@ -35,7 +35,7 @@
     ],
     [
       "Sesli komutlar: dili konuşarak seçmek",
-      "Çevrilmiş sesin açıkken mikrofona ara vermeden şunu söyle: “Claude, İngilizce çevir” (ya da İspanyolca, Fransızca, Portekizce, İtalyanca). O andan sonra kim konuşursa konuşsun söylediğin her şey o dilde çıkar; başka bir komut verene ya da programı durdurana kadar sürer. “Claude, Türkçe çevir” her zaman gerçek sesini geçirir. “Claude, auto çevir” arayüzdeki seçime döner. Onay altyazılarda, senin satırında görünür. Almanca gibi sesi olmayan dillerde program bunu söyler ve hiçbir şeyi değiştirmez. O anda gerçek sesin geçiyorsa takım arkadaşların komutu da duyar."
+      "Çevrilmiş sesin açıkken mikrofona ara vermeden şunu söyle: “Claude, İngilizce çevir” (ya da İspanyolca, Almanca, Lehçe, Arapça…). O andan sonra kim konuşursa konuşsun söylediğin her şey o dilde çıkar; başka bir komut verene ya da programı durdurana kadar sürer. “Claude, Türkçe çevir” her zaman gerçek sesini geçirir. “Claude, auto çevir” arayüzdeki seçime döner. Onay altyazılarda, senin satırında görünür. Listedeki tüm diller olur. Bir dili ilk kullandığında sesi indirilir: hazır olana kadar gerçek sesin geçer. O anda gerçek sesin geçiyorsa takım arkadaşların komutu da duyar."
     ],
     [
       "Hız ve doğruluk",
@@ -82,7 +82,7 @@
     ],
     [
       "Benim dilim için ses yok.",
-      "Yapay ses İtalyanca, İngilizce, İspanyolca, Fransızca ve Portekizce için vardır. Diğer diller için altyazılar kalır."
+      "Yapay ses listedeki tüm diller için vardır. Takım arkadaşlarının Türkçesini ve Arapçasını yalnızca Whisper anlar: Parakeet bu dilleri tanımaz."
     ],
     [
       "Dinlemek ve konuşmak için aynı sanal kabloyu kullanabilir miyim?",

@@ -35,7 +35,7 @@
     ],
     [
       "Sprachbefehle: die Sprache per Stimme wählen",
-      "Wenn deine übersetzte Stimme eingeschaltet ist, sag ohne Pause ins Mikrofon: „Claude, übersetze auf Englisch“ (oder Spanisch, Französisch, Portugiesisch, Italienisch). Ab dann kommt alles, was du sagst, in dieser Sprache heraus, egal wer spricht, bis du einen anderen Befehl gibst oder das Programm stoppst. „Claude, übersetze auf Deutsch“ lässt immer deine echte Stimme durch. „Claude, übersetze auf Auto“ kehrt zur Auswahl in der Oberfläche zurück. Die Bestätigung erscheint in den Untertiteln in deiner Zeile. Bei Sprachen ohne Stimme, etwa Polnisch, sagt das Programm es und ändert nichts. Läuft gerade deine echte Stimme durch, hören die Mitspieler auch den Befehl."
+      "Wenn deine übersetzte Stimme eingeschaltet ist, sag ohne Pause ins Mikrofon: „Claude, übersetze auf Englisch“ (oder Spanisch, Französisch, Polnisch, Arabisch…). Ab dann kommt alles, was du sagst, in dieser Sprache heraus, egal wer spricht, bis du einen anderen Befehl gibst oder das Programm stoppst. „Claude, übersetze auf Deutsch“ lässt immer deine echte Stimme durch. „Claude, übersetze auf Auto“ kehrt zur Auswahl in der Oberfläche zurück. Die Bestätigung erscheint in den Untertiteln in deiner Zeile. Es gehen alle Sprachen der Liste. Die erste Nutzung einer Sprache lädt ihre Stimme herunter: Bis sie bereit ist, geht deine echte Stimme durch. Läuft gerade deine echte Stimme durch, hören die Mitspieler auch den Befehl."
     ],
     [
       "Geschwindigkeit und Genauigkeit",
@@ -82,7 +82,7 @@
     ],
     [
       "Für meine Sprache gibt es keine Stimme.",
-      "Die synthetische Stimme gibt es für Italienisch, Englisch, Spanisch, Französisch und Portugiesisch. Für andere Sprachen bleiben die Untertitel."
+      "Die synthetische Stimme gibt es für alle Sprachen in der Liste. Türkisch und Arabisch von Mitspielern versteht nur Whisper: Parakeet erkennt sie nicht."
     ],
     [
       "Kann ich dasselbe virtuelle Kabel zum Hören und zum Sprechen nutzen?",

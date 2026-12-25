@@ -9,7 +9,8 @@
   "pl": "Lehçe",
   "ru": "Rusça",
   "nl": "Felemenkçe",
-  "tr": "Türkçe"
+  "tr": "Türkçe",
+  "ar": "Arapça"
  },
  "strings": {
   "RADIO DA CAMPO · TRADUTTORE DI SQUADRA": "SAHA TELSİZİ · TAKIM ÇEVİRMENİ",
@@ -27,7 +28,7 @@
   "La tua lingua:": "Senin dilin:",
   "Lingue dei compagni:": "Takım arkadaşlarının dilleri:",
   "1. Che lingue si parlano": "1. Hangi diller konuşuluyor",
-  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, francese e portoghese; per le altre restano i sottotitoli.": "Her şey senin diline çevrilir; zaten senin dilini konuşanlar çevrilmez, onları olduğu gibi duyarsın. Takım arkadaşı dili ne kadar azsa tanıma o kadar güvenilir olur. Sesli çeviri İtalyanca, İngilizce, İspanyolca, Fransızca ve Portekizce için var; diğer dillerde yalnızca altyazı olur.",
+  "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per tutte le lingue in elenco.": "Her şey senin diline çevrilir; zaten senin dilini konuşanlar çevrilmez, onları olduğu gibi duyarsın. Takım arkadaşı dili ne kadar azsa tanıma o kadar güvenilir olur. Sesli çeviri listedeki tüm diller için var.",
   "ASCOLTO DELLA CHAT VOCALE": "SESLİ SOHBET GİRİŞİ",
   "2. Da dove ascoltare la chat vocale": "2. Sesli sohbet nereden dinlensin",
   "Linea dedicata alla chat vocale (consigliata)": "Sesli sohbete ayrılmış hat (önerilir)",

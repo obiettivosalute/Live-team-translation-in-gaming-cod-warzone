@@ -108,7 +108,8 @@ mic_output = "CABLE Input"
 mic_min_confidence = 0.3  # senso inverso: confidenza minima per dire tradotta una tua frase, lunga o corta
 mic_fallback = true    # una tua frase che non viene detta tradotta (non capita, incerta, senza traduzione) passa con la tua voce vera
 # [speech.voices]
-# it = "if_sara"       # predefinite: it im_nicola, en am_michael, es em_alex, fr ff_siwis
+# it = "if_sara"       # predefinite: it im_nicola, en am_michael, es em_alex, fr ff_siwis, pt pm_alex; per de, pl, ru, nl, tr, ar
+#                         voci Piper, per esempio de = "de_DE-thorsten-medium"
 
 [speakers]
 enabled = false        # true (o --speakers): una lettera e una voce diversa per ogni compagno, dall'impronta della voce

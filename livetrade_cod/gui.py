@@ -17,14 +17,14 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import __version__, i18n, theme
-from .config import load_config
+from .config import DEFAULT_VOICES, load_config
 from . import helptext
 from .i18n import lang_name, t
 
 SETTINGS_FILE = "impostazioni.json"
 INSTANCE_NAME = "livetrade-cod-interfaccia"   # una sola interfaccia aperta per utente
-LANG_CODES = ["en", "it", "es", "fr", "de", "pt", "pl", "ru", "nl", "tr"]
-VOICE_LANGS = ["it", "en", "es", "fr", "pt"]   # lingue per cui Kokoro ha una voce
+LANG_CODES = ["en", "it", "es", "fr", "de", "pt", "pl", "ru", "nl", "tr", "ar"]
+VOICE_LANGS = list(DEFAULT_VOICES)   # lingue con una voce sintetica
 UPDATE_EVERY_H = 6       # a programma lasciato aperto: ogni quante ore si ricontrolla se c'e' una versione nuova
 UPDATE_TICK_MIN = 30     # ogni quanto si guarda se quelle ore sono passate (sull'ora vera: regge la sospensione del PC)
 DEFAULTS = {
@@ -45,8 +45,7 @@ SHARE_TEXT = (
     "cosa partirebbe e togliere la spunta quando vuoi.")
 LANG_NOTE = (
     "Tutto viene tradotto verso la tua lingua; chi la parla già non viene tradotto e lo senti com'è. Meno lingue "
-    "dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per italiano, inglese, spagnolo, "
-    "francese e portoghese; per le altre restano i sottotitoli.")
+    "dei compagni = riconoscimento più sicuro. La traduzione a voce esiste per tutte le lingue in elenco.")
 
 
 def load_settings(path: str = SETTINGS_FILE) -> dict:
@@ -493,7 +492,7 @@ class MainWindow(QtWidgets.QMainWindow):
         box = QtWidgets.QGroupBox(t("LINGUE"))
         row = QtWidgets.QHBoxLayout(box)
         self.target = _combo([(c, lang_name(c)) for c in LANG_CODES], s["target"])
-        self.langs = LanguagePicker(s, columns=9, short=True)
+        self.langs = LanguagePicker(s, columns=10, short=True)
         row.addWidget(QtWidgets.QLabel(t("La tua:")))
         row.addWidget(self.target)
         row.addSpacing(12)
