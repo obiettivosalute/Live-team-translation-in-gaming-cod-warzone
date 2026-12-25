@@ -19,6 +19,7 @@ from __future__ import annotations
 import collections
 import copy
 import csv
+import dataclasses
 import queue
 import statistics
 import sys
@@ -237,8 +238,8 @@ class SpeechSink:
             # un errore detto a voce pesa piu' di uno scritto: le frasi incerte restano solo sottotitolo.
             # Per quelle brevi la soglia e' piu' alta (in partita: rumori presi per "another, another");
             # una frase trovata nel frasario e' gia' una conferma e passa con la soglia normale.
-            need = self.cfg.min_confidence
-            if sub.via != "frasario" and len(sub.words) <= self.cfg.short_max_words:
+            need = self.cfg.mic_min_confidence if sub.own else self.cfg.min_confidence
+            if not sub.own and sub.via != "frasario" and len(sub.words) <= self.cfg.short_max_words:
                 need = max(need, self.cfg.short_min_confidence)
             if need > 0 and sum(w.prob for w in sub.words) / len(sub.words) < need:
                 return "", "incerta"
@@ -252,8 +253,8 @@ class SpeechSink:
         return why
 
     def emit(self, sub: Subtitle) -> None:
-        if sub.voice in ("diretta", "ripetuta"):
-            return   # senso inverso: passa la tua voce vera, ci ha gia' pensato OwnVoice
+        if sub.voice in ("diretta", "ripetuta", "comando"):
+            return   # senso inverso: passa la tua voce vera (ci ha gia' pensato OwnVoice), o non passa niente
         text, why = self._plan(sub)
         if why == "incerta":
             self.skipped_unsure += 1
@@ -610,8 +611,8 @@ class OwnVoice:
 
     - `tradotta`: la dice la voce sintetica;
     - `diretta`: i compagni parlano la tua lingua e la tua voce vera stava gia' passando;
-    - `ripetuta`: la traduzione manca o non e' affidabile (frase non capita, confidenza bassa, resa uguale
-      all'originale, lingua senza voce). Invece del silenzio passa la tua voce vera, registrata, appena lo si
+    - `ripetuta`: la traduzione manca o non e' affidabile (frase non capita, confidenza sotto
+      `mic_min_confidence`, lingua senza voce). Invece del silenzio passa la tua voce vera, registrata, appena lo si
       sa. Nei registri una tua frase su quattro restava muta, quasi sempre corta ("vengo a te", "sparito"):
       nel gioco l'icona del microfono non si accendeva e toccava ripetere;
     - `persa`: non detta (solo con `replay` spento).
@@ -652,10 +653,22 @@ class OwnVoice:
             return self._mark(self._blank(utt), "diretta")
         return self._original(utt, self._blank(utt), "")
 
+    def command(self, utt: Utterance, heard: str, answer: str) -> Subtitle:
+        """Un comando a voce: ai compagni non arriva, nel sottotitolo compare che cosa e' cambiato."""
+        sub = self._blank(utt)
+        sub.own, sub.voice, sub.src_text, sub.text = True, "comando", heard, answer
+        return sub
+
     def route(self, utt: Utterance, sub: Subtitle | None) -> Subtitle:
         """`sub`: cio' che la pipeline ha ricavato dalla frase (None = scartata dal riconoscimento)."""
         if sub is not None and sub.part:
             return self._mark(sub, "tradotta")   # modo a flusso: i primi pezzi sono gia' stati detti tradotti
+        if sub is not None:
+            sub.own = True   # vale la soglia del senso inverso
+            if sub.via == "uguale" and sub.tgt_lang != self.lang:
+                # Resa uguale all'originale ("Marta, Marta", "One, one"): la dice comunque la voce sintetica. Se
+                # passasse la voce vera, in mezzo alle frasi tradotte sembrerebbe un ritorno alla tua lingua.
+                sub.translated, sub.src_lang = True, self.lang
         why = "non_capita" if sub is None else self.sink.unspoken(sub)
         if not why:
             if self.replay:
@@ -670,38 +683,64 @@ class LanguageFollower:
     `own` (la tua lingua) entra tra quelle ammesse solo con la voce vera in diretta. In quel caso un cambio
     sbagliato costa caro (gli stranieri sentirebbero italiano, o gli italiani una voce sintetica), quindi la
     lingua cambia solo su frasi abbastanza lunghe e capite bene.
+
+    Alla tua lingua si torna solo se il riconoscitore l'ha sentita davvero. Nei registri quasi tutti i ritorni
+    erano falsi: frasi straniere uscite uguali dal traduttore e segnate come tue ("Rosado, Rosado, Rosado",
+    sentita spagnola al 100%), o testa a testa vinti dalla tua lingua ("Ben bro, ben").
+
+    `pin` blocca la lingua (comando a voce) finche' non si chiama `pin("")`. Intanto quella automatica continua a
+    seguire i compagni, cosi' togliendo il blocco si riparte da quella giusta.
     """
+
+    OWN_PROB = 0.6   # quanto dev'essere sicuro il riconoscitore di aver sentito la tua lingua
 
     def __init__(self, candidates: list[str], start: str, own: str = "", min_words: int = 0,
                  min_confidence: float = 0.0, on_change=None) -> None:
         self.candidates = list(dict.fromkeys(candidates + ([own] if own else [])))
-        self.lang = start
+        self._auto = start
+        self.pinned = ""
         self.own = own
         self.min_words = min_words
         self.min_confidence = min_confidence
         self.on_change = on_change
 
     @property
+    def lang(self) -> str:
+        return self.pinned or self._auto
+
+    def pin(self, lang: str) -> None:
+        self.pinned = lang
+
+    @property
     def direct(self) -> bool:
         return bool(self.own) and self.lang == self.own
 
     def emit(self, sub: Subtitle) -> None:
-        if not sub.final or sub.src_lang not in self.candidates or sub.src_lang == self.lang:
+        if not sub.final or sub.src_lang not in self.candidates or sub.src_lang == self._auto:
             return
         if self.own:
             if len(sub.words) < self.min_words:
                 return
             if sub.words and sum(w.prob for w in sub.words) / len(sub.words) < self.min_confidence:
                 return
-        self.lang = sub.src_lang
-        if self.on_change:
-            self.on_change(self.lang)
+            if sub.src_lang == self.own and (sub.via == "uguale" or sub.detected and (
+                    sub.detected != self.own or sub.detected_prob < self.OWN_PROB)):
+                return
+        self._auto = sub.src_lang
+        if self.on_change and not self.pinned:
+            self.on_change(self._auto)
 
 
-def engine_for_languages(engine, languages: list[str]):
+def engine_for_languages(engine, languages: list[str], drop_below: float | None = None, hint: str = ""):
     """Copia leggera di un Engine con altre lingue attese in ingresso (es. solo 'it' per il tuo
-    microfono). Modelli, traduttore e blocco GPU restano gli stessi oggetti: niente VRAM in piu'."""
+    microfono). Modelli, traduttore e blocco GPU restano gli stessi oggetti: niente VRAM in piu'.
+    `drop_below`: soglia sotto cui una frase di poche parole viene scartata, se diversa. `hint`: termine suggerito al riconoscitore solo in questo senso."""
     clone = copy.copy(engine)
+    if drop_below is not None:
+        repair = dataclasses.replace(engine.cfg.repair, drop_below=min(drop_below, engine.cfg.repair.drop_below))
+        clone.cfg = dataclasses.replace(engine.cfg, repair=repair)
     clone.recognizer = copy.copy(engine.recognizer)
     clone.recognizer.languages = [l.lower() for l in languages]
+    if hint and getattr(clone.recognizer, "hotwords", None):   # Whisper: una parola in piu' da aspettarsi
+        clone.recognizer.hotwords = f"{hint}, {clone.recognizer.hotwords}"
     return clone

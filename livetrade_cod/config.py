@@ -200,6 +200,10 @@ class SpeechConfig:
     mic_direct_volume: float = 1.0
     mic_direct_min_words: int = 3   # ...e la lingua cambia solo su frasi di almeno queste parole, capite con
                                     # confidenza media di almeno min_confidence: "No." e "Ok" non dicono che lingua e'
+    mic_min_confidence: float = 0.3  # senso inverso: confidenza minima per dire tradotta una tua frase, lunga o corta.
+                                # Piu' bassa che per i compagni: la' resta il sottotitolo, qui l'alternativa e' una
+                                # frase in una lingua che non capiscono. Nei registri tra 0,3 e 0,6 il testo e' quasi
+                                # sempre giusto ("Si parte.", "E perche'?"), sotto 0,3 e' rumore
     mic_fallback: bool = True   # una tua frase che non viene detta tradotta (non capita, incerta, senza traduzione)
                                 # passa sul microfono virtuale con la tua voce vera, invece di andare persa
 

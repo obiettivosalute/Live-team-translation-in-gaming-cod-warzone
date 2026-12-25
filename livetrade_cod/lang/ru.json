@@ -202,6 +202,12 @@
   "{n} file aggiornati": "обновлено файлов: {n}",
   "aggiornato con git pull": "обновлено через git pull",
   "git pull non riuscito: {error}": "git pull не выполнен: {error}",
-  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; ВНИМАНИЕ: не удалось установить зависимости, запусти install.bat ещё раз"
+  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; ВНИМАНИЕ: не удалось установить зависимости, запусти install.bat ещё раз",
+  "sempre in {lang}": "всегда: {lang}",
+  "automatico": "автоматически",
+  "{lang}: traduzione o voce non disponibile": "{lang}: нет перевода или голоса",
+  "sempre in {lang} (carico il modello…)": "всегда: {lang} (загружаю модель…)",
+  "comando non capito: ripeti con la lingua": "команда не понята: повторите с языком",
+  "Comandi a voce: «Claude, traduci in inglese» blocca la lingua in cui ti sentono, «Claude, traduci in auto» torna alla scelta di partenza.": "Голосовые команды: «Клод, переведи на английский» закрепляет язык, на котором вас слышат, «Клод, переведи на авто» возвращает исходный выбор."
  }
 }

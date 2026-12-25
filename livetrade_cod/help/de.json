@@ -34,6 +34,10 @@
       "Schalte „Deine Stimme übersetzt für die Teammates“ ein, wähle dein Mikrofon und die Sprache, in der sie dich hören sollen („Auto“ folgt dem Mitspieler, der zuletzt gesprochen hat). Dafür wird VB-CABLE gebraucht, ein kostenloses virtuelles Audiokabel: Fehlt es, bietet das Programm die Installation an. Stelle danach das Mikrofon im Spiel wie oben beschrieben ein."
     ],
     [
+      "Sprachbefehle: die Sprache per Stimme wählen",
+      "Wenn deine übersetzte Stimme eingeschaltet ist, sag ohne Pause ins Mikrofon: „Claude, übersetze auf Englisch“ (oder Spanisch, Französisch, Portugiesisch, Italienisch). Ab dann kommt alles, was du sagst, in dieser Sprache heraus, egal wer spricht, bis du einen anderen Befehl gibst oder das Programm stoppst. „Claude, übersetze auf Deutsch“ lässt immer deine echte Stimme durch. „Claude, übersetze auf Auto“ kehrt zur Auswahl in der Oberfläche zurück. Die Bestätigung erscheint in den Untertiteln in deiner Zeile. Bei Sprachen ohne Stimme, etwa Polnisch, sagt das Programm es und ändert nichts. Läuft gerade deine echte Stimme durch, hören die Mitspieler auch den Befehl."
+    ],
+    [
       "Geschwindigkeit und Genauigkeit",
       "„Satzende nach“ ist die Stille, auf die das Programm vor dem Übersetzen wartet: niedriger ist schneller, zerteilt aber Sätze an Pausen. „Modus“: Ganzer Satz übersetzt, wenn der Sprecher aufhört; Fortlaufend beginnt zu übersetzen, während noch gesprochen wird, nützlich bei langen Sätzen. „Erkennung“: Whisper ist genauer und nutzt die Grafikkarte; Parakeet ist leichter und lässt die Grafikkarte dem Spiel. Voreingestellt ist der Modus Ganzer Satz: Der fortlaufende Modus belastet die Grafikkarte deutlich stärker (in unseren Tests mehr als doppelt so stark); wenn das Spiel leicht ruckelt, wechsle besser zurück zu Ganzer Satz."
     ],

@@ -28,6 +28,8 @@ OWN_WHY = {"non_capita": "frase non capita", "incerta": "traduzione incerta", "n
 def own_voice_note(sub: Subtitle) -> str:
     """Senso inverso: come la frase arriva ai compagni, a parole. Vuoto se viene detta tradotta."""
     why = tr(OWN_WHY[sub.why]) if sub.why in OWN_WHY else ""
+    if sub.voice == "comando":
+        return sub.text
     if sub.voice == "diretta":
         return tr("la tua voce vera, in diretta")
     if sub.voice == "ripetuta":

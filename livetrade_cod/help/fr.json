@@ -34,6 +34,10 @@
       "Active « Ta voix traduite pour tes équipiers », choisis ton micro et la langue dans laquelle ils doivent t'entendre (« Auto » suit le dernier coéquipier qui a parlé). Il faut VB-CABLE, un câble audio virtuel gratuit : s'il manque, le programme propose de l'installer. Règle ensuite le micro du jeu comme indiqué ci-dessus."
     ],
     [
+      "Commandes vocales : choisir la langue en parlant",
+      "Avec ta voix traduite activée, dis au micro, d'une traite : « Claude, traduis en anglais » (ou espagnol, portugais, italien). Dès lors, tout ce que tu dis sort dans cette langue, quel que soit celui qui parle, jusqu'à une autre commande ou l'arrêt du programme. « Claude, traduis en français » laisse toujours passer ta vraie voix. « Claude, traduis en auto » revient au choix fait dans l'interface. La confirmation apparaît dans les sous-titres, sur ta ligne. Pour les langues sans voix, comme l'allemand, le programme le dit et ne change rien. Si ta vraie voix passe à ce moment-là, les coéquipiers entendent aussi la commande."
+    ],
+    [
       "Vitesse et précision",
       "« Fin de phrase après » est le silence que le programme attend avant de traduire : plus bas, c'est plus rapide, mais les phrases sont coupées aux pauses. « Mode » : phrase entière traduit quand la personne s'arrête ; en flux, il commence à traduire pendant qu'elle parle encore, utile avec ceux qui font de longues phrases. « Reconnaissance » : Whisper est plus précis et utilise la carte graphique ; Parakeet est plus léger et laisse la carte graphique au jeu. Le mode par défaut est phrase entière : le mode en flux sollicite beaucoup plus la carte graphique (plus du double dans nos essais), et si tu remarques de petites saccades en jeu, mieux vaut revenir à phrase entière."
     ],

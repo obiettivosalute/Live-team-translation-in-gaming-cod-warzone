@@ -202,6 +202,12 @@
   "{n} file aggiornati": "{n} bestanden bijgewerkt",
   "aggiornato con git pull": "bijgewerkt met git pull",
   "git pull non riuscito: {error}": "git pull mislukt: {error}",
-  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; LET OP: het installeren van de afhankelijkheden is mislukt, voer install.bat opnieuw uit"
+  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; LET OP: het installeren van de afhankelijkheden is mislukt, voer install.bat opnieuw uit",
+  "sempre in {lang}": "altijd in het {lang}",
+  "automatico": "automatisch",
+  "{lang}: traduzione o voce non disponibile": "{lang}: geen vertaling of stem beschikbaar",
+  "sempre in {lang} (carico il modello…)": "altijd in het {lang} (model laden…)",
+  "comando non capito: ripeti con la lingua": "opdracht niet begrepen: herhaal met de taal",
+  "Comandi a voce: «Claude, traduci in inglese» blocca la lingua in cui ti sentono, «Claude, traduci in auto» torna alla scelta di partenza.": "Spraakopdrachten: “Claude, vertaal naar Engels” zet de taal vast waarin ze je horen, “Claude, vertaal naar auto” gaat terug naar de beginkeuze."
  }
 }

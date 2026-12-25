@@ -20,6 +20,8 @@ can translate your own voice for them. Everything runs locally on your PC with f
   left untouched and you hear them as they are.
 - **Built for game talk**: a hand-written phrasebook of about 300 Warzone callouts in English,
   Spanish, Italian, French and German, plus a glossary of game terms.
+- **Voice commands**: say “Claude, translate to Spanish” and everything you say goes out in that language; “Claude,
+  translate to auto” goes back to following the last teammate.
 - **Low latency**: subtitles about a third of a second after a teammate stops talking (RTX 5070 Ti, no game running).
 - **Two speech recognizers**: Whisper on the GPU, or a lightweight one on the CPU that leaves the GPU
   to the game.
@@ -32,6 +34,16 @@ Spanish, French, German, Portuguese, Polish, Russian, Dutch and Turkish. The tra
 English and Italian were machine-made and have not been reviewed by native speakers: corrections to
 `livetrade_cod/lang/*.json` are a good first contribution. The rest of this documentation is in
 Italian for now; issues and pull requests in English are welcome. The Python package and commands are named `livetrade-cod` (`python -m livetrade_cod`).
+
+### What's new in 0.12.0
+
+- **Voice commands** to lock the language teammates hear you in (Spanish, French, Portuguese, Italian, English), in
+  all 10 interface languages. See the manual in the Support tab.
+- **Far fewer untranslated phrases**: short or slightly uncertain phrases of yours are now spoken translated instead of
+  going through with your real voice. The trade-off: now and then a misheard phrase is translated too.
+- **Automatic mode** no longer switches back to your language because of a foreign phrase mistaken for yours.
+
+Tested with the real models and synthetic voices, not yet in a match.
 
 ### Code signing policy
 
@@ -73,6 +85,17 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
 
 ![Interfaccia di livetrade-cod](docs/interfaccia.png)
 
+## Novità della 0.12.0
+
+- **Comandi a voce** per bloccare la lingua in cui ti sentono i compagni: «Claude, traduci in inglese», e «Claude,
+  traduci in auto» per tornare in automatico. Valgono nelle 10 lingue dell'interfaccia; istruzioni nel manuale (scheda
+  Supporto) e in [VOCE.md](VOCE.md).
+- **Molte meno frasi non tradotte**: quelle brevi o un po' incerte ora vengono dette tradotte invece di passare con
+  la tua voce vera. Il prezzo: ogni tanto verrà tradotta anche una frase capita male.
+- **Modo automatico**: non torna più alla tua lingua per una frase straniera scambiata per tua.
+
+Provato con i modelli veri e voci sintetiche, non ancora in partita.
+
 ## Cosa fa
 
 - **Interfaccia grafica** con configurazione guidata al primo avvio: lingue, linea audio da usare,
@@ -93,6 +116,8 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
   Una frase che non viene detta tradotta (non capita, incerta, senza traduzione) passa con la tua voce vera
   invece di andare persa, e nei sottotitoli una riga `[TU]` dice come ti stanno sentendo: il nome della tua
   lingua oppure la traduzione detta.
+- **Comandi a voce**: «Claude, traduci in inglese» (o spagnolo, francese, portoghese) blocca la lingua in cui ti
+  sentono i compagni; «Claude, traduci in auto» torna alla scelta di partenza. Dettagli in [VOCE.md](VOCE.md).
 - **Chat del gioco tradotta, Discord con la tua voce**: nel gioco il microfono è `CABLE Output` (ci
   passa solo la voce tradotta), in Discord resta il tuo microfono vero. Le due cose convivono.
 - **Frasario di gioco** (`frasari/warzone.toml`): circa 300 frasi ricorrenti in italiano, inglese,
@@ -354,6 +379,7 @@ Per chi pubblica una versione: aumentare il numero in `livetrade_cod/__init__.py
 - `repair.min_confidence`: scarta le frasi capite male.
 - `speech.short_min_confidence` (0.6): soglia per dire a voce le frasi fino a `short_max_words` (4) parole.
   Le frasi del frasario usano la soglia normale (`speech.min_confidence`, 0.5).
+- `speech.mic_min_confidence` (0.3): senso inverso, soglia per dire tradotta una tua frase, lunga o corta.
 - `speech.mic_fallback` (true): senso inverso, una tua frase non tradotta passa con la tua voce vera.
 - `overlay.own` (true) e `overlay.own_hold_s` (3): riga `[TU]` nei sottotitoli e quanto resta.
 - `asr.spare_wait_ms` (150): i lavori che possono aspettare (pezzi del modo a flusso, lingua a frase in

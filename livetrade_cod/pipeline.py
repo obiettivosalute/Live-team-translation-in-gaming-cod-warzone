@@ -184,6 +184,18 @@ class Engine:
         finally:
             self._lock.release()
 
+    def hear(self, audio, wait_s: float = 1.0) -> str:
+        """Testo di una frase che nessuno deve tradurre: serve solo a cercarci un comando a voce. Cede il passo alle
+        frasi finite; vuoto se i modelli restano occupati o se non c'e' niente da capire."""
+        if not self._lock.acquire_spare(wait_s):
+            self.spare_skipped += 1
+            return ""
+        try:
+            result = self.recognizer.transcribe(audio, final=False)
+        finally:
+            self._lock.release()
+        return result.text if result is not None else ""
+
     def translate_text(self, src_text: str, language: str, target: str) -> tuple[str, bool, str]:
         """Modo a flusso: resa di un pezzo di frase. Restituisce (testo, tradotto, percorso)."""
         if language == target:
@@ -281,11 +293,14 @@ class Pipeline:
     early_phrasebook = False
     early_used = 0
     own_voice = None
+    commands = None
+    COMMAND_S = (0.8, 6.0)   # durata di una frase che puo' essere un comando
     _early: tuple[int, int] | None = None   # (uid, campioni) della frase gia' emessa in anticipo
 
     def __init__(self, engine: Engine, source: AudioSource, sinks: list[Sink], timing: TimingLog | None = None,
                  target: str | Callable[[], str] | None = None, on_language: Callable[[int, str], None] | None = None,
-                 on_end: Callable[[int], None] | None = None, speakers=None, own_voice=None) -> None:
+                 on_end: Callable[[int], None] | None = None, speakers=None, own_voice=None,
+                 commands=None) -> None:
         self.engine = engine
         self.source = source
         self.sinks = sinks
@@ -296,6 +311,7 @@ class Pipeline:
         self.on_end = on_end             # (uid) quando la frase si chiude
         self.speakers = speakers         # speakers.SpeakerBook: chi ha parlato, dall'impronta della voce
         self.own_voice = own_voice       # speech.OwnVoice: solo nel senso inverso, come ogni tua frase arriva ai compagni
+        self.commands = commands         # commands.VoiceCommands: solo nel senso inverso
         vad_cfg = engine.cfg.vad
         if engine.cfg.stream.enabled:
             from .stream import Streamer
@@ -372,7 +388,7 @@ class Pipeline:
     def _emit(self, sub: Subtitle) -> None:
         if self.own_voice is not None:
             sub.own = True
-        if sub.final and self.timing and sub.src_text:   # senza testo: tua frase passata senza riconoscerla
+        if sub.final and self.timing and sub.src_text and sub.voice != "comando":   # senza testo: tua frase passata senza riconoscerla
             self.timing.add(sub.uid, sub.src_lang, sub.text, sub.timings)
         for sink in self.sinks:
             sink.emit(sub)
@@ -380,9 +396,28 @@ class Pipeline:
     def _deliver(self, utt: Utterance, sub: Subtitle | None) -> None:
         """Frase finita. Nel senso inverso esce sempre qualcosa: la traduzione, oppure la tua voce vera."""
         if self.own_voice is not None:
+            if sub is not None and self._command(utt, sub.src_text):
+                return
             sub = self.own_voice.route(utt, sub)
         if sub is not None:
             self._emit(sub)
+
+    def _command(self, utt: Utterance, text: str) -> bool:
+        """Se `text` e' un comando a voce lo esegue, e la frase non va ai compagni."""
+        answer = self.commands.hear(text) if self.commands is not None and text else None
+        if answer is None:
+            return False
+        self._emit(self.own_voice.command(utt, text, answer))
+        return True
+
+    def _command_in(self, utt: Utterance) -> bool:
+        """Come `_command`, per una frase che non viene riconosciuta perche' i compagni parlano la tua lingua."""
+        if self.commands is None:
+            return False
+        low, high = self.COMMAND_S
+        if not low <= len(utt.audio) / SAMPLE_RATE <= high and not self.commands.waiting():
+            return False
+        return self._command(utt, self.engine.hear(utt.audio))
 
     def _work(self) -> None:
         try:
@@ -412,10 +447,10 @@ class Pipeline:
                 target = self.target() if callable(self.target) else self.target
                 own = self.own_voice
                 if own is not None and target == own.lang:
-                    # I compagni parlano la tua lingua: niente da riconoscere ne' da tradurre, i modelli restano
-                    # liberi per la chat in arrivo. Nei registri erano tre tue frasi su quattro.
+                    # I compagni parlano la tua lingua: niente da tradurre. Si ascoltano solo le frasi che possono
+                    # essere un comando a voce, e solo quando i modelli sono liberi dalla chat in arrivo.
                     self._spec = None
-                    if utt.final:
+                    if utt.final and not self._command_in(utt):
                         self._emit(own.untranslated(utt))
                     continue
                 if utt.spec:

@@ -34,6 +34,10 @@
       "Włącz „Twój głos przetłumaczony dla kolegów”, wybierz mikrofon i język, w którym mają cię słyszeć („Auto” podąża za kolegą, który mówił ostatni). Potrzebny jest VB-CABLE, darmowy wirtualny kabel audio: jeśli go brakuje, program zaproponuje instalację. Potem ustaw mikrofon w grze tak, jak opisano powyżej."
     ],
     [
+      "Polecenia głosowe: wybór języka głosem",
+      "Gdy twój przetłumaczony głos jest włączony, powiedz do mikrofonu jednym ciągiem: „Claude, przetłumacz na angielski” (albo hiszpański, francuski, portugalski, włoski). Od tej chwili wszystko, co mówisz, wychodzi w tym języku, bez względu na to, kto mówi, aż do innego polecenia lub zatrzymania programu. „Claude, przetłumacz na polski” zawsze przepuszcza twój prawdziwy głos. „Claude, przetłumacz na auto” wraca do wyboru z interfejsu. Potwierdzenie pojawia się w napisach, w twojej linii. Dla języków bez głosu, jak niemiecki, program o tym informuje i niczego nie zmienia. Jeśli akurat przechodzi twój prawdziwy głos, koledzy usłyszą też polecenie."
+    ],
+    [
       "Szybkość i dokładność",
       "„Koniec zdania po” to cisza, na którą program czeka przed tłumaczeniem: niższa wartość to szybciej, ale zdania są dzielone na pauzach. „Tryb”: całe zdanie tłumaczy, gdy mówiący przestaje; strumieniowy zaczyna tłumaczyć, gdy ktoś jeszcze mówi, co przydaje się przy długich zdaniach. „Rozpoznawanie”: Whisper jest dokładniejszy i używa karty graficznej; Parakeet jest lżejszy i zostawia kartę graficzną grze. Domyślny jest tryb całego zdania: tryb strumieniowy znacznie mocniej obciąża kartę graficzną (w testach ponad dwukrotnie), a jeśli gra lekko się zacina, lepiej wrócić do całego zdania."
     ],

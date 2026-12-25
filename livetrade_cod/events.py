@@ -46,7 +46,8 @@ class Subtitle:
     own: bool = False           # senso inverso: e' una frase tua, dal tuo microfono
     voice: str = ""             # senso inverso, come la frase arriva ai compagni: tradotta (voce sintetica) |
                                 # diretta (la tua voce vera, che stava gia' passando) | ripetuta (la tua voce vera,
-                                # rimandata perche' la traduzione manca o e' incerta) | persa (non detta)
+                                # rimandata perche' la traduzione manca o e' incerta) | persa (non detta) |
+                                # comando (non va ai compagni: `text` dice cosa ne e' stato)
     why: str = ""               # ...e perche' non e' stata tradotta: non_capita | incerta | non_tradotta | senza_voce
 
     @property

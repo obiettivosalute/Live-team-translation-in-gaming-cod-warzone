@@ -67,6 +67,9 @@ class RegistrySink:
     def emit(self, sub: Subtitle) -> None:
         if not sub.final or not sub.src_text:   # senza testo: tua frase passata senza essere riconosciuta
             return
+        if sub.voice == "comando":   # non e' una frase detta ai compagni: fuori da analisi e condivisione
+            self._write({"t": time.strftime("%H:%M:%S"), "comando": sub.src_text, "esito": sub.text})
+            return
         self._write({
             "t": time.strftime("%H:%M:%S"), "dir": self.direction, "uid": sub.uid, "lang": sub.src_lang,
             **({"detected": [sub.detected, round(sub.detected_prob, 2)]} if sub.detected else {}),

@@ -34,6 +34,10 @@
       "“Senin sesin takım arkadaşların için çevrilir” seçeneğini aç, mikrofonunu ve seni hangi dilde duyacaklarını seç (“Otomatik” en son konuşan takım arkadaşını izler). Bunun için ücretsiz bir sanal ses kablosu olan VB-CABLE gerekir: yoksa program kurmayı önerir. Sonra oyundaki mikrofonu yukarıda belirtildiği gibi ayarla."
     ],
     [
+      "Sesli komutlar: dili konuşarak seçmek",
+      "Çevrilmiş sesin açıkken mikrofona ara vermeden şunu söyle: “Claude, İngilizce çevir” (ya da İspanyolca, Fransızca, Portekizce, İtalyanca). O andan sonra kim konuşursa konuşsun söylediğin her şey o dilde çıkar; başka bir komut verene ya da programı durdurana kadar sürer. “Claude, Türkçe çevir” her zaman gerçek sesini geçirir. “Claude, auto çevir” arayüzdeki seçime döner. Onay altyazılarda, senin satırında görünür. Almanca gibi sesi olmayan dillerde program bunu söyler ve hiçbir şeyi değiştirmez. O anda gerçek sesin geçiyorsa takım arkadaşların komutu da duyar."
+    ],
+    [
       "Hız ve doğruluk",
       "“Cümle sonu” programın çevirmeden önce beklediği sessizliktir: düşük değer daha hızlıdır ama cümleleri duraklarda böler. “Mod”: tam cümle, konuşan durunca çevirir; akış, kişi hâlâ konuşurken çevirmeye başlar, uzun cümle kuranlarla yararlıdır. “Tanıyıcı”: Whisper daha doğrudur ve ekran kartını kullanır; Parakeet daha hafiftir ve ekran kartını oyuna bırakır. Varsayılan mod tam cümledir: akış modu ekran kartını çok daha fazla yorar (denemelerde iki katından fazla); oyunda küçük takılmalar fark edersen tam cümleye dönmek daha iyidir."
     ],

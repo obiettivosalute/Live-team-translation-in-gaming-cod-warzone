@@ -105,6 +105,7 @@ mic = ""               # tuo microfono: indice, parte del nome, o "predefinito".
 mic_language = "it"
 mic_target = "en"      # lingua in cui ti sentono i compagni (it, en, es, fr, pt), oppure "auto": quella dell'ultimo compagno che ha parlato
 mic_output = "CABLE Input"
+mic_min_confidence = 0.3  # senso inverso: confidenza minima per dire tradotta una tua frase, lunga o corta
 mic_fallback = true    # una tua frase che non viene detta tradotta (non capita, incerta, senza traduzione) passa con la tua voce vera
 # [speech.voices]
 # it = "if_sara"       # predefinite: it im_nicola, en am_michael, es em_alex, fr ff_siwis

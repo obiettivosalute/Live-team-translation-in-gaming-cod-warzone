@@ -34,6 +34,10 @@
       "Ative «Sua voz traduzida para os colegas», escolha o seu microfone e o idioma em que devem ouvir você («Auto» segue o último colega que falou). É preciso o VB-CABLE, um cabo de áudio virtual gratuito: se faltar, o programa oferece instalá-lo. Depois configure o microfone do jogo como indicado acima."
     ],
     [
+      "Comandos de voz: escolher o idioma falando",
+      "Com a sua voz traduzida ativada, diga ao microfone, tudo de uma vez: «Claude, traduz para inglês» (ou espanhol, francês, italiano). A partir daí tudo o que você diz sai nesse idioma, fale quem falar, até você dar outro comando ou parar o programa. «Claude, traduz para português» deixa passar sempre a sua voz real. «Claude, traduz para auto» volta à escolha feita na interface. A confirmação aparece nas legendas, na sua linha. Para idiomas sem voz, como o alemão, o programa avisa e não muda nada. Se a sua voz real estiver passando nesse momento, os companheiros também ouvem o comando."
+    ],
+    [
       "Velocidade e precisão",
       "«Fim da frase após» é o silêncio que o programa espera antes de traduzir: mais baixo é mais rápido, mas corta as frases nas pausas. «Modo»: frase inteira traduz quando quem fala para; em fluxo começa a traduzir enquanto ainda fala, útil com quem faz frases longas. «Reconhecedor»: Whisper é mais preciso e usa a placa de vídeo; Parakeet é mais leve e deixa a placa de vídeo para o jogo. O modo padrão é o de frase inteira: o modo em fluxo exige muito mais da placa de vídeo (nos testes, mais que o dobro), e se notar pequenas travadas no jogo é melhor voltar à frase inteira."
     ],

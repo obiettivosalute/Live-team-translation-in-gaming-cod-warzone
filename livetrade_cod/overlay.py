@@ -101,6 +101,8 @@ class OverlayWindow(QtWidgets.QWidget):
         you = tr("TU")
         if sub.voice in ("diretta", "ripetuta"):
             tag, color, body = f"[{you}]", _OWN_VOICE, html.escape(lang_name(sub.src_lang))
+        elif sub.voice == "comando":
+            tag, color, body = f"[{you}]", _OWN_SAID, html.escape(sub.text)
         elif sub.voice == "persa":
             tag, color, body = f"[{you}]", _OWN_LOST, html.escape(tr("non detta"))
         elif sub.translated:

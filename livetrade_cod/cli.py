@@ -386,7 +386,10 @@ def cmd_run(a: argparse.Namespace) -> int:
         def usable(lang: str) -> bool:
             return lang != sp.mic_language and synth.can_speak(lang) and engine.translator.can_translate(sp.mic_language, lang)
 
-        mic_target = mic_lang = sp.mic_target
+        from .commands import AUTO, UNKNOWN, VoiceCommands
+        from .speech import LanguageFollower
+
+        mic_lang = sp.mic_target
         if sp.mic_target == "auto":
             # La lingua in cui ti sentono segue l'ultimo compagno che ha parlato. Finche' nessuno parla, o se
             # per la sua lingua non c'e' una voce (tedesco, polacco...), si usa l'inglese.
@@ -395,7 +398,7 @@ def cmd_run(a: argparse.Namespace) -> int:
             if not fallback:
                 raise SystemExit(tr("Nessun modello di traduzione {src}->{target}.", src=sp.mic_language, target="auto"))
             candidates = list(dict.fromkeys(candidates + [fallback]))
-            from .speech import DirectVoiceSource, LanguageFollower
+            from .speech import DirectVoiceSource
 
             # Voce vera in diretta: solo con dispositivi veri in uscita, e se c'e' una chat da ascoltare
             direct = sp.mic_direct and listen_on and not a.mic_wav
@@ -412,7 +415,7 @@ def cmd_run(a: argparse.Namespace) -> int:
             for lang in candidates:
                 engine.translator.preload([sp.mic_language], lang)
             synth.warmup(candidates)
-            mic_lang, mic_target = fallback, (lambda: follower.lang)
+            mic_lang = fallback
             if direct:
                 live_out = DeviceOutput(sp.mic_output, buffer_ms=150)
                 mic_source = direct_voice = DirectVoiceSource(mic_source, live_out, SAMPLE_RATE,
@@ -426,6 +429,7 @@ def cmd_run(a: argparse.Namespace) -> int:
                 raise SystemExit(tr("Kokoro non ha una voce per '{lang}'. Voci: {voices}", lang=sp.mic_target,
                                     voices=", ".join(sorted(sp.voices))))
             engine.translator.preload([sp.mic_language], sp.mic_target)
+            follower = LanguageFollower([], sp.mic_target)   # lingua fissa: la cambia solo un comando a voce
         voice_langs += candidates if sp.mic_target == "auto" else [sp.mic_target]
         mic_registry = registry.for_direction("microfono") if registry else None
         mic_voice = SpeechSink(synth, mic_out, sp, mic_lang, sp.mic_csv or None, label="microfono",
@@ -440,14 +444,34 @@ def cmd_run(a: argparse.Namespace) -> int:
         mic_sinks = [ConsoleSink(), mic_voice] + ([mic_registry] if mic_registry else [])
         if window is not None and cfg.overlay.own:
             mic_sinks.append(window)
-        mic_pipeline = Pipeline(engine_for_languages(engine, [sp.mic_language]), mic_source, mic_sinks,
-                                mic_timing, target=mic_target, own_voice=own_voice)
+        mic_engine = engine_for_languages(engine, [sp.mic_language], drop_below=sp.mic_min_confidence,
+                                          hint="Claude")   # la parola chiave dei comandi a voce
+
+        def command(lang: str) -> str:
+            """Esegue «Claude, traduci in ...» e restituisce la riga da mostrare."""
+            if lang == UNKNOWN:
+                return tr("comando non capito: ripeti con la lingua")
+            if lang == AUTO:
+                follower.pin("")
+                return tr("automatico")
+            name = i18n.lang_name(lang)
+            if lang != sp.mic_language and not usable(lang):
+                return tr("{lang}: traduzione o voce non disponibile", lang=name)
+            follower.pin(lang)
+            if lang != sp.mic_language and not mic_engine._can_translate_now(sp.mic_language, lang):
+                return tr("sempre in {lang} (carico il modello…)", lang=name)
+            return tr("sempre in {lang}", lang=name)
+
+        mic_pipeline = Pipeline(mic_engine, mic_source, mic_sinks, mic_timing, target=lambda: follower.lang,
+                                own_voice=own_voice, commands=VoiceCommands(sp.mic_language, command))
         pipelines.append(mic_pipeline)
         print(tr("Senso inverso: {mic} ({src}) -> {target} -> {out}", mic=mic_source.name, src=sp.mic_language,
                  target=sp.mic_target, out=mic_out.name), flush=True)
         if sp.mic_fallback:
             print(tr("Una tua frase che non viene detta tradotta (non capita, incerta o senza traduzione) passa con "
                      "la tua voce vera: niente va perso."), flush=True)
+        print(tr("Comandi a voce: «Claude, traduci in inglese» blocca la lingua in cui ti sentono, «Claude, traduci in "
+                 "auto» torna alla scelta di partenza."), flush=True)
         if sp.mic_target == "auto":
             told(follower.lang)
     if cfg.stream.enabled:
@@ -520,9 +544,10 @@ def cmd_run(a: argparse.Namespace) -> int:
     chunks = sum(p.stream.chunks for p in pipelines if p.stream is not None)
     if chunks:
         print(tr("Modo a flusso: {n} pezzi tradotti mentre la frase era ancora in corso.", n=chunks))
-    if engine.spare_skipped:
+    skipped = sum(p.engine.spare_skipped for p in pipelines)   # il microfono ha una copia del motore, col suo conto
+    if skipped:
         print(tr("Precedenza alle frasi finite: {n} lavori rimandabili lasciati perdere perché i modelli erano "
-                 "occupati.", n=engine.spare_skipped))
+                 "occupati.", n=skipped))
     if synth is not None and synth.cache_hits:
         print(tr("Voce: {n} pezzi presi dalla memoria invece di essere sintetizzati.", n=synth.cache_hits))
     if book is not None and len(book):

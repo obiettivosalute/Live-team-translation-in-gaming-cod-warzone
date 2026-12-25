@@ -34,6 +34,10 @@
       "Turn on “Your voice translated for teammates”, pick your microphone and the language they should hear you in (“Auto” follows the last teammate who spoke). It needs VB-CABLE, a free virtual audio cable: if it is missing, the program offers to install it. Then set the game microphone as shown above."
     ],
     [
+      "Voice commands: choosing the language by speaking",
+      "With your translated voice on, say into the microphone, all in one go: “Claude, translate to Spanish” (or French, Portuguese, Italian). From then on everything you say goes out in that language, whoever is speaking, until you give another command or stop the program. “Claude, translate to English” always lets your real voice through. “Claude, translate to auto” goes back to the choice made in the interface. The confirmation appears in the subtitles, on the [YOU] line. For languages without a voice, such as German, the program says so and changes nothing. If your real voice is going through at that moment, teammates hear the command too."
+    ],
+    [
       "Speed and accuracy",
       "“End of phrase after” is the silence the program waits for before translating: lower is faster, but splits phrases at pauses. “Mode”: whole phrase translates when the speaker stops; streaming starts translating while they are still talking, useful with people who speak in long sentences. “Recognizer”: Whisper is more accurate and uses the graphics card; Parakeet is lighter and leaves the graphics card to the game. The default is whole-phrase mode: streaming loads the graphics card much more (more than twice as much in our tests), and if you notice small stutters in the game it is better to go back to whole phrase."
     ],

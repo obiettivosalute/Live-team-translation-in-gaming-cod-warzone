@@ -346,6 +346,19 @@ EN.update({
         "[asr] fast path not available ({error}): using the public API.",
 })
 
+# 0.12.0: comandi a voce
+EN.update({
+    "sempre in {lang}": "always in {lang}",
+    "automatico": "automatic",
+    "{lang}: traduzione o voce non disponibile": "{lang}: no translation or voice available",
+    "sempre in {lang} (carico il modello…)": "always in {lang} (loading the model…)",
+    "comando non capito: ripeti con la lingua": "command not understood: repeat it with the language",
+    "Comandi a voce: «Claude, traduci in inglese» blocca la lingua in cui ti sentono, «Claude, traduci in auto» "
+    "torna alla scelta di partenza.":
+        "Voice commands: “Claude, translate to Spanish” locks the language they hear you in, “Claude, translate to "
+        "auto” goes back to the starting choice.",
+})
+
 missing: set[str] = set()      # scritte chieste e non trovate: serve ai test
 _table: dict[str, str] = EN
 _names: dict[str, str] = LANG_NAMES["en"]
@@ -381,6 +394,14 @@ def t(text: str, **values) -> str:
             missing.add(text)
             out = text
     return out.format(**values) if values else out
+
+
+def language_names(code: str) -> dict[str, str]:
+    """I nomi delle lingue detti nella lingua `code`, qualunque sia quella dell'interfaccia."""
+    file = Path(__file__).parent / "lang" / f"{code}.json"
+    if code in LANG_NAMES or not file.is_file():
+        return LANG_NAMES.get(code, LANG_NAMES["en"])
+    return json.loads(file.read_text(encoding="utf-8")).get("names", {})
 
 
 def lang_name(code: str) -> str:

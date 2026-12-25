@@ -202,6 +202,12 @@
   "{n} file aggiornati": "{n} archivos actualizados",
   "aggiornato con git pull": "actualizado con git pull",
   "git pull non riuscito: {error}": "git pull falló: {error}",
-  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; ATENCIÓN: no se pudieron instalar las dependencias, vuelve a ejecutar install.bat"
+  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; ATENCIÓN: no se pudieron instalar las dependencias, vuelve a ejecutar install.bat",
+  "sempre in {lang}": "siempre en {lang}",
+  "automatico": "automático",
+  "{lang}: traduzione o voce non disponibile": "{lang}: traducción o voz no disponible",
+  "sempre in {lang} (carico il modello…)": "siempre en {lang} (cargando el modelo…)",
+  "comando non capito: ripeti con la lingua": "comando no entendido: repítelo con el idioma",
+  "Comandi a voce: «Claude, traduci in inglese» blocca la lingua in cui ti sentono, «Claude, traduci in auto» torna alla scelta di partenza.": "Comandos de voz: «Claude, traduce a inglés» fija el idioma en que te oyen, «Claude, traduce a auto» vuelve a la elección inicial."
  }
 }

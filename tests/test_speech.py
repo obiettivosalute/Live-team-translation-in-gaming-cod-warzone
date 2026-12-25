@@ -290,20 +290,20 @@ def test_own_voice_never_loses_a_phrase():
 
     said = route(1, heard(1, "sono sul tetto dove siamo scesi", "On the roof where we went down.", 0.9))
     lost = route(2, None)                                                       # scartata dal riconoscimento
-    unsure = route(3, heard(3, "vengo a te", "I'll come to you.", 0.47))
+    unsure = route(3, heard(3, "vengo a te", "I'll come to you.", 0.27))
     same = route(4, heard(4, "here you go", "here you go", 0.9, translated=False, via="uguale"))
     mute = route(5, heard(5, "sono sul tetto dove siamo scesi", "Auf dem Dach.", 0.9, tgt="de"))
     assert [(s.voice, s.why) for s in (said, lost, unsure, same, mute)] == [
-        ("tradotta", ""), ("ripetuta", "non_capita"), ("ripetuta", "incerta"), ("ripetuta", "non_tradotta"),
+        ("tradotta", ""), ("ripetuta", "non_capita"), ("ripetuta", "incerta"), ("tradotta", ""),
         ("ripetuta", "senza_voce")]
     assert all(s.own for s in (said, lost, unsure, same, mute)) and lost.src_text == "" and lost.src_lang == "it"
     sink.close(5)
-    assert [c[0] for c in synth.calls] == ["On the roof where we went down."]
-    assert seen == [(1, "detta"), (2, "voce_vera"), (3, "voce_vera"), (4, "voce_vera"), (5, "voce_vera")]
-    assert sink.originals == 4 and sink.skipped_unsure == 0 and "4 con la tua voce vera" in sink.summary()
+    assert [c[0] for c in synth.calls] == ["On the roof where we went down.", "here you go"]
+    assert seen == [(1, "detta"), (2, "voce_vera"), (3, "voce_vera"), (4, "detta"), (5, "voce_vera")]
+    assert sink.originals == 3 and sink.skipped_unsure == 0 and "3 con la tua voce vera" in sink.summary()
     one = (16000 * 3 // 4 + 800) * 3 // 2                # 750 ms di voce + 50 ms di margine, portati a 24 kHz
-    assert out.samples == 2400 + 4 * one
-    assert own.counts == {"tradotta": 1, "ripetuta": 4}
+    assert out.samples == 2 * 2400 + 3 * one
+    assert own.counts == {"tradotta": 2, "ripetuta": 3}
 
 
 def test_own_voice_can_be_switched_off_and_covers_a_failed_synthesis():
@@ -319,7 +319,7 @@ def test_own_voice_can_be_switched_off_and_covers_a_failed_synthesis():
     synth, out, seen = FakeSynth(langs=("en",)), FakeOutput(), []
     sink = SpeechSink(synth, out, SpeechConfig(), "en", on_outcome=lambda uid, o, ms: seen.append((uid, o)))
     off = OwnVoice(sink, "it", 16000, replay=False)
-    lost = off.route(_utt(1), sub(1, 0.47))
+    lost = off.route(_utt(1), sub(1, 0.27))
     sink.emit(lost)
     assert off.route(_utt(2), None).voice == "persa"
     sink.close(5)

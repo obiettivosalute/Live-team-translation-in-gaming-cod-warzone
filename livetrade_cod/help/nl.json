@@ -34,6 +34,10 @@
       "Zet “Jouw stem vertaald voor je teamgenoten” aan, kies je microfoon en de taal waarin ze je moeten horen (“Auto” volgt de teamgenoot die het laatst sprak). Daarvoor is VB-CABLE nodig, een gratis virtuele audiokabel: ontbreekt die, dan biedt het programma aan om hem te installeren. Stel daarna de microfoon in het spel in zoals hierboven staat."
     ],
     [
+      "Spraakopdrachten: de taal kiezen met je stem",
+      "Met je vertaalde stem aan zeg je in één keer in de microfoon: “Claude, vertaal naar Engels” (of Spaans, Frans, Portugees, Italiaans). Vanaf dan komt alles wat je zegt in die taal naar buiten, wie er ook praat, tot je een andere opdracht geeft of het programma stopt. “Claude, vertaal naar Nederlands” laat altijd je echte stem door. “Claude, vertaal naar auto” gaat terug naar de keuze in de interface. De bevestiging verschijnt in de ondertitels, op jouw regel. Voor talen zonder stem, zoals Duits, zegt het programma dat en verandert er niets. Als je echte stem op dat moment doorkomt, horen teamgenoten ook de opdracht."
+    ],
+    [
       "Snelheid en nauwkeurigheid",
       "“Zinseinde na” is de stilte waarop het programma wacht voor het vertaalt: lager is sneller, maar knipt zinnen bij pauzes. “Modus”: hele zin vertaalt wanneer de spreker stopt; doorlopend begint te vertalen terwijl er nog gesproken wordt, handig bij lange zinnen. “Herkenner”: Whisper is nauwkeuriger en gebruikt de videokaart; Parakeet is lichter en laat de videokaart aan het spel. Standaard staat de modus hele zin aan: de doorlopende modus belast de videokaart veel zwaarder (in onze tests meer dan het dubbele), en als je kleine haperingen in het spel merkt, kun je beter teruggaan naar hele zin."
     ],

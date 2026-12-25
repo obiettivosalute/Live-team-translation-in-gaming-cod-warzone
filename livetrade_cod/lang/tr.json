@@ -202,6 +202,12 @@
   "{n} file aggiornati": "{n} dosya güncellendi",
   "aggiornato con git pull": "git pull ile güncellendi",
   "git pull non riuscito: {error}": "git pull başarısız: {error}",
-  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; DİKKAT: bağımlılıklar kurulamadı, install.bat dosyasını yeniden çalıştır"
+  "; ATTENZIONE: installazione delle dipendenze non riuscita, rilancia install.bat": "; DİKKAT: bağımlılıklar kurulamadı, install.bat dosyasını yeniden çalıştır",
+  "sempre in {lang}": "her zaman {lang}",
+  "automatico": "otomatik",
+  "{lang}: traduzione o voce non disponibile": "{lang}: çeviri veya ses yok",
+  "sempre in {lang} (carico il modello…)": "her zaman {lang} (model yükleniyor…)",
+  "comando non capito: ripeti con la lingua": "komut anlaşılmadı: dille birlikte tekrarla",
+  "Comandi a voce: «Claude, traduci in inglese» blocca la lingua in cui ti sentono, «Claude, traduci in auto» torna alla scelta di partenza.": "Sesli komutlar: “Claude, İngilizce çevir” seni duydukları dili sabitler, “Claude, auto çevir” başlangıçtaki seçime döner."
  }
 }

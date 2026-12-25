@@ -1,2 +1,2 @@
 """livetrade-cod: sottotitoli tradotti in tempo reale per la chat vocale di gioco e traduzione parlata."""
-__version__ = "0.11.2"
+__version__ = "0.12.0"

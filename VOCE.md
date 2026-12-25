@@ -127,6 +127,9 @@ la lingua dell'ultimo compagno sentito nella chat del gioco:
 - parla un'altra lingua → la tua voce vera viene chiusa (sfumata in un decimo di secondo) e sul cavo esce la
   voce sintetica in quella lingua, come con «Auto».
 
+Dalla 0.12.0 si torna alla tua lingua solo se il riconoscitore l'ha sentita con almeno il 60% di probabilità: nei
+registri quasi tutti i ritorni erano frasi straniere prese per tue («Rosado, Rosado, Rosado»).
+
 Finché nessuno ha parlato passa la tua voce vera. La lingua cambia solo su frasi di almeno
 `mic_direct_min_words` (3) parole capite con confidenza di almeno `min_confidence`: «No.» e «Ok» non dicono
 che lingua è. Limiti: sul cavo passa una cosa sola per volta, quindi in una squadra mista vale l'ultimo che ha
@@ -137,9 +140,26 @@ partita.
 Senza `--mic-direct` i compagni sentono la voce sintetica, e la tua solo quando la traduzione manca (vedi
 sotto). Tutto ciò che il microfono sente viene tradotto e inviato: non c'è ancora un tasto "premi per parlare".
 
-Mentre i compagni parlano la tua lingua le tue frasi non vengono più riconosciute né tradotte: passano e
-basta. I modelli restano liberi per la chat in arrivo (nei registri erano tre tue frasi su quattro). Di
+Mentre i compagni parlano la tua lingua le tue frasi non vengono tradotte: passano e basta (dalla 0.12.0 si
+ascoltano solo per cercarci un comando a voce). I modelli restano liberi per la chat in arrivo (nei registri erano tre tue frasi su quattro). Di
 conseguenza quelle frasi non compaiono più nel registro della sessione.
+
+### Comandi a voce: bloccare la lingua
+
+Dillo nel tuo microfono, tutto di fila:
+
+- «Claude, traduci in inglese» (spagnolo, francese, portoghese): da lì in poi tutto ciò che dici esce in quella
+  lingua, chiunque parli. «Claude, traduci in italiano» fa passare sempre la tua voce vera.
+- «Claude, traduci in auto»: torna alla scelta fatta nell'interfaccia (di norma l'ultimo compagno sentito).
+
+La conferma compare nella riga `[TU]` dei sottotitoli e nel riquadro del programma. Il blocco finisce anche fermando
+il programma. Se la pausa spezza il comando dopo «traduci in», la lingua si può dire entro 5 secondi. Funziona in
+ognuna delle 10 lingue dell'interfaccia, con il verbo di quella lingua («Claude, translate to Spanish»).
+
+Limiti: niente tedesco, polacco, russo, olandese e turco in uscita, perché manca la voce: lo dice e non cambia
+niente. Il comando non viene inviato ai compagni, tranne quando sta già passando la tua voce vera in diretta: allora
+lo sentono anche loro. In quel caso le tue frasi da 0,8 a 6 secondi vengono ascoltate da Whisper solo per cercarci un
+comando, quando i modelli sono liberi.
 
 ### Niente va perso: la tua voce vera di riserva
 
@@ -154,8 +174,11 @@ d'arrivo non c'è una voce.
   riconoscimento, quindi con lo stesso ritardo della voce sintetica. È ritagliata dal silenzio ai bordi e
   portata da 16 a 24 kHz.
 - Segue le stesse regole della voce sintetica: stesso ordine, e oltre `max_age_s` di ritardo non parte.
-- Le soglie di confidenza non sono cambiate: una traduzione detta su una frase capita male farebbe più danni
-  della frase nella tua lingua.
+- Dalla 0.12.0 scatta molto meno. Nei registri della 0.11, con un compagno straniero attivo, su 706 tue frasi 165
+  erano uscite tradotte, 54 con la voce vera perché incerte, 78 perché la resa era uguale all'originale, 387 perché
+  senza testo (quasi sempre versi e suoni di mezzo secondo), 22 erano in ritardo. Ora una tua frase viene detta
+  tradotta da 0,3 di confidenza (`mic_min_confidence`; prima 0,5, e 0,6 fino a quattro parole), e quella con la resa
+  uguale la dice la voce sintetica. Il prezzo: qualche frase capita male verrà detta tradotta.
 - Nel registro l'esito è `voce_vera`; nella tabella della sessione, colonna «Come»: «la tua voce vera».
 - Per tornare al comportamento di prima: `--no-mic-fallback`, oppure `mic_fallback = false` in `[speech]`.
 
