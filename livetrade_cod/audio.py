@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sys
 import time
+import warnings
 from typing import Iterator, Protocol
 
 import numpy as np
@@ -77,11 +78,21 @@ def _pick_device(spec: str):
     return matches[0]
 
 
+def _quiet_discontinuity() -> None:
+    """Zittisce "data discontinuity in recording", che `soundcard` stampa a ogni pacchetto (100 righe al secondo).
+
+    Alcuni driver alzano quel segnale sempre, anche con l'audio intero: misurato sul microfono della Sound
+    Blaster G8, 598 avvisi in 6 s e nessun campione perso. Va chiamata dopo l'import di `soundcard`, che
+    installa un suo filtro "always"."""
+    warnings.filterwarnings("ignore", message="data discontinuity in recording")
+
+
 class DeviceSource:
     """Cattura da un dispositivo di registrazione o dal loopback di un dispositivo di uscita."""
 
     def __init__(self, spec: str = "", block_ms: int = 32) -> None:
         self.device = _pick_device(spec)
+        _quiet_discontinuity()
         self.block = max(160, SAMPLE_RATE * block_ms // 1000)
         self._stop = False
 

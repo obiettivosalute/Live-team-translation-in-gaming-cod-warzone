@@ -35,7 +35,11 @@ English and Italian were machine-made and have not been reviewed by native speak
 `livetrade_cod/lang/*.json` are a good first contribution. The rest of this documentation is in
 Italian for now; issues and pull requests in English are welcome. The Python package and commands are named `livetrade-cod` (`python -m livetrade_cod`).
 
-### What's new in 0.13.0
+### What's new in 0.13.1
+
+- With some microphones the log no longer fills with "data discontinuity in recording" lines.
+
+From 0.13.0:
 
 - **Your voice in every language of the list**: German, Polish, Russian, Dutch, Turkish and Arabic join English, Italian,
   Spanish, French and Portuguese, both for your translated voice and for the translation spoken in your headset.
@@ -86,7 +90,11 @@ audio ─► VAD (frasi) ─► Whisper ─► glossario ─► frasario │ tra
 
 ![Interfaccia di livetrade-cod](docs/interfaccia.png)
 
-## Novità della 0.13.0
+## Novità della 0.13.1
+
+- Con alcuni microfoni il registro non si riempie più di righe «data discontinuity in recording».
+
+Dalla 0.13.0:
 
 - **La tua voce in tutte le lingue in elenco**: tedesco, polacco, russo, olandese, turco e arabo si aggiungono a inglese,
   italiano, spagnolo, francese e portoghese, sia per la tua voce tradotta sia per la traduzione detta in cuffia.

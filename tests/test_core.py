@@ -146,3 +146,18 @@ def test_engine_asks_windows_not_to_throttle_it_in_the_background():
     got = favor_process("normal")
     assert got == (["qos"] if sys.platform == "win32" else [])
     assert favor_process("inesistente") == got         # un valore sbagliato non ferma niente
+
+
+def test_discontinuity_warning_is_silenced(monkeypatch):
+    """Certi driver segnalano una discontinuita' a ogni pacchetto: il registro non deve riempirsi."""
+    import warnings
+
+    from livetrade_cod import audio
+
+    monkeypatch.setattr(audio, "_pick_device", lambda spec: object())
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")   # come fa `soundcard` quando viene importata
+        audio.DeviceSource()
+        warnings.warn("data discontinuity in recording", RuntimeWarning)
+        warnings.warn("un altro avviso", RuntimeWarning)
+    assert [str(w.message) for w in seen] == ["un altro avviso"]

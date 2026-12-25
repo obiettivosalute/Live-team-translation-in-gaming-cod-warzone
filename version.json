@@ -1,5 +1,5 @@
 {
-  "version": "0.13.0",
+  "version": "0.13.1",
   "data_version": "2026-12-08",
-  "notes": "New in 0.13.0: your voice can now go out in German, Polish, Russian, Dutch, Turkish and Arabic too, and Arabic joins the languages translated. Each new voice (about 60 MB) is downloaded the first time it is needed. / Nella 0.13.0: la tua voce esce anche in tedesco, polacco, russo, olandese, turco e arabo, e l'arabo entra tra le lingue tradotte. Ogni voce nuova (circa 60 MB) viene scaricata la prima volta che serve."
+  "notes": "0.13.1: with some microphones the log no longer fills with 'data discontinuity' lines. New in 0.13.0: your voice can now go out in German, Polish, Russian, Dutch, Turkish and Arabic too, and Arabic joins the languages translated. Each new voice (about 60 MB) is downloaded the first time it is needed. / 0.13.1: con alcuni microfoni il registro non si riempie più di righe «data discontinuity». Nella 0.13.0: la tua voce esce anche in tedesco, polacco, russo, olandese, turco e arabo, e l'arabo entra tra le lingue tradotte. Ogni voce nuova (circa 60 MB) viene scaricata la prima volta che serve."
 }
